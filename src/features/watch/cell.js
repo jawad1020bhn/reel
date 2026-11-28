@@ -14,6 +14,7 @@ XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu",
     el.appendChild(stage);
     let handle = null, slides = [], slideIndex = 0, imageTimer = 0, active = false, destroyed = false, carousel = null;
     const feedbacks = new Map();
+    const frameCleanups = [];
     let selectedMediaEl = null;
     const failedVideos = new WeakSet();
     let scrubbing = false, resumeAfterSeek = false, scrollT = 0;
@@ -121,7 +122,31 @@ XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu",
         onEnded: () => { if (!video.loop) env.onVideoEnded?.(); },
         onProgress: (t, d) => { if (handle !== hd) return; if (!scrubbing) updateProgress(t, d); env.onProgress?.(t, d); },
       });
-      video.addEventListener("playing", () => { el.classList.remove("is-paused"); syncControls(); env.onPlayState?.(true, el); });
+      // Keep a separate still until a frame has actually reached the compositor.
+      // Native posters may disappear as soon as play() starts, before pixels arrive.
+      const poster = h("img.cell-frame-poster", { src: media.poster(m, 900), alt: "", "aria-hidden": "true", draggable: false });
+      let frameId = 0, fallbackFrame = 0;
+      function cancelFrame() {
+        if (frameId) video.cancelVideoFrameCallback?.(frameId);
+        cancelAnimationFrame(fallbackFrame); frameId = fallbackFrame = 0;
+      }
+      function revealFrame() {
+        frameId = fallbackFrame = 0;
+        if (destroyed || !active || handle !== hd || video.paused || video.readyState < 2) return;
+        poster.hidden = true;
+      }
+      poster.addEventListener("error", () => { poster.hidden = true; });
+      video.addEventListener("playing", () => {
+        if (!active || handle !== hd) return;
+        cancelFrame();
+        if (video.requestVideoFrameCallback) frameId = video.requestVideoFrameCallback(revealFrame);
+        else fallbackFrame = requestAnimationFrame(() => { fallbackFrame = requestAnimationFrame(revealFrame); });
+        el.classList.remove("is-paused"); syncControls(); env.onPlayState?.(true, el);
+      });
+      video.addEventListener("pause", cancelFrame);
+      const resetFrame = () => { cancelFrame(); poster.hidden = false; };
+      video.addEventListener("emptied", resetFrame);
+      frameCleanups.push(cancelFrame);
       video.addEventListener("pause", () => { if (active) el.classList.add("is-paused"); syncControls(); env.onPlayState?.(false, el); });
       video.addEventListener("play", () => { el.classList.remove("is-paused"); syncControls(); });
       const metadata = () => { if (handle === hd) { updateProgress(video.currentTime, duration()); syncControls(); } };
@@ -151,7 +176,7 @@ XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu",
       });
       if (primary) { handle = hd; selectedMediaEl = video; }
       addFeedback(video);
-      return { video, hd };
+      return { video, hd, poster };
     }
     function imageNode(m, primary = true) {
       const img = h("img.cell-img", { src: media.full(m), alt: m.alt || "", draggable: false, decoding: "async" });
@@ -170,7 +195,7 @@ XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu",
       stage.appendChild(backdrop(m));
       const box = fitBox(m);
       if (m.kind === "photo") box.appendChild(imageNode(m));
-      else { const { video } = videoNode(m); video.poster = media.poster(m, 900); box.appendChild(video); probePoster(media.poster(m, 300)); }
+      else { const { video, poster } = videoNode(m); video.poster = media.poster(m, 900); box.append(video, poster); probePoster(media.poster(m, 300)); }
       stage.appendChild(box);
       if (m.kind !== "photo") { stage.appendChild(h("div.cell-pauseglyph", icons.icon("play", 44, { filled: true }))); }
     } else {
@@ -182,7 +207,7 @@ XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu",
         const box = fitBox(m);
         let hd = null;
         if (m.kind === "photo") box.appendChild(imageNode(m, i === 0));
-        else { const v = videoNode(m, { primary: i === 0 }); v.video.poster = media.poster(m, 900); box.appendChild(v.video); hd = v.hd; }
+        else { const v = videoNode(m, { primary: i === 0 }); v.video.poster = media.poster(m, 900); box.append(v.video, v.poster); hd = v.hd; }
         slide.appendChild(box);
         scroller.appendChild(slide);
         slides.push({ el: slide, media: m, hd, target: box.querySelector("video, img") });
@@ -279,6 +304,7 @@ XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu",
       if (destroyed) return; destroyed = true;
       deactivate();
       offPlayback(); clearTimeout(scrollT);
+      for (const cleanup of frameCleanups) cleanup();
       for (const feedback of feedbacks.values()) feedback.destroy(); feedbacks.clear();
       if (handle) handle.destroy();
       for (const s of slides) s.hd?.destroy();

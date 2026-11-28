@@ -1,8 +1,8 @@
 /* features.watch — the vertical, one-post-at-a-time feed (TikTok style).
    Virtualised: only the current cell ±2 exist. Navigation is transform based so
    wheel notches, swipes and keys all move exactly one post. */
-XR.define("features.watch", ["features.watch.cell", "ui.dom", "ui.icons", "ui.widgets", "ui.menu", "ui.postMenu", "ui.keys", "app.catalog", "app.activity", "app.actions", "app.feedContext", "app.playback", "app.prefs", "app.media", "app.nav", "app.ports.platform", "app.ports.mediaPrefetch", "core.events", "core.domain.events", "core.util"],
-  function (cellUI, dom, icons, W, menu, postMenu, keys, catalog, activity, actions, feed, playback, prefs, media, nav, platform, prefetch, events, EV, util) {
+XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "ui.dom", "ui.icons", "ui.widgets", "ui.menu", "ui.postMenu", "ui.keys", "app.catalog", "app.activity", "app.actions", "app.feedContext", "app.playback", "app.prefs", "app.media", "app.nav", "app.ports.platform", "app.ports.mediaPrefetch", "core.events", "core.domain.events", "core.util"],
+  function (cellUI, gesture, dom, icons, W, menu, postMenu, keys, catalog, activity, actions, feed, playback, prefs, media, nav, platform, prefetch, events, EV, util) {
     "use strict";
     const h = dom.h;
     const WINDOW = 2;
@@ -280,10 +280,11 @@ XR.define("features.watch", ["features.watch.cell", "ui.dom", "ui.icons", "ui.wi
         S.endCard.style.transform = `translate3d(0, ${(S.ids.length - S.index) * 100}%, 0)`;
       } else if (S.endCard) { S.endCard.remove(); S.endCard = null; }
       position(0);
-      for (const [i, c] of S.cells) {
-        if (i === S.index) c.activate();
-        else { c.deactivate(); if (Math.abs(i - S.index) === 1) c.prepare(); }
+      // Stop all outgoing handles before activating a destination, regardless of DOM order.
+      for (const [i, c] of S.cells) if (i !== S.index) {
+        c.deactivate(); if (Math.abs(i - S.index) === 1) c.prepare();
       }
+      S.cells.get(S.index)?.activate();
       S.els.counter.textContent = S.ids.length ? `${S.index + 1} / ${S.ids.length}` : "";
       renderUpNext();
       S.els.arrows.querySelector(".watch-arrow-up").disabled = S.index <= 0;
@@ -574,10 +575,12 @@ XR.define("features.watch", ["features.watch.cell", "ui.dom", "ui.icons", "ui.wi
       let drag = null, lastTap = null, tapTimer = 0, holdTimer = 0, holding = false;
       const H = () => root.clientHeight || innerHeight;
       root.addEventListener("pointerdown", (e) => {
-        if (e.button !== 0) return;
+        if (e.button !== 0 || e.isPrimary === false) return;
+        if (drag) return;
+        clearTimeout(tapTimer); lastTap = lastTap?.cell === S.cells.get(S.index) ? lastTap : null;
         if (e.target.closest("button, a, .cell-bar, .watch-top, .watch-side, .watch-arrows, .watch-info-card, .watch-nextup, .carousel-arrow, .cell-unplayable")) return;
         const cell = S.cells.get(S.index);
-        drag = { x0: e.clientX, y0: e.clientY, t0: Date.now(), axis: null, id: e.pointerId, type: e.pointerType, cell, seekFrom: 0, dur: 0, moved: false, carousel: e.target.closest(".carousel"), wasIdle: root.classList.contains("is-idle") };
+        drag = { x0: e.clientX, y0: e.clientY, t0: Date.now(), samples: [{ y: e.clientY, at: Date.now() }], axis: null, id: e.pointerId, type: e.pointerType, cell, seekFrom: 0, dur: 0, moved: false, carousel: e.target.closest(".carousel"), wasIdle: root.classList.contains("is-idle") };
         root.classList.remove("is-idle", "chrome-hidden");
         holding = false;
         clearTimeout(holdTimer);
@@ -586,11 +589,15 @@ XR.define("features.watch", ["features.watch.cell", "ui.dom", "ui.icons", "ui.wi
       root.addEventListener("pointermove", (e) => {
         if (!drag || e.pointerId !== drag.id) return;
         const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+        const now = Date.now();
+        drag.samples.push({ y: e.clientY, at: now });
+        while (drag.samples.length > 2 && now - drag.samples[1].at > 100) drag.samples.shift();
         if (!drag.axis) {
           if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
           drag.moved = true; clearTimeout(holdTimer);
           if (holding) return;
-          drag.axis = Math.abs(dy) >= Math.abs(dx) ? "y" : "x";
+          drag.axis = gesture.axis(dx, dy);
+          if (!drag.axis) return;
           if (drag.axis === "x") {
             if (drag.carousel) {
               drag.scrollFrom = drag.carousel.scrollLeft;
@@ -603,7 +610,7 @@ XR.define("features.watch", ["features.watch.cell", "ui.dom", "ui.icons", "ui.wi
             root.setPointerCapture?.(e.pointerId);
           } else root.setPointerCapture?.(e.pointerId);
         }
-        if (drag.axis === "y") { position(dy * 0.9); }
+        if (drag.axis === "y") { position(gesture.offset(dy, H(), S.index === 0, S.index === S.ids.length)); }
         else if (drag.axis === "x" && drag.carousel) {
           drag.carousel.scrollLeft = drag.scrollFrom - dx;
         } else if (drag.axis === "x") {
@@ -622,9 +629,12 @@ XR.define("features.watch", ["features.watch.cell", "ui.dom", "ui.icons", "ui.wi
         if (holding) { holding = false; d.cell?.setRate(playback.speed); hideFlash(); root.classList.remove("is-holding"); return; }
         const dx = e.clientX - d.x0, dy = e.clientY - d.y0, dt = Date.now() - d.t0;
         if (d.axis === "y") {
-          const v = Math.abs(dy) / Math.max(1, dt);
-          if (Math.abs(dy) > Math.min(90, H() * 0.15) || v > 0.6) { if (!go(dy < 0 ? 1 : -1)) position(0); }
-          else position(0);
+          const recent = d.samples.find(sample => Date.now() - sample.at <= 120) || { y: e.clientY, at: Date.now() };
+          const velocity = (e.clientY - recent.y) / Math.max(1, Date.now() - recent.at);
+          const delta = gesture.release(dy, velocity, H());
+          const shown = gesture.offset(dy, H(), S.index === 0, S.index === S.ids.length);
+          root.style.setProperty("--watch-settle", gesture.duration(delta ? H() - Math.abs(shown) : shown, velocity) + "ms");
+          if (!delta || !go(delta)) position(0);
         } else if (d.axis === "x" && d.carousel) {
           const w = d.carousel.clientWidth;
           const from = Math.round(d.scrollFrom / w);
@@ -660,16 +670,32 @@ XR.define("features.watch", ["features.watch.cell", "ui.dom", "ui.icons", "ui.wi
       root.addEventListener("pointerup", end);
       function cancelGesture() {
         clearTimeout(holdTimer); clearTimeout(tapTimer); lastTap = null;
-        if (drag) cancelAnimationFrame(drag.seekRaf);
+        if (drag) {
+          cancelAnimationFrame(drag.seekRaf);
+          if (drag.carousel) drag.carousel.scrollTo({ left: (drag.cell.carousel?.index || 0) * drag.carousel.clientWidth, behavior: "auto" });
+          if (root.hasPointerCapture?.(drag.id)) root.releasePointerCapture(drag.id);
+        }
         if (holding) { holding = false; drag?.cell?.setRate(playback.speed); hideFlash(); }
         drag = null; root.classList.remove("is-holding", "is-carousel-dragging");
         if (S.root === root) position(0);
       }
       root.addEventListener("pointercancel", cancelGesture);
+      root.addEventListener("lostpointercapture", (e) => {
+        // Transferring implicit capture from a touched child to the root also bubbles here.
+        if (drag && e.target === root && e.pointerId === drag.id && !root.hasPointerCapture?.(e.pointerId)) cancelGesture();
+      });
+      const onInterrupt = () => cancelGesture();
+      window.addEventListener("resize", onInterrupt);
+      window.addEventListener("blur", onInterrupt);
+      document.addEventListener("visibilitychange", onInterrupt);
       root.addEventListener("focusin", () => { S.lastAct = Date.now(); root.classList.remove("is-idle"); });
       root.addEventListener("contextmenu", (e) => { if (e.target.closest(".cell-stage")) e.preventDefault(); });
       root.addEventListener("dblclick", (e) => e.preventDefault());
-      return () => { cancelGesture(); clearTimeout(seekFlashTimer); };
+      return () => {
+        window.removeEventListener("resize", onInterrupt); window.removeEventListener("blur", onInterrupt);
+        document.removeEventListener("visibilitychange", onInterrupt);
+        cancelGesture(); clearTimeout(seekFlashTimer);
+      };
     }
     function bindKeys() {
       const b = (k, fn, desc) => keys.bind("watch", k, fn, { desc });

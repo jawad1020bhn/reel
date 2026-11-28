@@ -109,6 +109,7 @@ window.XREELS_MANIFEST = {
     "src/shell/app.js",
     "src/features/discover/index.js",
     "src/features/library/index.js",
+    "src/features/watch/gesture.js",
     "src/features/watch/cell.js",
     "src/features/watch/index.js",
     "src/features/import/index.js",
