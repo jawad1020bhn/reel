@@ -6,7 +6,7 @@
 @keyframes edge-nudge { from { transform: translate3d(0, 14px, 0); } }
 
 /* cells */
-.cell { position: absolute; inset: 0; will-change: transform; transition: transform 360ms var(--ease); background: #000; overflow: hidden; }
+.cell { position: absolute; inset: 0; will-change: transform; transition: transform var(--watch-settle, 300ms) cubic-bezier(.22, 1, .36, 1); background: #000; overflow: hidden; }
 .cell.no-anim, .watch-track.is-dragging .cell { transition: none; }
 .cell-stage { position: absolute; inset: 0; display: grid; place-items: center; touch-action: none; }
 .cell-bg { position: absolute; inset: -30px; background-size: cover; background-position: center; filter: blur(40px) brightness(0.45) saturate(1.3); transform: scale(1.1); opacity: 0; transition: opacity 400ms var(--ease); }
@@ -344,3 +344,8 @@
 .cell.has-media-feedback .cell-pauseglyph { display: none; }
 .cell .media-feedback.cell-unplayable { z-index: 6; }
 .cell .media-feedback-actions .btn { min-height: 44px; }
+
+/* Cover a newly activated video until its first presented frame; no loading fade. */
+.cell-frame-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.cell[data-fit="cover"] .cell-frame-poster { object-fit: cover; }
+.cell-frame-poster[hidden] { display: none; }

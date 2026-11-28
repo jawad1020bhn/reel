@@ -737,3 +737,32 @@ performance) need a real phone. Static checks prove the rules exist, not that a 
   same browser/environment (3/3 reproduced). They are not counted as passes.
 - Rendered phone Library screenshot inspected; no visual redesign was intended.
   Physical Android testing, cellular playback latency, and rotation remain open.
+
+## Watch swipe and playback handoff (2026-11-26)
+
+- Preserve the restored controls/layout, media quality/source selection, and bounded
+  warm-up policy. This pass changes Watch gesture behavior, not Viewer gestures.
+- Axis selection waits for 10px of travel and a 1.25:1 directional preference.
+  Ambiguous diagonal movement cancels tap/hold intent but does not choose an axis.
+  Once selected, vertical feed travel and horizontal album/seek travel stay locked.
+- Vertical release uses roughly the last 100ms of motion, a 24px minimum for flicks,
+  and the existing distance threshold. A clear late reversal snaps back instead of
+  committing the earlier direction. Edge resistance and settling are bounded;
+  settling varies from 180–340ms with remaining distance and recent velocity.
+  Existing global reduced-motion rules still suppress transitions.
+- Cancelled capture, resize, blur, and visibility changes reset gesture state;
+  transferring a touch child's implicit capture to the Watch root is not mistaken
+  for cancellation. Global interruption listeners are removed at unmount.
+- Outgoing cells deactivate before the destination activates. A separate poster
+  remains over a newly loaded video until requestVideoFrameCallback confirms a
+  presented frame. Browsers without that API use a guarded two-animation-frame
+  fallback after playing. Paused/offscreen/stale callbacks cannot uncover a
+  destination; frame callbacks are cancelled on pause and cell destruction.
+- Verification: architecture/mobile guards and 183 unit tests pass. Chromium UI:
+  28/31 pass; the same desktop tile-focus and two site-gate baseline failures remain.
+  New real-touch browser probes cover diagonal intent, late reversal, exclusive
+  destination playback, bounded settle duration, poster retention, and stale frame
+  callbacks. Existing album, seeking, cancellation and neighbour-loading probes pass.
+
+No physical-phone frame-time or first-frame latency improvement is claimed from
+these synthetic tests. Real iOS/Android feel and cellular validation remain open.

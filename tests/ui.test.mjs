@@ -890,3 +890,53 @@ test('restored mobile players retain original navigation and separate action rai
     await page.close();
   }
 });
+
+async function swipePath(page, points) {
+  const session = await page.createCDPSession();
+  const [first, ...rest] = points;
+  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: first[0], y: first[1] }] });
+  for (const [x, y, delay = 20] of rest) {
+    await sleep(delay);
+    await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+  }
+  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await session.detach();
+}
+
+test('Watch waits for clear swipe intent and cancels a late direction reversal', async (t) => {
+  const page = await pageFor(t);
+  await open(page, 'watch?post=clip-1');
+  await readyVideo(page);
+  const id = (await state(page)).id;
+  await swipePath(page, [[270, 460], [250, 440], [230, 420], [210, 400]]);
+  assert.equal((await state(page)).id, id, 'ambiguous diagonals do not change posts');
+  await swipePath(page, [[190, 500], [190, 440], [190, 360], [190, 300], [190, 340], [190, 390]]);
+  assert.equal((await state(page)).id, id, 'reversing at release cancels even a long drag');
+  await drag(page, { x: 190, y: 500 }, { x: 190, y: 240 });
+  await page.waitForFunction(old => document.querySelector('.cell.is-active')?.dataset.id !== old, {}, id);
+  assert.equal(await page.$$eval('.cell video', els => els.filter(v => !v.paused).length), 1, 'only destination plays');
+  const duration = await page.$eval('.watch', el => parseInt(el.style.getPropertyValue('--watch-settle')));
+  assert.ok(duration >= 180 && duration <= 340);
+});
+
+test('Watch poster stays until a presented frame and stale frame callbacks cannot uncover a neighbour', async (t) => {
+  const page = await pageFor(t);
+  await open(page, 'library');
+  await page.evaluate(() => {
+    HTMLVideoElement.prototype.requestVideoFrameCallback = function (fn) { this.testFrame = fn; return 1; };
+    HTMLVideoElement.prototype.cancelVideoFrameCallback = function () {};
+    XR.resolve('app.actions').watch(['clip-1', 'clip-2']);
+  });
+  await readyVideo(page);
+  assert.equal(await page.$eval('.cell.is-active .cell-frame-poster', el => el.hidden), false, 'play/playing alone do not remove still');
+  await page.evaluate(() => { window.oldVideo = document.querySelector('.cell.is-active video'); });
+  await drag(page, { x: 190, y: 500 }, { x: 190, y: 240 });
+  await page.waitForFunction(() => document.querySelector('.cell.is-active')?.dataset.id === 'clip-2');
+  await readyVideo(page);
+  await page.evaluate(() => window.oldVideo.testFrame?.());
+  assert.equal(await page.$eval('.cell.is-active .cell-frame-poster', el => el.hidden), false, 'old callbacks cannot reveal destination');
+  assert.equal(await page.evaluate(() => window.oldVideo.paused), true);
+  await page.screenshot({ path: resolve(SHOTS, '390-watch-handoff-poster.png') });
+  await page.evaluate(() => document.querySelector('.cell.is-active video').testFrame());
+  assert.equal(await page.$eval('.cell.is-active .cell-frame-poster', el => el.hidden), true);
+});
