@@ -494,17 +494,6 @@ XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedb
        transform (ui.zoomGesture, shared with the Watch feed); panning is clamped
        to the image, and every gesture/shortcut that would normally move the post
        stands down while zoomed, so inspecting a screenshot never flips the feed. */
-    function zoomBox() {
-      const el = S.el && (S.el.querySelector(".viewer-media-box") || S.el.querySelector(".viewer-frame"));
-      const r = el ? el.getBoundingClientRect() : { width: 0, height: 0 };
-      return { w: r.width, h: r.height };
-    }
-    function zoomState(box) {
-      const img = S.zoomEl;
-      const nw = img ? img.naturalWidth : 0, nh = img ? img.naturalHeight : 0;
-      const fit = Z.fitted(box.w, box.h, nw, nh);
-      return { box: { w: box.w, h: box.h, drawnW: fit.w, drawnH: fit.h } };
-    }
     /* The binder paints the transform; this keeps the viewer's own furniture
        (frame class, rail label) in step with it. */
     function paintZoom() {
@@ -923,10 +912,8 @@ XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedb
       /* while a still is zoomed, arrows nudge the view instead of changing post */
       const nudge = (dx, dy) => {
         if (wallOpen()) return true;           // the wall owns the arrows
-        if (!isZoomed()) return false;
-        const { box } = zoomState(zoomBox());
-        S.zoom = Z.pan(S.zoom, dx, dy, box);
-        paintZoom();
+        if (!isZoomed() || !S.zoomApi) return false;
+        S.zoomApi.pan(dx, dy);                 // the binder owns the geometry, not this file
         return true;
       };
       b("arrowright", () => { if (!nudge(-90, 0)) stepMedia(1); }, "Next media in album");

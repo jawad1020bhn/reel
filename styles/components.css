@@ -153,6 +153,11 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
 .toast-error .icon:first-child { color: #ff6b74; }
 .toast-info .icon:first-child { color: var(--accent); }
 .toast-msg { flex: 1; font-weight: 500; }
+/* The way back is the loudest thing in the notice, and it is a 44px target on
+   touch like every other control. */
+.toast-action { flex: none; font-weight: 700; color: var(--accent); border: 0; background: transparent; padding: 6px 10px; border-radius: var(--r-xs); min-height: 36px; }
+[data-hover="on"] .toast-action:hover { background: rgb(255 255 255 / 0.1); }
+[data-touch="on"] .toast-action { min-height: 44px; color: #fff; background: rgb(255 255 255 / 0.1); }
 .toast-x { opacity: 0.6; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border-radius: var(--r-xs); }
 [data-touch="on"] .toast-x { width: 44px; height: 44px; margin: -11px -6px -11px 0; }
 [data-hover="on"] .toast-x:hover { opacity: 1; background: rgb(255 255 255 / 0.12); }
@@ -751,6 +756,17 @@ img.is-broken:not(.avatar) { opacity: 0; }
 }
 .viewer-wall-kind { left: 6px; top: 6px; width: 20px; height: 20px; }
 .viewer-wall-badge { right: 6px; top: 6px; min-width: 20px; height: 20px; padding: 0 6px; }
+/* A list that has not finished loading keeps its slots: the grid does not
+   reflow when the missing posts arrive. */
+.viewer-wall-cell.is-pending { background: linear-gradient(180deg, #202026, #17171b); cursor: default; }
+.viewer-wall-cell.is-pending::before {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.06) 50%, transparent 70%);
+  animation: wall-pending 1.6s ease-in-out infinite;
+}
+@keyframes wall-pending { from { transform: translateX(-60%); } to { transform: translateX(60%); } }
+@media (prefers-reduced-motion: reduce) { .viewer-wall-cell.is-pending::before { animation: none; } }
+[data-motion="reduce"] .viewer-wall-cell.is-pending::before { animation: none; }
 .viewer-wall-more { display: flex; gap: 10px; justify-content: center; }
 .viewer-wall-more .btn { min-height: 40px; }
 @media (max-width: 480px) {

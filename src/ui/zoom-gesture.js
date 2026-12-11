@@ -153,6 +153,8 @@ XR.define("ui.zoomGesture", ["ui.zoomMath"], function (Z) {
       set,
       zoomed: () => Z.isZoomed(state),
       zoomBy(factor) { if (factor) set(Z.zoomCenter(state, state.scale * factor, geom())); },
+      /* pan by a delta in box pixels — arrows, and anything else that nudges */
+      pan(dx, dy) { set(Z.pan(state, dx, dy, geom())); },
       toggle() { set(Z.toggleClimb(state, 0, 0, geom())); },
       reset() { state = Z.reset(); img.style.transform = ""; img.classList.remove("is-zoomed"); surface?.classList.remove("is-zoomed"); opts.onZoomChange?.(state, false); },
       destroy() {
