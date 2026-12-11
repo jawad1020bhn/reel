@@ -100,8 +100,10 @@
 .watch-top { position: absolute; top: 0; left: 0; right: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: calc(12px + env(safe-area-inset-top, 0px)) calc(14px + env(safe-area-inset-right, 0px)) 12px calc(14px + env(safe-area-inset-left, 0px)); background: linear-gradient(to bottom, rgb(0 0 0 / 0.6), transparent); }
 .watch-top .btn-icon { color: #fff; background: transparent; border-radius: 50%; filter: drop-shadow(0 1px 4px rgb(0 0 0 / 0.8)); }
 .watch-top .btn-icon:hover { background: transparent; opacity: 0.78; }
-.watch-title { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; flex: 1; }
-.watch-label { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.watch-title { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; flex: 1 1 0; }
+/* The deck name is the only place "Everything · smart shuffle" is spoken, so it
+   wraps to a second line instead of being cut to "Everything · smart sh…". */
+.watch-label { font-size: 14px; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .watch-counter { font-size: 12px; opacity: 0.75; font-variant-numeric: tabular-nums; }
 .watch-options { display: none; }
 .side-btn.side-options { display: none; }
@@ -215,7 +217,11 @@
   .watch-arrows { display: none; }
   .cell-bar { bottom: 0; padding: 8px 12px calc(4px + env(safe-area-inset-bottom, 0px)); }
   .watch-side { bottom: calc(58px + env(safe-area-inset-bottom, 0px)); gap: 10px; }
-  .watch-top { padding: calc(10px + env(safe-area-inset-top, 0px)) 10px 10px; gap: 8px; }
+  .watch-top { padding: calc(10px + env(safe-area-inset-top, 0px)) 10px 10px; gap: 8px; align-items: flex-start; }
+  /* the buttons keep their 44px target; the name gets the rest of the row and
+     wraps, so a long deck label never reads as clipped by the header */
+  .watch-top > .btn-icon { flex: none; }
+  .watch-title { padding-top: 3px; }
   .watch-label { font-size: 13px; }
   .side-btn .icon { width: 44px; height: 44px; padding: 10px; }
   .side-label { font-size: 11px; }
@@ -224,6 +230,10 @@
 
   .watch-options { display: inline-flex; }
   .watch-fit { display: none; }   /* fit remains available from the options menu */
+  /* an album's dots and counter sat inside the 64px top bar, i.e. on the back
+     button and the deck name; below it they describe the media, not the chrome */
+  .carousel-dots { top: calc(74px + env(safe-area-inset-top, 0px)); }
+  .carousel-counter { top: calc(74px + env(safe-area-inset-top, 0px)); right: 12px; }
   .watch-upnext { left: 12px; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); max-width: calc(100% - 88px); padding: 5px 13px 5px 5px; }
   .watch-upnext img, .watch-upnext .icon { width: 34px; height: 34px; }
   .upnext-text i { font-size: 11px; letter-spacing: 0.1em; }

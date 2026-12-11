@@ -103,6 +103,23 @@ for (const file of ["src/ui/menu.js", "src/ui/dialog.js", "src/features/palette/
   check(read(file).includes('"ui.overlayHistory"'), `${file}: missing ui.overlayHistory dependency`);
 }
 
+/* 8 — the header's page name must sit centred in the bar (M-27).
+   .hdr-context is absolutely positioned inside .hdr-left, which the bar has
+   already pushed below the notch; adding env(safe-area-inset-top) to its `top`
+   counted the notch twice and slid the name across the Back/brand row — on
+   Library, into the toolbar band right under the bar. */
+const shellCss = read("styles/shell.css");
+check(!/\.hdr-context[^{]*\{[^}]*top:\s*calc\([^}]*env\(safe-area-inset-top/.test(shellCss.replace(/\/\*[\s\S]*?\*\//g, "")),
+  "shell.css: .hdr-context must not re-add env(safe-area-inset-top) (it escapes the bar onto the page)");
+
+/* 9 — the deck name in the Watch bar is spoken copy, not a caption: it wraps
+   instead of being clipped to "Everything · smart sh…" (M-22). */
+const watchLabel = rule(watchCss, ".watch-label");
+check(watchLabel && has(watchLabel.decls, "-webkit-line-clamp", "2"),
+  "watch.css: .watch-label must clamp to two lines, not clip to one with an ellipsis");
+check(watchLabel && !has(watchLabel.decls, "white-space", "nowrap"),
+  "watch.css: .watch-label must not be nowrap (long deck names get cut off)");
+
 if (problems.length) {
   console.error("lint-mobile: " + problems.length + " problem(s)\n");
   for (const p of problems) console.error("  ✗ " + p);
