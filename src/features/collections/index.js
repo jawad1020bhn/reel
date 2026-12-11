@@ -54,7 +54,15 @@ XR.define("features.collections", ["ui.dom", "ui.icons", "ui.widgets", "ui.dialo
         { label: "Rename…", icon: "edit", run: async () => { const name = await dialog.prompt("", { title: "Rename collection", value: c.name }); if (name) activity.renameCollection(c.id, name); } },
         { label: "Open in Library", icon: "grid", run: () => actions.goLibrary({ collection: c.id }) },
         { sep: true },
-        { label: "Delete", icon: "trash", danger: true, run: async () => { if (await dialog.confirm(`Delete “${c.name}”? Posts stay in your library.`, { ok: "Delete", danger: true })) { activity.deleteCollection(c.id); if (S.id === c.id) nav.go("collections"); } } },
+        /* No "are you sure?" — a confirmation on every delete is a tax on the
+           ninety-nine times it was meant. The toast is the safety net instead,
+           and it holds the whole collection, so Undo puts it back intact. */
+        { label: "Delete", icon: "trash", danger: true, run: () => {
+          const removed = activity.deleteCollection(c.id);
+          if (!removed) return;
+          if (S.id === c.id) nav.go("collections");
+          actions.toast(`Deleted “${removed.collection.name}”`, "info", { action: { label: "Undo", run: () => { activity.restoreCollection(removed); actions.toast("Collection restored", "success", { timeout: 1600 }); } } });
+        } },
       ], { title: c.name });
     }
     function renderOne() {

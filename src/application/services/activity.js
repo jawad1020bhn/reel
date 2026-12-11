@@ -292,7 +292,25 @@ XR.define("app.activity", ["app.ports.storage", "core.events", "core.domain.even
     return c;
   }
   function renameCollection(id, name) { const c = collection(id); if (c) { c.name = String(name).trim() || c.name; touch("collection", c.ids); } }
-  function deleteCollection(id) { const i = data.collections.findIndex((c) => c.id === id); if (i >= 0) { const [c] = data.collections.splice(i, 1); touch("collection", c.ids); } }
+  function deleteCollection(id) {
+    const i = data.collections.findIndex((c) => c.id === id);
+    if (i < 0) return null;
+    const [c] = data.collections.splice(i, 1);
+    touch("collection", c.ids);
+    /* What was removed *and where*: a caller can then offer the way back without
+       having to remember the shelf order itself. */
+    return { collection: c, index: i };
+  }
+  /** Put a deleted collection back exactly where it was (same id, posts, order).
+      Accepts what deleteCollection returned; a bare collection lands at the end. */
+  function restoreCollection(removed, at) {
+    const c = removed && removed.collection ? removed.collection : removed;
+    const index = at ?? (removed && typeof removed.index === "number" ? removed.index : data.collections.length);
+    if (!c || collection(c.id)) return null;
+    data.collections.splice(Math.max(0, Math.min(index, data.collections.length)), 0, c);
+    touch("collection", c.ids || []);
+    return c;
+  }
   function addToCollection(id, postIds) {
     const c = collection(id); if (!c) return false;
     const list = Array.isArray(postIds) ? postIds : [postIds];
@@ -338,6 +356,15 @@ XR.define("app.activity", ["app.ports.storage", "core.events", "core.domain.even
     touch("bulk", []);
   }
   async function resetAll() { data = EMPTY(); dirty = false; await storage.remove(KEY); events.bus.emit(EV.ACTIVITY_CHANGED, { kind: "bulk", ids: [] }); }
+  /** Everything, as a value — the undo of resetAll. */
+  const snapshot = () => JSON.parse(JSON.stringify(data));
+  /** Replace the whole ledger with a snapshot (undo of a reset / an import). */
+  function restore(snap) {
+    if (!snap || typeof snap !== "object") return false;
+    data = { ...EMPTY(), ...JSON.parse(JSON.stringify(snap)) };
+    touch("bulk", []);
+    return true;
+  }
 
   return {
     load, KEY,
@@ -348,9 +375,9 @@ XR.define("app.activity", ["app.ports.storage", "core.events", "core.domain.even
     saveProgress, progressEntry, clearProgress, progressOf, progressAt,
     noteDwell, dwellOf, dwellStats, attentionOf, creatorSignalOf, creatorSignals,
     rememberDeck, noteDeckProgress, lastDeck, clearDeck, clearSignals, quality,
-    collections, collection, createCollection, renameCollection, deleteCollection, addToCollection, removeFromCollection, inCollection, collectionsOf,
+    collections, collection, createCollection, renameCollection, deleteCollection, restoreCollection, addToCollection, removeFromCollection, inCollection, collectionsOf,
     views, saveView, deleteView,
-    bulk, counts, exportState, importState, resetAll,
+    bulk, counts, exportState, importState, resetAll, snapshot, restore,
     flush: () => { clearTimeout(quietTimer); quietTimer = 0; if (dirty) { dirty = false; return storage.set(KEY, data); } return Promise.resolve(); },
   };
 });

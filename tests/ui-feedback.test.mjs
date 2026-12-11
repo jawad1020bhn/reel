@@ -112,6 +112,13 @@ test("image wall: arrows move the cursor inside the grid and Escape closes it", 
   api.el.dispatch("keydown", { key: "ArrowDown" });       // a row down: 1200px / 4 columns
   const after = api.el.querySelectorAll(".viewer-wall-cell").findIndex((c) => c.getAttribute("tabindex") === "0");
   assert.ok(after > 1, "ArrowDown moves by a whole row, not one cell");
+  /* PageUp/PageDown are the browser's scroll, not ours: no cursor move */
+  const beforePage = api.el.querySelectorAll(".viewer-wall-cell").findIndex((c) => c.getAttribute("tabindex") === "0");
+  let pagePrevented = false;
+  api.el.dispatch("keydown", { key: "PageDown", preventDefault: () => { pagePrevented = true; } });
+  const afterPage = api.el.querySelectorAll(".viewer-wall-cell").findIndex((c) => c.getAttribute("tabindex") === "0");
+  assert.equal(afterPage, beforePage, "PageDown leaves the cursor where it was");
+  assert.equal(pagePrevented, false, "PageDown is not swallowed — the grid scrolls a screen");
   api.el.dispatch("keydown", { key: "Escape" });
   assert.equal(closed, 1, "Escape closes the dialog");
   assert.equal(grid.isConnected && api.isOpen(), false);

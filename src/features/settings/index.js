@@ -217,7 +217,15 @@ XR.define("features.settings", ["ui.dom", "ui.icons", "ui.widgets", "ui.dialog",
           W.btn("posts.js", { icon: "download", onClick: () => platform.download(importer.exportPosts(importer.libraryPosts(), { asScript: true }), "posts.js") }))),
         W.row("Storage", est, h("div.row-btns",
           W.btn("Reset preferences", { onClick: async () => { if (await dialog.confirm("Reset all preferences to defaults?")) { prefs.reset(); render(); } } }),
-          W.btn("Erase everything", { icon: "trash", kind: "danger", onClick: async () => { if (await dialog.confirm("Erase stars, collections, history, PIN, imported posts and preferences from this browser? data/posts.js is not affected.", { ok: "Erase", danger: true })) { await lock.forceReset(); await activity.resetAll(); await storage.clear(); location.reload(); } } }))),
+          W.btn("Erase everything", { icon: "trash", kind: "danger", onClick: async () => {
+            if (!await dialog.confirm("Erase stars, collections, history, PIN, imported posts and preferences from this browser? data/posts.js is not affected.", { ok: "Erase", danger: true })) return;
+            /* A wipe is the one action nobody should have to take on faith. Keep
+               the ledger in memory and reload into a page that offers it back;
+               the reload is still a reload, so nothing is half-erased. */
+            try { sessionStorage.setItem("xreels.erase.undo", JSON.stringify(activity.snapshot())); } catch { /* private mode: the wipe proceeds, as asked */ }
+            await lock.forceReset(); await activity.resetAll(); await storage.clear();
+            location.reload();
+          } }))),
         W.row("Offline cache", offlineNote(), h("div.row-btns",
           W.toggle(P("offlineCache"), async (v) => { prefs.set({ offlineCache: v }); if (v) { await offline.start({ enabled: true }); await offline.warmShell(); } render(); }),
           W.btn("Clear media", { icon: "trash", title: "Forget cached video and audio; the app itself still opens instantly", onClick: async () => { const ok = await offline.clearMedia(); actions.toast(ok ? "Cached media cleared" : "Nothing cached yet", ok ? "success" : "info"); render(); } }))),

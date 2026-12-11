@@ -388,7 +388,13 @@ XR.define("features.library", ["ui.dom", "ui.icons", "ui.widgets", "ui.masonry",
         views.length ? { sep: true } : null,
         ...views.map((v) => ({ label: v.name, icon: "view", run: () => nav.setQuery(v.spec, { replace: false }), hint: "" })),
         views.length ? { sep: true } : null,
-        views.length ? { label: "Delete a view…", icon: "trash", danger: true, run: async () => { const id = await dialog.choose("Delete which view?", views.map((v) => ({ id: v.name, label: v.name, icon: "view" }))); if (id) activity.deleteView(id); } } : null,
+        views.length ? { label: "Delete a view…", icon: "trash", danger: true, run: async () => {
+          const name = await dialog.choose("Delete which view?", views.map((v) => ({ id: v.name, label: v.name, icon: "view" })));
+          if (!name) return;
+          const spec = views.find((v) => v.name === name)?.spec;
+          activity.deleteView(name);
+          actions.toast(`Deleted view “${name}”`, "info", { action: { label: "Undo", run: () => { activity.saveView(name, spec); actions.toast("View restored", "success", { timeout: 1600 }); } } });
+        } } : null,
       ], { title: "Saved views", align: "end" });
     }
     function showSyntax() {
