@@ -92,6 +92,7 @@ window.XREELS_MANIFEST = {
     "src/ui/widgets.js",
     "src/ui/media-feedback.js",
     "src/ui/transport.js",
+    "src/ui/deck-bar.js",
     "src/ui/image-wall-math.js",
     "src/ui/image-wall.js",
     "src/ui/zoom-math.js",

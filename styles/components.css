@@ -772,3 +772,54 @@ img.is-broken:not(.avatar) { opacity: 0; }
 @media (max-width: 480px) {
   .viewer-wall-grid { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; }
 }
+
+/* --------------------------------------------------------------- deck bar --
+   The feed's place in the list, drawn inside the transport: a row of segment
+   marks under the playhead that turns the bar into a deck scrubber. Drag it and
+   the post under the finger is previewed; lift and the feed jumps there. */
+.deck-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 18px;                 /* the drag band; the marks are 3px inside it */
+  display: flex;
+  align-items: center;
+  cursor: ew-resize;
+  touch-action: none;
+  z-index: 2;
+}
+.deck-marks { display: flex; width: 100%; align-items: center; }
+.deck-mark-row { display: flex; gap: 2px; width: 100%; }
+.deck-mark { flex: 1 1 0; min-width: 2px; height: 3px; border-radius: 2px; background: rgb(255 255 255 / 0.26); transition: background-color 140ms var(--ease), height 140ms var(--ease); }
+.deck-mark.is-on { background: rgb(255 255 255 / 0.62); }
+.deck-bar.is-dragging .deck-mark { height: 5px; }
+.deck-bar.is-dragging .deck-mark.is-on { background: var(--accent); }
+/* the thumb is only visible while the finger is on the strip */
+.deck-thumb {
+  position: absolute; left: var(--deck-pos, 0%); top: 50%;
+  width: 9px; height: 9px; margin-left: -4px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.6);
+  transform: translateY(-50%) scale(0);
+  transition: transform 120ms var(--ease);
+  pointer-events: none;
+}
+.deck-bar.is-dragging .deck-thumb { transform: translateY(-50%) scale(1); }
+.deck-bar:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.deck-bar.is-empty { display: none; }
+/* The deck shares the bar's bottom edge: the playhead row sits above it. */
+.transport.has-deck { position: relative; }
+.transport.has-deck .transport-seek,
+.transport.has-deck .transport-scrub { margin-bottom: 12px; }
+@media (hover: none) {
+  .deck-bar { height: 22px; }    /* a thumb should not miss a 3px line */
+}
+
+/* A photo keeps the bar so the deck strip has a home, but every control that
+   talks about a playhead would be lying: hide the lot and leave the list. */
+.transport.is-photo .transport-play,
+.transport.is-photo .transport-time,
+.transport.is-photo .transport-scrub,
+.transport.is-photo .transport-mute,
+.transport.is-photo .transport-speed { display: none; }
+.transport.is-photo.has-deck { padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }

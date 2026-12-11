@@ -67,7 +67,7 @@ function boot() {
   };
   const fakeWindow = { addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: false }) };
   const ctx = { XR, console, document: globalThis.document, window: fakeWindow, navigator: { onLine: true }, URL, setTimeout, clearTimeout, requestAnimationFrame: (fn) => { fn(); return 1; }, cancelAnimationFrame() {}, matchMedia: () => ({ matches: false }), localStorage: { getItem: () => null, setItem() {} }, Image: class {}, Promise, JSON, Math, Date, Intl, Node: globalThis.Node };
-  for (const f of ["src/core/i18n/index.js", "src/core/events.js", "src/core/domain/events.js", "src/core/domain/model.js", "src/core/util/index.js", "src/core/display/fit.js", "src/ui/dom.js", "src/ui/icons.js", "src/ui/widgets.js", "src/ui/zoom-math.js", "src/ui/zoom-gesture.js", "src/ui/image-wall-math.js", "src/ui/image-wall.js", "src/ui/transport.js", "src/ui/overlay-history.js", "src/ui/menu.js", "src/ui/media-feedback.js", "src/features/watch/cell.js"]) {
+  for (const f of ["src/core/i18n/index.js", "src/core/events.js", "src/core/domain/events.js", "src/core/domain/model.js", "src/core/util/index.js", "src/core/display/fit.js", "src/ui/dom.js", "src/ui/icons.js", "src/ui/widgets.js", "src/ui/zoom-math.js", "src/ui/zoom-gesture.js", "src/ui/image-wall-math.js", "src/ui/image-wall.js", "src/ui/transport.js", "src/ui/deck-bar.js", "src/ui/overlay-history.js", "src/ui/menu.js", "src/ui/media-feedback.js", "src/features/watch/cell.js"]) {
     runInNewContext(file(f), ctx);
   }
   return { XR };
@@ -91,12 +91,18 @@ test("watch cell: a photo is zoomable with the shared gestures and leaves on dea
     catalog: { ctx: { kindOf: () => "photo" } },
     fitMode: () => "auto",
     onZoomChange: (z) => zoomEvents.push(z),
+    deck: { count: () => 5, index: () => 1, label: (i) => `Post ${i + 1}`, preview() {}, apply() {} },
   });
   body.appendChild(cell.el);
   cell.activate();
 
   const img = cell.el.querySelector(".cell-img");
   assert.ok(img, "the still is on the stage");
+  /* the deck strip lives inside the transport and reads this cell's position */
+  const deck = cell.el.querySelectorAll(".deck-bar")[0];
+  assert.ok(deck, "the feed's place in the list is drawn on the bar");
+  assert.equal(deck.getAttribute("aria-valuenow"), "2", "it reports the current post");
+  assert.equal(deck.getAttribute("aria-valuemax"), "5");
   assert.equal(cell.zoomed, false);
   /* double-tap climbs the zoom — the same binding the Viewer uses */
   img.dispatch("pointerdown", { pointerId: 1, clientX: 200, clientY: 350, pointerType: "touch" });

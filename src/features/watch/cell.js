@@ -1,7 +1,7 @@
 /* features.watch.cell — renders one post as a full-screen cell for the Watch feed.
    createCell(post, env) → { el, post, activate(), deactivate(), destroy(), fit(mode), carousel: {next, prev}|null, seekBy(s), togglePlay(), handle }
    env: { playback, media, prefs, catalog, onEnded(), onVideoEnded(), onProgress(t,d), onTap(), onOpenCreator(u), onTag(t), onUnplayable(), fitMode(), onZoomChange(zoomed, el) } */
-XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu", "ui.mediaFeedback", "ui.transport", "ui.zoomGesture", "core.display.fit", "core.util", "core.events", "core.domain.events", "core.domain.model"], function (dom, icons, W, menu, mediaFeedback, transport, zoomGesture, Fit, util, events, EV, model) {
+XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu", "ui.mediaFeedback", "ui.transport", "ui.deckBar", "ui.zoomGesture", "core.display.fit", "core.util", "core.events", "core.domain.events", "core.domain.model"], function (dom, icons, W, menu, mediaFeedback, transport, deckBar, zoomGesture, Fit, util, events, EV, model) {
   "use strict";
   const h = dom.h;
 
@@ -43,6 +43,18 @@ XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu",
         SPEEDS.map((rate) => ({ label: rate === 1 ? "Normal · 1×" : rate + "×", checked: playback.speed === rate, run: () => playback.setSpeed(rate) })),
         { title: "Playback speed" }),
     });
+    /* The feed's place in the list, under the playhead. Only the list context
+       knows the count and what a jump costs, so the cell takes them from env and
+       reports a scrub; the host does the moving. */
+    const deck = env.deck ? deckBar.createDeckBar({
+      count: env.deck.count?.() || 0,
+      index: env.deck.index?.() || 0,
+      labeller: (i) => env.deck.label?.(i) || `Post ${i + 1}`,
+      onPreview: (i) => env.deck.preview?.(i),
+      onCancel: () => env.deck.cancel?.(),
+      onScrub: (i, meta) => env.deck.apply?.(i, meta),
+    }) : null;
+    if (deck) { bar.el.classList.add("has-deck"); bar.el.appendChild(deck.el); }
     const offPlayback = events.bus.on(EV.PLAYBACK_CHANGED, syncControls);
 
     function duration() {
@@ -53,12 +65,16 @@ XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu",
       const video = handle?.video;
       const failed = feedbacks.get(selectedMediaEl)?.state.failed || (!!video && failedVideos.has(video));
       const playing = !!video && !video.paused && !video.ended;
-      bar.el.hidden = !video;          // a still has no playhead; the clip brings it back
+      /* a still has no playhead; the clip brings it back — unless the deck strip
+         is riding in the bar, which is about the list, not the media */
+      bar.el.hidden = !video && !deck;
+      bar.el.classList.toggle("is-photo", !video);
       el.classList.toggle("is-unplayable", failed);
       el.classList.toggle("is-paused", active && !!video && video.paused && !failed);
       bar.setEnabled(!failed);
       bar.setPlaying(playing);
       bar.setSpeed(playback.speed || 1);
+      if (deck) { deck.setCount(env.deck.count?.() || 0); deck.setIndex(env.deck.index?.() || 0); }
     }
 
     /* ------------------------------------------------------------- media -- */
@@ -236,7 +252,9 @@ XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu",
     /* ----------------------------------------------------------- overlay -- */
     const m0 = post.media[0];
     stage.appendChild(h("div.cell-gradient"));
-    if (post.media.some((m) => m.kind !== "photo")) el.append(bar.el);
+    /* Bar visible for anything that can play, or when the feed is showing this
+       post's place in the list (the deck strip lives inside the bar). */
+    if (post.media.some((m) => m.kind !== "photo") || deck) el.append(bar.el);
     syncControls();
     /* the shared bar owns the drawing; the cell only says what time it is */
     const updateProgress = (t, d) => { if (!destroyed) bar.setTime(t, d); };
@@ -284,7 +302,7 @@ XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu",
     function destroy() {
       if (destroyed) return; destroyed = true;
       deactivate();
-      offPlayback(); clearTimeout(scrollT); bar.destroy();
+      offPlayback(); clearTimeout(scrollT); deck?.destroy(); bar.destroy();
       for (const cleanup of frameCleanups) cleanup();
       for (const feedback of feedbacks.values()) feedback.destroy(); feedbacks.clear();
       unbindZoom();
@@ -306,6 +324,7 @@ XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu",
       zoomToggle() { zoomCtl?.toggle(); },
       zoomReset() { zoomCtl?.reset(); },
       seekBy(s) { handle?.seekBy(s); },
+      syncControls,
       setRate(r) { if (handle) handle.video.playbackRate = r; },
     };
     return api;

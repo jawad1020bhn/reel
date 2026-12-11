@@ -27,6 +27,33 @@
 .chrome-hidden .watch-side, .chrome-hidden .watch-top, .chrome-hidden .cell-bar, .chrome-hidden .watch-arrows { opacity: 0; pointer-events: none; }
 .watch-side, .watch-top, .cell-bar, .watch-arrows { transition: opacity 250ms var(--ease); }
 
+/* Focus mode (f): every piece of chrome goes, and the clip owns the screen.
+   This is a decision, not the idle guess — see setFocus in features/watch. */
+.watch.is-focus .watch-top,
+.watch.is-focus .watch-side,
+.watch.is-focus .watch-arrows,
+.watch.is-focus .watch-upnext,
+.watch.is-focus .watch-nextup,
+.watch.is-focus .watch-info-card,
+.watch.is-focus .cell-bar,
+.watch.is-focus .cell-gradient { opacity: 0; pointer-events: none; }
+.watch.is-focus { cursor: none; }
+/* the poster's letterbox is black on black in focus: drop the ambient wash so the
+   frame is the only thing with edges */
+.watch.is-focus .cell[data-fit="contain"] .cell-bg { opacity: 0; }
+/* a slow, quiet hint that focus is on (and how to leave) — it fades by itself */
+.watch.is-focus::after {
+  content: "Focus · f or Esc to show controls";
+  position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 7; padding: 6px 14px; border-radius: var(--r-pill);
+  background: rgb(10 10 13 / 0.72); color: #fff; font-size: 12px; letter-spacing: 0.01em;
+  pointer-events: none; opacity: 0; animation: focus-hint 4.6s var(--ease) forwards;
+}
+@keyframes focus-hint { 0%, 8% { opacity: 0; } 16%, 70% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .watch.is-focus::after { animation: none; opacity: 0; } }
+[data-motion="reduce"] .watch.is-focus::after { animation: none; opacity: 0; }
+
 /* Inspecting a still: the photo is transformed by ui.zoomGesture (pinch,
    double-tap, pan). While it is zoomed the feed's chrome stands down, exactly as
    the Viewer's does, so nothing sits between the finger and the pixels. */
