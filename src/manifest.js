@@ -27,6 +27,10 @@ window.XREELS_MANIFEST = {
     { id: "creators", title: "Creators", icon: "users", route: "/creators/:user?", nav: true, order: 40, key: "c", back: true, scripts: ["src/features/creators/index.js"], styles: ["styles/features/creators.css"] },
     { id: "collections", title: "Collections", icon: "folder", route: "/collections/:id?", nav: true, order: 50, key: "o", back: true, scripts: ["src/features/collections/index.js"], styles: ["styles/features/collections.css"] },
     { id: "insights", title: "Insights", icon: "chart", route: "/insights", nav: true, order: 60, key: "i", scripts: ["src/features/insights/index.js"], styles: ["styles/features/insights.css"] },
+    /* secondary (order ≥ 100): it joins the header's utility icons, the tablet chip
+       rail and the phone "More" sheet instead of squeezing a seventh link into the
+       desktop nav, which is already at its width at 1024px */
+    { id: "history", title: "History", icon: "clock", route: "/history", nav: true, order: 105, key: "y", scripts: ["src/features/history/history-math.js", "src/features/history/index.js"], styles: ["styles/features/history.css"] },
     { id: "settings", title: "Settings", icon: "settings", route: "/settings", nav: true, order: 110, key: "s", scripts: ["src/features/settings/index.js"], styles: ["styles/features/settings.css"] },
     { id: "viewer", title: "Viewer", icon: "maximize", route: null, nav: false, order: 900, scripts: ["src/features/viewer/index.js"], styles: ["styles/features/viewer.css"] },
   ],

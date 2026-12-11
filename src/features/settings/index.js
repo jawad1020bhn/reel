@@ -115,7 +115,8 @@ XR.define("features.settings", ["ui.dom", "ui.icons", "ui.widgets", "ui.dialog",
     /* Shuffle: what the smart order optimises for. The three modes run the same
        algorithm with different weights (see core.query.engine smartShuffle). */
     function shuffle() {
-      const learned = activity.counts().watched;
+      /* dwell rows, not log rows: this row is about what the *shuffle* can learn from */
+      const learned = activity.learnedCount();
       return W.section("Shuffle", "How the smart order picks what comes next",
         W.row("Style", "Fresh favours just-saved posts · Balanced mixes everything · Discovery widens the range beyond creators you already open",
           W.segmented([{ value: "fresh", label: "Fresh" }, { value: "balanced", label: "Balanced" }, { value: "discovery", label: "Discovery" }], P("shuffleMode"), set("shuffleMode"))),
@@ -209,6 +210,8 @@ XR.define("features.settings", ["ui.dom", "ui.icons", "ui.widgets", "ui.dialog",
         W.row("Keep text-only X posts", "Show X bookmarks without media (hidden by default). Reddit saves without media are never shown", W.toggle(P("keepTextOnly"), async (v) => { prefs.set({ keepTextOnly: v }); await importer.boot(); })),
         W.row("Local media folder", "Optional: a folder next to index.html holding <postId>_<n>.mp4/.jpg and <postId>_<n>-audio.mp4 (Reddit video sound); played before the CDN", h("input.input", { value: P("localMediaDir"), placeholder: "media", onchange: (e) => prefs.set({ localMediaDir: e.target.value.trim() }) })),
         W.row("Media availability", "Check which posts still load from X. Dead ones are marked and can be hidden in one go.", healthControl(dead)),
+        W.row("Watch history", c.watched ? `${c.watched} visits logged · the shuffle reads it, and so does History` : "Nothing logged yet — visits are recorded as you watch", h("div.row-btns",
+          W.btn("Open History", { icon: "clock", onClick: () => nav.go("history") }))),
         W.row("Your activity", `${c.seen} seen · ${c.starred} starred · ${c.hidden} hidden · ${c.collections} collections · ${c.progress} in progress`, h("div.row-btns",
           W.btn("Export", { icon: "download", title: "Save stars, collections, history as JSON", onClick: () => platform.download(JSON.stringify(activity.exportState(), null, 1), `saves-activity-${new Date().toISOString().slice(0, 10)}.json`) }),
           W.btn("Restore", { icon: "upload", onClick: restoreActivity }))),
