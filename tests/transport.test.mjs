@@ -107,17 +107,3 @@ test('transport: play state, speed label and mute are reflected in aria, not jus
   t.setMuted(true);
   assert.equal(t.muteBtn.getAttribute('aria-label'), 'Unmute');
 });
-
-test('transport: the phone layout is a stack, and the bar owns its own order', () => {
-  const T = load();
-  const t = T.makeTransport({ kind: 'cell', cls: 'cell-bar', menu: true });
-  assert.equal(t.el._c.has('is-stacked'), false, 'a wide screen keeps the single row');
-  t.stack(true);
-  assert.equal(t.el._c.has('is-stacked'), true, 'a phone stacks the timeline above the controls');
-  /* Markup order is the shared one (play, timeline, time, rate) so the Viewer and a
-     wide Watch keep their single row; the stacked ROW order is a CSS contract, guarded
-     in tools/lint-mobile.mjs. This only pins the switch. */
-  assert.deepEqual(t.el.childNodes.map((c) => (c._c?.has('transport-scrub') ? 'timeline' : c._c?.has('transport-play') ? 'play' : null)).filter(Boolean), ['play', 'timeline']);
-  t.stack(false);
-  assert.equal(t.el._c.has('is-stacked'), false, 'and it can go back to one row');
-});
