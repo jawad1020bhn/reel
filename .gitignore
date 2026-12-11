@@ -26,3 +26,7 @@ Thumbs.db
 # deployment secrets (configure these in the hosting dashboard)
 .env
 .env.*
+
+# Superpowers agent runtime state (the vendored plugin is source; its runtime is not)
+.superpowers/
+.worktrees/

@@ -219,3 +219,29 @@ reworks only the phone navigation surface.
 - The Impeccable detector engine could not be fetched in this sandbox, so this
   pass was verified with rendered inspection, the scoped axe runs and the
   existing test suite rather than a fresh detector scan.
+
+## Superpowers plugin install (2026-12-11)
+
+- **What**: `obra/superpowers` 7.0.2 (MIT) is vendored at
+  `plug-ins/superpowers/` — all 15 skills, the `SessionStart` hook, the plugin
+  manifest and license. Details and update steps: `plug-ins/superpowers/SOURCE.md`.
+- **Discovery**: every skill folder is exposed through a relative symlink in
+  `.claude/skills/<name>`, next to `impeccable`, so the content lives in one
+  place. `.claude/settings.json` registers the upstream hook, which injects the
+  `using-superpowers` bootstrap at session start.
+- **Scope**: development-time methodology only. It is not loaded by the app,
+  adds no runtime dependency, changes no CSP or build step, and is excluded
+  from production deploys by `.vercelignore` (with `.claude/`, `.impeccable/`,
+  `docs/`, `tools/`, `tests/`).
+- **Guard**: `tools/lint-plugin-skills.mjs` (also part of `npm run check`)
+  validates skill frontmatter, the `.claude/skills` symlinks, 22 relative links
+  across the skill tree, and that the hook still emits the bootstrap as valid
+  JSON with exit 0. Fail-on-purpose behaviour was checked by deleting a
+  symlink and adding a broken link (2 violations, exit 1) and then restoring
+  both.
+- **Verification**: `npm run check` passes (lint-deps 85 modules / 8 ports,
+  mobile guards, plugin guards); `plug-ins/superpowers/skills` and `hooks`
+  are byte-identical to the v7.0.2 tag archive.
+- **Limits**: the hook was exercised directly with bash, not through a real
+  Claude Code `SessionStart`; the vendored `docs/`, harness installers, and
+  upstream test suite were intentionally not copied.
