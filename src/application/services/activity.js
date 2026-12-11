@@ -7,7 +7,7 @@
        progress: {mediaId: {t, d, at}}, collections: [{id, name, createdAt, ids: []}],
        views: [{name, spec, createdAt}], opens: {postId: count}, creators: {username: score},
        dwell: {postId: {t: seconds, n: visits, s: quick skips, at: ms}},
-       deck: {ids: [postId…], seed, at} }
+       history: [{id, at, ms, ratio}], deck: {ids: [postId…], seed, at} }
 
    `dwell` and `deck` are the learning signals the smart shuffle reads: how long a post
    actually held the user (versus a sub-second swipe past), and which deck was dealt last,
@@ -16,7 +16,7 @@
 XR.define("app.activity", ["app.ports.storage", "core.events", "core.domain.events", "core.util"], function (storage, events, EV, util) {
   "use strict";
   const KEY = "xreels.activity.v1";
-  const EMPTY = () => ({ seen: {}, starred: {}, hidden: {}, progress: {}, collections: [], views: [], opens: {}, creators: {}, unavailable: {}, notes: {}, dwell: {}, creatorDwell: {}, creatorsAt: {}, deck: null });
+  const EMPTY = () => ({ seen: {}, starred: {}, hidden: {}, progress: {}, collections: [], views: [], opens: {}, creators: {}, unavailable: {}, notes: {}, dwell: {}, creatorDwell: {}, creatorsAt: {}, history: [], deck: null });
 
   let data = EMPTY();
   let dirty = false;
@@ -56,6 +56,7 @@ XR.define("app.activity", ["app.ports.storage", "core.events", "core.domain.even
     /* Older activity documents predate the learned signals: give them the new maps and
        trim the dwell table so a restored backup cannot blow past the ceiling. */
     for (const key of ["dwell", "creatorDwell", "creatorsAt"]) if (!data[key] || typeof data[key] !== "object") data[key] = {};
+    if (!Array.isArray(data.history)) data.history = [];
     pruneDwell();
     if (data.redditMarksReset !== "v3") {
       for (const id of Object.keys(data.unavailable || {})) if (String(id).startsWith("t3_")) delete data.unavailable[id];
@@ -145,8 +146,49 @@ XR.define("app.activity", ["app.ports.storage", "core.events", "core.domain.even
       if (skip) c.s += 1;
       data.creatorDwell[creator] = c;
     }
+    noteHistory(id, ms, ratio);
     pruneDwell();
     quiet();
+  }
+  /* ---------------------------------------------------------- history -- */
+  /* Dwell answers "how much did this post hold me?" — a number the shuffle reads.
+     History answers the question a person asks: *when* did I watch this, and what was
+     I doing? It is an append-only log (oldest → newest) of played visits, so a post
+     watched three times leaves three marks, not one bigger number. Kept local, and
+     bounded at HISTORY_MAX so a year of scrolling stays a few hundred KB. */
+  const HISTORY_MAX = 800;
+  function noteHistory(id, ms, ratio) {
+    data.history.push({ id, at: Date.now(), ms: Math.round(Math.min(ms, 36e5)), ratio: Math.round(Math.min(1, Math.max(0, ratio || 0)) * 100) / 100 });
+    if (data.history.length > HISTORY_MAX) data.history.splice(0, data.history.length - HISTORY_MAX);
+  }
+  /** The log, newest first, as copies — the page and the strip both read this. */
+  const history = (n = HISTORY_MAX) => data.history.slice(-Math.max(1, n)).reverse().map((e) => ({ ...e }));
+  /** One entry per post, newest visit only: "what did I watch last", not "how often". */
+  function recentWatches(n = 20) {
+    const out = [], seen = new Set();
+    for (let i = data.history.length - 1; i >= 0 && out.length < n; i--) {
+      const e = data.history[i];
+      if (seen.has(e.id)) continue;
+      seen.add(e.id);
+      out.push({ ...e });
+    }
+    return out;
+  }
+  const historyOf = (id) => data.history.filter((e) => e.id === id).map((e) => ({ ...e }));
+  /** Clearing is a destructive act on a page the user is looking at: hand the log back
+      so the toast can put it in place again, exactly. */
+  function clearHistory() {
+    const removed = data.history.slice();
+    if (!removed.length) return null;
+    data.history = [];
+    touch("history", removed.map((e) => e.id));
+    return removed;
+  }
+  function restoreHistory(list) {
+    if (!Array.isArray(list) || !list.length) return false;
+    data.history = list.slice().sort((a, b) => (a.at || 0) - (b.at || 0)).slice(-HISTORY_MAX);
+    touch("history", data.history.map((e) => e.id));
+    return true;
   }
   const dwellOf = (id) => data.dwell[id] || null;
   /** Mean seconds + skip rate for a post, or null when it has never been seen in a player. */
@@ -249,6 +291,8 @@ XR.define("app.activity", ["app.ports.storage", "core.events", "core.domain.even
     data.deck.reached = reached;
     quiet();
   }
+  /** Posts with a dwell row — the set the shuffle actually learns from. */
+  const learnedCount = () => Object.keys(data.dwell || {}).length;
   const lastDeck = () => data.deck || null;
   const clearDeck = () => { if (data.deck) { data.deck = null; quiet(); } };
   /** Forget everything the shuffle learned (dwell, skips, deck memory). Seen/starred/hidden stay. */
@@ -292,7 +336,25 @@ XR.define("app.activity", ["app.ports.storage", "core.events", "core.domain.even
     return c;
   }
   function renameCollection(id, name) { const c = collection(id); if (c) { c.name = String(name).trim() || c.name; touch("collection", c.ids); } }
-  function deleteCollection(id) { const i = data.collections.findIndex((c) => c.id === id); if (i >= 0) { const [c] = data.collections.splice(i, 1); touch("collection", c.ids); } }
+  function deleteCollection(id) {
+    const i = data.collections.findIndex((c) => c.id === id);
+    if (i < 0) return null;
+    const [c] = data.collections.splice(i, 1);
+    touch("collection", c.ids);
+    /* What was removed *and where*: a caller can then offer the way back without
+       having to remember the shelf order itself. */
+    return { collection: c, index: i };
+  }
+  /** Put a deleted collection back exactly where it was (same id, posts, order).
+      Accepts what deleteCollection returned; a bare collection lands at the end. */
+  function restoreCollection(removed, at) {
+    const c = removed && removed.collection ? removed.collection : removed;
+    const index = at ?? (removed && typeof removed.index === "number" ? removed.index : data.collections.length);
+    if (!c || collection(c.id)) return null;
+    data.collections.splice(Math.max(0, Math.min(index, data.collections.length)), 0, c);
+    touch("collection", c.ids || []);
+    return c;
+  }
   function addToCollection(id, postIds) {
     const c = collection(id); if (!c) return false;
     const list = Array.isArray(postIds) ? postIds : [postIds];
@@ -323,7 +385,7 @@ XR.define("app.activity", ["app.ports.storage", "core.events", "core.domain.even
   /* ----------------------------------------------------------------- bulk -- */
   function bulk(fn) { fn(); touch("bulk", []); }
   function counts() {
-    return { seen: Object.keys(data.seen).length, starred: Object.keys(data.starred).length, hidden: Object.keys(data.hidden).length, progress: Object.keys(data.progress).length, collections: data.collections.length, watched: Object.keys(data.dwell || {}).length, opened: Object.keys(data.opens || {}).length };
+    return { seen: Object.keys(data.seen).length, starred: Object.keys(data.starred).length, hidden: Object.keys(data.hidden).length, progress: Object.keys(data.progress).length, collections: data.collections.length, watched: (data.history || []).length, opened: Object.keys(data.opens || {}).length };
   }
   const exportState = () => JSON.parse(JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), ...data }));
   function importState(obj, { merge = true } = {}) {
@@ -332,12 +394,22 @@ XR.define("app.activity", ["app.ports.storage", "core.events", "core.domain.even
     if (!merge) data = incoming;
     else {
       for (const k of ["seen", "starred", "hidden", "progress", "opens", "creators", "dwell"]) data[k] = { ...data[k], ...incoming[k] };
+      if (Array.isArray(incoming.history)) data.history = [...data.history, ...incoming.history].sort((a, b) => (a.at || 0) - (b.at || 0)).slice(-HISTORY_MAX);
       for (const c of incoming.collections || []) { const ex = collection(c.id); if (ex) { for (const id of c.ids) if (!ex.ids.includes(id)) ex.ids.push(id); } else data.collections.push(c); }
       for (const v of incoming.views || []) if (!data.views.find((x) => x.name === v.name)) data.views.push(v);
     }
     touch("bulk", []);
   }
   async function resetAll() { data = EMPTY(); dirty = false; await storage.remove(KEY); events.bus.emit(EV.ACTIVITY_CHANGED, { kind: "bulk", ids: [] }); }
+  /** Everything, as a value — the undo of resetAll. */
+  const snapshot = () => JSON.parse(JSON.stringify(data));
+  /** Replace the whole ledger with a snapshot (undo of a reset / an import). */
+  function restore(snap) {
+    if (!snap || typeof snap !== "object") return false;
+    data = { ...EMPTY(), ...JSON.parse(JSON.stringify(snap)) };
+    touch("bulk", []);
+    return true;
+  }
 
   return {
     load, KEY,
@@ -347,10 +419,11 @@ XR.define("app.activity", ["app.ports.storage", "core.events", "core.domain.even
     isUnavailable, markUnavailable, unavailableIds, clearUnavailable,
     saveProgress, progressEntry, clearProgress, progressOf, progressAt,
     noteDwell, dwellOf, dwellStats, attentionOf, creatorSignalOf, creatorSignals,
-    rememberDeck, noteDeckProgress, lastDeck, clearDeck, clearSignals, quality,
-    collections, collection, createCollection, renameCollection, deleteCollection, addToCollection, removeFromCollection, inCollection, collectionsOf,
+    history, recentWatches, historyOf, clearHistory, restoreHistory, HISTORY_MAX,
+    rememberDeck, noteDeckProgress, lastDeck, clearDeck, clearSignals, quality, learnedCount,
+    collections, collection, createCollection, renameCollection, deleteCollection, restoreCollection, addToCollection, removeFromCollection, inCollection, collectionsOf,
     views, saveView, deleteView,
-    bulk, counts, exportState, importState, resetAll,
+    bulk, counts, exportState, importState, resetAll, snapshot, restore,
     flush: () => { clearTimeout(quietTimer); quietTimer = 0; if (dirty) { dirty = false; return storage.set(KEY, data); } return Promise.resolve(); },
   };
 });

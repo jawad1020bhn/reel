@@ -1,6 +1,7 @@
 /* features.discover — the home screen: a cinematic billboard (spotlight post as a
-   full-bleed hero with double vignette, Bebas title treatment, pill CTAs), editorial
-   rails (incl. the ranked Top-10 row with giant gradient numerals) and a quiet footer. */
+   full-bleed hero with double vignette, Bebas title treatment, pill CTAs), the
+   "Just watched" strip (the visit log, newest first), editorial rails (incl. the
+   ranked Top-10 row with giant gradient numerals) and a quiet footer. */
 XR.define("features.discover", ["ui.dom", "ui.icons", "ui.widgets", "ui.rail", "ui.tiles", "ui.postMenu", "ui.keys", "ui.pullToShuffle", "app.ports.platform", "app.catalog", "app.activity", "app.actions", "app.prefs", "app.media", "app.nav", "core.query.engine", "core.events", "core.domain.events", "core.util", "core.i18n"],
   function (dom, icons, W, railUI, tiles, postMenu, keys, pullToShuffle, platform, catalog, activity, actions, prefs, media, nav, engine, events, EV, util, i18n) {
     "use strict";
@@ -40,6 +41,11 @@ XR.define("features.discover", ["ui.dom", "ui.icons", "ui.widgets", "ui.rail", "
       if (spot) page.appendChild(billboard(spot));
 
       const built = catalog.buildRails({ limit: 24, seed });
+      /* The log first, when there is one: "what I just watched" is the most personal
+         row on the page, and it is the only one the rails cannot build — they read
+         the catalog, this reads the visit history. */
+      const recent = recentStrip();
+      if (recent) page.appendChild(recent);
       page.appendChild(shelfBar(built.length));
       built.forEach((r, i) => page.appendChild(rail(r, i)));
       page.appendChild(foot(stats));
@@ -209,6 +215,37 @@ XR.define("features.discover", ["ui.dom", "ui.icons", "ui.widgets", "ui.rail", "
           im.src = url;
         } catch { resolve(""); }
       });
+    }
+
+    /* ------------------------------------------------------- recent strip -- */
+    /* A horizontal minute-by-minute rail of the posts watched most recently, in the
+       order they were watched. It is not a shelf of recommendations: tapping resumes
+       the post where it stopped. */
+    function recentStrip() {
+      const visits = activity.recentWatches(14)
+        .map((e) => ({ ...e, post: catalog.post(e.id) }))
+        .filter((e) => e.post && e.post.media.length);
+      if (visits.length < 2) return null;
+      const ids = visits.map((e) => e.post.id);
+      return h("section.recent-strip", { "aria-label": "Just watched" },
+        h("header.recent-head",
+          h("h2.recent-title", t("Just watched")),
+          h("div.recent-acts",
+            h("button.recent-act", { onclick: () => nav.go("history"), title: "Open History" }, icons.icon("clock", 14), h("span", t("All history")))),
+        ),
+        h("div.recent-track", { role: "list" }, visits.map((e, i) => {
+          const p = e.post, m = p.media[0];
+          const ratio = e.ratio || 0;
+          return h("button.recent-item", { role: "listitem", onclick: () => actions.watch(ids, i, { label: "Just watched" }), title: `@${p.author.username} · ${dom.relative(e.at)}` },
+            h("span.recent-art",
+              media.lazy(h("img", { alt: "", loading: "lazy", decoding: "async" }), media.thumb(m, 220)),
+              h("span.recent-kind", icons.icon(catalog.ctx.kindOf(p) === "photo" ? "image" : "play", 12)),
+              /* the thumb of the visit: how much of the clip played */
+              h("span.recent-bar", h("span.recent-bar-fill", { style: { width: Math.round(Math.max(ratio, e.ms > 1200 ? 0.08 : 0.02) * 100) + "%" } }))),
+            h("span.recent-meta",
+              h("b", "@" + p.author.username),
+              h("span.recent-when", dom.relative(e.at))));
+        })));
     }
 
     /* ---------------------------------------------------------------- rails -- */

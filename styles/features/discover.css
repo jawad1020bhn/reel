@@ -59,3 +59,55 @@
     display: none !important;
   }
 }
+
+/* ----------------------------------------------------------- just watched --
+   The visit log as a shelf: the last posts watched, in the order they were
+   watched, each with a progress hairline under the art. Deliberately narrower
+   than a normal rail — it is a memory, not a recommendation, and it should read
+   as a strip of moments rather than another wall of covers. */
+.recent-strip { margin: 2px 0 26px; }
+.recent-head { display: flex; align-items: center; gap: 12px; padding: 0 var(--gutter) 10px; }
+.recent-title { font-size: 19px; font-weight: 700; letter-spacing: -0.015em; margin: 0; }
+.recent-acts { margin-left: auto; display: flex; gap: 4px; }
+.recent-act {
+  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px;
+  border-radius: var(--r-pill); font-size: 12px; font-weight: 600; color: var(--fg-2);
+  background: rgb(255 255 255 / 0.05); border: 1px solid transparent;
+  transition: color var(--dur) var(--ease-soft), background var(--dur) var(--ease-soft);
+}
+.recent-act:hover { color: var(--fg); background: rgb(255 255 255 / 0.1); }
+.recent-track {
+  display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden;
+  padding: 2px var(--gutter) 6px;
+  scroll-snap-type: x proximity; scroll-padding-inline: var(--gutter);
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  overscroll-behavior-inline: contain;
+}
+.recent-track::-webkit-scrollbar { display: none; }
+.recent-item {
+  flex: none; width: 96px; display: flex; flex-direction: column; gap: 6px;
+  text-align: left; scroll-snap-align: start;
+}
+.recent-art {
+  position: relative; display: block; width: 100%; aspect-ratio: 3 / 4;
+  border-radius: var(--r-sm); overflow: hidden; background: var(--bg-1);
+  outline: 1px solid rgb(255 255 255 / 0.07); outline-offset: -1px;
+}
+.recent-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.recent-kind {
+  position: absolute; left: 5px; top: 5px; z-index: 1;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: rgb(0 0 0 / 0.55); color: #fff;
+}
+/* how much of it played: the one number that makes this a log, not a gallery */
+.recent-bar { position: absolute; inset: auto 0 0; height: 2px; background: rgb(255 255 255 / 0.22); }
+.recent-bar-fill { display: block; height: 100%; background: var(--accent); }
+.recent-meta { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.recent-meta b { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.recent-when { font-size: 11px; color: var(--fg-3); font-family: var(--mono); }
+@media (max-width: 640px) {
+  .recent-acts { display: none; }
+  .recent-item { width: 82px; }
+  .recent-title { font-size: 16px; }
+}

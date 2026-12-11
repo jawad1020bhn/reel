@@ -1,0 +1,78 @@
+/* features.history.css — the log of what was actually watched.
+   One column, day by day. It should feel like a well-kept notebook: rows, not cards,
+   with the numbers quiet and the thumbnails small. Nothing here is a destination. */
+
+.hist { display: flex; flex-direction: column; gap: 14px; }
+.hist .page-head { margin-bottom: 0; }
+.hist-range { align-self: flex-start; }
+
+/* ---- the four numbers ---------------------------------------------------- */
+.hist-summary {
+  display: grid; gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+}
+.hist-summary .stat { padding: 12px 14px; }
+.hist-summary .stat-value { font-size: 22px; }
+
+/* ---- days ---------------------------------------------------------------- */
+.hist-days { display: flex; flex-direction: column; gap: 22px; }
+.hist-day { display: flex; flex-direction: column; gap: 8px; }
+.hist-day-title {
+  display: flex; align-items: baseline; gap: 8px;
+  font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--fg-2); font-family: var(--mono);
+  padding-bottom: 6px; border-bottom: 1px solid var(--line);
+}
+.hist-day-n { color: var(--fg-3); font-weight: 400; }
+.hist-rows { display: flex; flex-direction: column; }
+
+/* ---- a visit ------------------------------------------------------------- */
+.hist-row {
+  display: flex; align-items: center; gap: 12px;
+  width: 100%; text-align: left;
+  padding: 7px 8px; border-radius: var(--r-sm);
+  min-height: 56px;
+  transition: background var(--dur) var(--ease-soft);
+}
+[data-hover="on"] .hist-row:hover { background: rgb(255 255 255 / 0.05); }
+.hist-row:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
+.hist-thumb {
+  flex: none; width: 64px; height: 46px; border-radius: var(--r-xs);
+  overflow: hidden; background: var(--bg-1);
+  display: inline-flex; align-items: center; justify-content: center; color: var(--fg-3);
+}
+.hist-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hist-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.hist-line { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.hist-line b { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hist-kind {
+  flex: none; font-size: 10.5px; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--fg-3); font-family: var(--mono);
+}
+/* a skip is a fact about the visit, not a warning: muted, never red */
+.hist-skip {
+  flex: none; font-size: 10.5px; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--fg-3); font-family: var(--mono);
+  padding: 1px 6px; border: 1px solid var(--line); border-radius: var(--r-pill);
+}
+.hist-text {
+  font-size: 12.5px; color: var(--fg-2); line-height: 1.35;
+  display: -webkit-box; -webkit-line-clamp: 1; line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;
+}
+.hist-meta {
+  flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px;
+  font-family: var(--mono); font-variant-numeric: tabular-nums;
+}
+.hist-time { font-size: 12px; color: var(--fg-2); }
+.hist-detail { font-size: 11px; color: var(--fg-3); }
+.hist-none { padding: 30px 4px; }
+
+@media (max-width: 600px) {
+  .hist-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .hist-summary .stat { padding: 9px 8px; }
+  .hist-summary .stat-value { font-size: 17px; }
+  .hist-summary .stat-label { font-size: 10px; }
+  .hist-row { gap: 10px; padding: 6px 4px; }
+  .hist-thumb { width: 54px; height: 40px; }
+  .hist-detail { display: none; }   /* the clock is the fact; the % is the detail */
+}

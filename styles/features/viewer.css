@@ -346,79 +346,18 @@
   flex-wrap: wrap;
 }
 
-/* Video Scrubber & Playback Controls (Netflix style) */
+/* Video Scrubber & Playback Controls — the control itself is the shared
+   transport (styles/components.css); this only places it in the stage. */
 .viewer-controls {
   position: relative;
   z-index: 3;
-  display: flex;
-  align-items: center;
-  gap: 10px;
   padding: 6px 18px 14px;
   pointer-events: auto;
   color: #fff;
+  /* the bar is a child, so the stage's flex layout must not stretch it */
+  align-self: stretch;
 }
-.viewer-ctrl-play, .viewer-ctrl-mute, .viewer-ctrl-speed {
-  color: #fff;
-  background: transparent;
-  border-radius: 50%;
-  border: 0;
-  padding: 4px;
-  cursor: pointer;
-  flex: none;
-}
-.viewer-ctrl-play:hover, .viewer-ctrl-mute:hover {
-  background: rgb(255 255 255 / 0.16);
-}
-.viewer-scrub {
-  position: relative;
-  flex: 1;
-  height: 44px;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-}
-.viewer-scrub::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 4px;
-  border-radius: 2px;
-  background: rgb(255 255 255 / 0.28);
-  transition: height 120ms ease;
-}
-.viewer-scrub-buffer {
-  position: absolute;
-  left: 0;
-  height: 4px;
-  border-radius: 2px;
-  background: rgb(255 255 255 / 0.38);
-  width: 0;
-  transition: height 120ms ease;
-}
-.viewer-scrub-fill {
-  position: absolute;
-  left: 0;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--accent);
-  width: 0;
-  transition: height 120ms ease;
-}
-.viewer-scrub:hover::before,
-.viewer-scrub:hover .viewer-scrub-buffer,
-.viewer-scrub:hover .viewer-scrub-fill {
-  height: 6px;
-}
-.viewer-time {
-  font-size: 11.5px;
-  font-variant-numeric: tabular-nums;
-  opacity: 0.9;
-  white-space: nowrap;
-  flex: none;
-}
-
+.viewer-controls > .transport { width: 100%; }
 /* Multi-Media Carousel Filmstrip */
 .viewer-strip {
   position: absolute;
@@ -682,19 +621,8 @@
   }
 }
 
-
-/* Native, 44px seek target. The thin drawn track does not define its hit area. */
-.viewer-seek { appearance: none; -webkit-appearance: none; position: relative; width: 100%; height: 44px; margin: 0; padding: 0; background: transparent; border: 0; touch-action: none; cursor: pointer; }
-.viewer-seek::-webkit-slider-runnable-track { height: 4px; background: transparent; }
-.viewer-seek::-moz-range-track { height: 4px; background: transparent; }
-.viewer-seek::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgb(0 0 0 / 0.6); }
-.viewer-seek::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgb(0 0 0 / 0.6); }
-.viewer-seek:disabled { opacity: 0.35; }
 @media (max-width: 899px) {
   .viewer-top { padding-top: calc(12px + env(safe-area-inset-top, 0px)); }
-  .viewer-controls { flex-wrap: wrap; gap: 6px; }
-  .viewer-scrub { order: -1; flex-basis: 100%; }
-  .viewer-time { flex: 1; }
   .viewer-rail { bottom: calc(136px + env(safe-area-inset-bottom, 0px)); }
   .viewer-rail-btn { min-width: 44px; min-height: 44px; }
 }
@@ -708,11 +636,78 @@
 @media (hover: none) {
   .viewer-close:hover { background: transparent; opacity: 1; transform: none; }
   .viewer-vnav-btn:hover { background: transparent; opacity: 1; transform: none; }
-  .viewer-ctrl-play:hover, .viewer-ctrl-mute:hover { background: transparent; }
-  .viewer-scrub:hover::before, .viewer-scrub:hover .viewer-scrub-buffer, .viewer-scrub:hover .viewer-scrub-fill { height: 4px; }
   .viewer-rail-btn:hover { transform: none; }
   .viewer-thumb:hover:not(.on) { opacity: 0.65; border-color: transparent; transform: none; }
 }
 
 /* Keep the reserved stage, but never leave a broken-image glyph behind recovery. */
 .viewer-frame.is-unplayable .viewer-img { visibility: hidden; }
+
+/* ---------------------------------------------------------------- zoom --
+   A still is object-fit inside .viewer-media-box; zooming applies a transform
+   to the <img> only, so chrome, arrows and the filmstrip never scale. The
+   class below is the single switch for "inspecting", and it disables the
+   cursor affordance that would otherwise lie about what a click does. */
+.viewer-img {
+  transform-origin: center center;
+  will-change: transform;
+  transition: transform 180ms var(--ease);
+  -webkit-user-drag: none;
+  touch-action: none;
+}
+.viewer-img.is-zoomed { transition: none; cursor: zoom-out; }
+.viewer-frame.is-zoomed .viewer-frame-arrow,
+.viewer-frame.is-zoomed .viewer-strip { opacity: 0; pointer-events: none; transition: opacity 160ms var(--ease); }
+/* inspecting a still is about the pixels: fade the caption scrim and the video
+   controls, keep the top bar so there is always a way out */
+.viewer-frame.is-zoomed .viewer-overlay { opacity: 0; pointer-events: none; transition: opacity 160ms var(--ease); }
+[data-motion="reduce"] .viewer-img { transition: none; }
+
+/* One-time teaching hint. Bottom of the frame, never over the caption. */
+.viewer-zoom-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 7;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: var(--r-pill);
+  background: rgb(10 10 13 / 0.82);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  color: #fff;
+  font-size: 12.5px;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  animation: viewer-hint-in 260ms var(--ease) both;
+  pointer-events: none;
+}
+.viewer-zoom-hint.is-done { opacity: 0; transition: opacity 320ms var(--ease); }
+@keyframes viewer-hint-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+[data-motion="reduce"] .viewer-zoom-hint { animation: none; }
+
+/* Filmstrip arrows: an album of 9 used to rely on swiping a hidden thumb row. */
+.viewer-strip-nav {
+  flex: none;
+  width: 30px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: rgb(255 255 255 / 0.85);
+  cursor: pointer;
+}
+.viewer-strip-nav:hover:not([disabled]) { background: rgb(255 255 255 / 0.1); color: #fff; }
+.viewer-strip-nav[disabled] { opacity: 0.25; cursor: default; }
+.viewer-strip-prev { margin-right: 2px; }
+.viewer-strip-next { margin-left: 2px; }
+
+/* Phones: the wall uses the whole viewport; the rest of its sizing is shared
+   (styles/components.css) because the Watch feed opens the same grid. */
+@media (max-width: 900px) {
+  .viewer-wall { padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)); }
+}

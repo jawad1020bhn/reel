@@ -115,7 +115,8 @@ XR.define("features.settings", ["ui.dom", "ui.icons", "ui.widgets", "ui.dialog",
     /* Shuffle: what the smart order optimises for. The three modes run the same
        algorithm with different weights (see core.query.engine smartShuffle). */
     function shuffle() {
-      const learned = activity.counts().watched;
+      /* dwell rows, not log rows: this row is about what the *shuffle* can learn from */
+      const learned = activity.learnedCount();
       return W.section("Shuffle", "How the smart order picks what comes next",
         W.row("Style", "Fresh favours just-saved posts · Balanced mixes everything · Discovery widens the range beyond creators you already open",
           W.segmented([{ value: "fresh", label: "Fresh" }, { value: "balanced", label: "Balanced" }, { value: "discovery", label: "Discovery" }], P("shuffleMode"), set("shuffleMode"))),
@@ -209,6 +210,8 @@ XR.define("features.settings", ["ui.dom", "ui.icons", "ui.widgets", "ui.dialog",
         W.row("Keep text-only X posts", "Show X bookmarks without media (hidden by default). Reddit saves without media are never shown", W.toggle(P("keepTextOnly"), async (v) => { prefs.set({ keepTextOnly: v }); await importer.boot(); })),
         W.row("Local media folder", "Optional: a folder next to index.html holding <postId>_<n>.mp4/.jpg and <postId>_<n>-audio.mp4 (Reddit video sound); played before the CDN", h("input.input", { value: P("localMediaDir"), placeholder: "media", onchange: (e) => prefs.set({ localMediaDir: e.target.value.trim() }) })),
         W.row("Media availability", "Check which posts still load from X. Dead ones are marked and can be hidden in one go.", healthControl(dead)),
+        W.row("Watch history", c.watched ? `${c.watched} visits logged · the shuffle reads it, and so does History` : "Nothing logged yet — visits are recorded as you watch", h("div.row-btns",
+          W.btn("Open History", { icon: "clock", onClick: () => nav.go("history") }))),
         W.row("Your activity", `${c.seen} seen · ${c.starred} starred · ${c.hidden} hidden · ${c.collections} collections · ${c.progress} in progress`, h("div.row-btns",
           W.btn("Export", { icon: "download", title: "Save stars, collections, history as JSON", onClick: () => platform.download(JSON.stringify(activity.exportState(), null, 1), `saves-activity-${new Date().toISOString().slice(0, 10)}.json`) }),
           W.btn("Restore", { icon: "upload", onClick: restoreActivity }))),
@@ -217,7 +220,15 @@ XR.define("features.settings", ["ui.dom", "ui.icons", "ui.widgets", "ui.dialog",
           W.btn("posts.js", { icon: "download", onClick: () => platform.download(importer.exportPosts(importer.libraryPosts(), { asScript: true }), "posts.js") }))),
         W.row("Storage", est, h("div.row-btns",
           W.btn("Reset preferences", { onClick: async () => { if (await dialog.confirm("Reset all preferences to defaults?")) { prefs.reset(); render(); } } }),
-          W.btn("Erase everything", { icon: "trash", kind: "danger", onClick: async () => { if (await dialog.confirm("Erase stars, collections, history, PIN, imported posts and preferences from this browser? data/posts.js is not affected.", { ok: "Erase", danger: true })) { await lock.forceReset(); await activity.resetAll(); await storage.clear(); location.reload(); } } }))),
+          W.btn("Erase everything", { icon: "trash", kind: "danger", onClick: async () => {
+            if (!await dialog.confirm("Erase stars, collections, history, PIN, imported posts and preferences from this browser? data/posts.js is not affected.", { ok: "Erase", danger: true })) return;
+            /* A wipe is the one action nobody should have to take on faith. Keep
+               the ledger in memory and reload into a page that offers it back;
+               the reload is still a reload, so nothing is half-erased. */
+            try { sessionStorage.setItem("xreels.erase.undo", JSON.stringify(activity.snapshot())); } catch { /* private mode: the wipe proceeds, as asked */ }
+            await lock.forceReset(); await activity.resetAll(); await storage.clear();
+            location.reload();
+          } }))),
         W.row("Offline cache", offlineNote(), h("div.row-btns",
           W.toggle(P("offlineCache"), async (v) => { prefs.set({ offlineCache: v }); if (v) { await offline.start({ enabled: true }); await offline.warmShell(); } render(); }),
           W.btn("Clear media", { icon: "trash", title: "Forget cached video and audio; the app itself still opens instantly", onClick: async () => { const ok = await offline.clearMedia(); actions.toast(ok ? "Cached media cleared" : "Nothing cached yet", ok ? "success" : "info"); render(); } }))),

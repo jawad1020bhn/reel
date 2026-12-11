@@ -1,7 +1,7 @@
 /* features.watch.cell — renders one post as a full-screen cell for the Watch feed.
    createCell(post, env) → { el, post, activate(), deactivate(), destroy(), fit(mode), carousel: {next, prev}|null, seekBy(s), togglePlay(), handle }
-   env: { playback, media, prefs, catalog, onEnded(), onVideoEnded(), onProgress(t,d), onTap(), onOpenCreator(u), onTag(t), onUnplayable(), fitMode() } */
-XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu", "ui.mediaFeedback", "core.util", "core.events", "core.domain.events", "core.domain.model"], function (dom, icons, W, menu, mediaFeedback, util, events, EV, model) {
+   env: { playback, media, prefs, catalog, onEnded(), onVideoEnded(), onProgress(t,d), onTap(), onOpenCreator(u), onTag(t), onUnplayable(), fitMode(), onZoomChange(zoomed, el) } */
+XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu", "ui.mediaFeedback", "ui.transport", "ui.deckBar", "ui.zoomGesture", "core.display.fit", "core.util", "core.events", "core.domain.events", "core.domain.model"], function (dom, icons, W, menu, mediaFeedback, transport, deckBar, zoomGesture, Fit, util, events, EV, model) {
   "use strict";
   const h = dom.h;
 
@@ -16,81 +16,65 @@ XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu",
     const feedbacks = new Map();
     const frameCleanups = [];
     let selectedMediaEl = null;
+    let zoomCtl = null;           // bound pinch/double-tap on the visible still
     const failedVideos = new WeakSet();
     let scrubbing = false, resumeAfterSeek = false, scrollT = 0;
-    const progressBuffer = h("div.cell-progress-buffer");
-    const progressFill = h("div.cell-progress-fill");
-    /* A native range brings keyboard, screen-reader and touch dragging semantics.
-       No window-level drag listeners survive a virtualised cell. */
-    const seek = h("input.cell-seek", { type: "range", min: 0, max: 100, step: 0.1, value: 0, disabled: true, "aria-label": "Seek video" });
-    const progress = h("div.cell-progress", progressBuffer, progressFill, seek);
-    const timeLabel = h("span.cell-time", h("span.cell-time-cur", "0:00"), h("span.cell-time-sep", " / "), h("span.cell-time-dur", "0:00"));
-    const playBtn = W.iconBtn("play", "Play video", (e) => { e.stopPropagation(); handle?.toggle(); }, { cls: "cell-play" });
     const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
-    const speedBtn = h("button.cell-speed", { type: "button", "aria-haspopup": "menu", "aria-label": "Playback speed, 1×", onclick: (e) => {
-      e.stopPropagation();
-      menu.open(speedBtn, SPEEDS.map((rate) => ({ label: rate === 1 ? "Normal · 1×" : rate + "×", checked: playback.speed === rate, run: () => playback.setSpeed(rate) })), { title: "Playback speed" });
-    } }, "1×");
-    const bar = h("div.cell-bar", playBtn, progress, timeLabel, speedBtn);
+    /* The one shared playhead. Watch skins it (`.cell-bar`) and hands it the feed's
+       own meaning for each control; the markup, the 44px drag band and the
+       one-seek-per-frame coalescing live in ui.transport, not here. */
+    const bar = transport.makeTransport({
+      kind: "cell", cls: "cell-bar", menu: true,
+      speed: playback.speed || 1,
+      getCurrentTime: () => handle?.video?.currentTime || 0,
+      getDuration: () => duration(),
+      onTogglePlay: () => handle?.toggle(),
+      onSeek: (t) => { if (handle && !destroyed) handle.seek(t); },
+      onScrub: (on) => {
+        /* a drag pauses the clip so the frame under the fingers is the frame
+           you get; releasing resumes only a clip that was playing */
+        scrubbing = on;
+        el.classList.toggle("is-scrubbing", on);
+        if (!handle) return;
+        if (on) { resumeAfterSeek = !handle.video.paused; handle.pause(); }
+        else { if (resumeAfterSeek && active && !destroyed) handle.play(); resumeAfterSeek = false; }
+      },
+      onSpeed: (btn) => menu.open(btn,
+        SPEEDS.map((rate) => ({ label: rate === 1 ? "Normal · 1×" : rate + "×", checked: playback.speed === rate, run: () => playback.setSpeed(rate) })),
+        { title: "Playback speed" }),
+    });
+    /* The feed's place in the list, under the playhead. Only the list context
+       knows the count and what a jump costs, so the cell takes them from env and
+       reports a scrub; the host does the moving. */
+    const deck = env.deck ? deckBar.createDeckBar({
+      count: env.deck.count?.() || 0,
+      index: env.deck.index?.() || 0,
+      labeller: (i) => env.deck.label?.(i) || `Post ${i + 1}`,
+      onPreview: (i) => env.deck.preview?.(i),
+      onCancel: () => env.deck.cancel?.(),
+      onScrub: (i, meta) => env.deck.apply?.(i, meta),
+    }) : null;
+    if (deck) { bar.el.classList.add("has-deck"); bar.el.appendChild(deck.el); }
     const offPlayback = events.bus.on(EV.PLAYBACK_CHANGED, syncControls);
 
     function duration() {
       const d = handle?.video.duration || handle?.media.duration || 0;
       return Number.isFinite(d) && d > 0 ? d : 0;
     }
-    /* Dragging the playhead fires an `input` for every pixel; seeking on each one makes
-       the browser abandon a request and start another (the classic scrub freeze). The
-       coalescer keeps at most one seek per frame and lands the last one on release. */
-    const seeker = util.seekCoalescer((t) => { if (handle && !destroyed) handle.seek(t); });
-    function endSeek(resume = true) {
-      if (!scrubbing) return;
-      scrubbing = false; el.classList.remove("is-scrubbing");
-      seeker.flush();                       // the position the user let go of wins
-      if (resume && resumeAfterSeek && active && !destroyed) handle?.play();
-      resumeAfterSeek = false;
-    }
-    seek.addEventListener("pointerdown", (e) => {
-      if (e.button !== 0 || !handle || !duration()) return;
-      e.stopPropagation(); scrubbing = true; resumeAfterSeek = !handle.video.paused;
-      el.classList.add("is-scrubbing"); handle.pause();
-    });
-    seek.addEventListener("input", () => {
-      if (!handle || !duration()) return;
-      const t = Number(seek.value) / 100 * duration();
-      updateProgress(t, duration());
-      /* Scrubbing previews on every frame; a single tap (no drag) seeks immediately. */
-      seeker.request(t);
-      if (!scrubbing) seeker.flush();       // a tap seeks immediately; a drag waits for the frame
-    });
-    seek.addEventListener("change", () => endSeek());
-    seek.addEventListener("pointerup", () => endSeek());
-    seek.addEventListener("pointercancel", () => endSeek());
-    seek.addEventListener("lostpointercapture", () => endSeek());
-    seek.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") return;
-      e.stopPropagation();
-      const delta = { ArrowLeft: -5, ArrowDown: -5, ArrowRight: 5, ArrowUp: 5 }[e.key];
-      if (!handle || !duration() || (delta === undefined && e.key !== "Home" && e.key !== "End")) return;
-      e.preventDefault();
-      const t = e.key === "Home" ? 0 : e.key === "End" ? duration() : util.clamp(handle.video.currentTime + delta, 0, duration());
-      updateProgress(t, duration());
-      seeker.request(t); seeker.flush();
-    });
-
     function syncControls() {
       const video = handle?.video;
       const failed = feedbacks.get(selectedMediaEl)?.state.failed || (!!video && failedVideos.has(video));
       const playing = !!video && !video.paused && !video.ended;
-      bar.hidden = !video;
+      /* a still has no playhead; the clip brings it back — unless the deck strip
+         is riding in the bar, which is about the list, not the media */
+      bar.el.hidden = !video && !deck;
+      bar.el.classList.toggle("is-photo", !video);
       el.classList.toggle("is-unplayable", failed);
       el.classList.toggle("is-paused", active && !!video && video.paused && !failed);
-      seek.disabled = !duration() || failed;
-      const rate = String(playback.speed || 1) + "×";
-      speedBtn.textContent = rate;
-      speedBtn.setAttribute("aria-label", "Playback speed, " + rate);
-      dom.replace(playBtn, icons.icon(playing ? "pause" : "play", 18, { filled: true }));
-      playBtn.setAttribute("aria-label", playing ? "Pause video" : "Play video");
-      playBtn.title = playing ? "Pause video" : "Play video";
+      bar.setEnabled(!failed);
+      bar.setPlaying(playing);
+      bar.setSpeed(playback.speed || 1);
+      if (deck) { deck.setCount(env.deck.count?.() || 0); deck.setIndex(env.deck.index?.() || 0); }
     }
 
     /* ------------------------------------------------------------- media -- */
@@ -152,7 +136,7 @@ XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu",
       const metadata = () => { if (handle === hd) { updateProgress(video.currentTime, duration()); syncControls(); } };
       video.addEventListener("loadedmetadata", metadata);
       video.addEventListener("durationchange", metadata);
-      video.addEventListener("progress", () => { try { if (handle === hd && video.buffered.length && Number.isFinite(video.duration) && video.duration > 0) progressBuffer.style.width = (video.buffered.end(video.buffered.length - 1) / video.duration * 100) + "%"; } catch { /* not buffered yet */ } });
+      video.addEventListener("progress", () => { try { if (handle === hd && video.buffered.length && Number.isFinite(video.duration) && video.duration > 0) bar.setBuffer(video.buffered.end(video.buffered.length - 1) / video.duration); } catch { /* not buffered yet */ } });
       video.addEventListener("xr:unplayable", () => {
         failedVideos.add(video);
         if (handle !== hd) return;
@@ -180,9 +164,30 @@ XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu",
     }
     function imageNode(m, primary = true) {
       const img = h("img.cell-img", { src: media.full(m), alt: m.alt || "", draggable: false, decoding: "async" });
-      if (primary) selectedMediaEl = img;
+      if (primary) { selectedMediaEl = img; bindZoom(img); }
       addFeedback(img, m);
       return img;
+    }
+    /* A still in the feed is inspectable exactly like one in the Viewer: pinch,
+       double-tap, pan, ⌘-wheel. While zoomed, the feed's swipe stands down so
+       inspecting a screenshot never flips to the next post. */
+    function bindZoom(img) {
+      unbindZoom();
+      zoomCtl = zoomGesture.bindZoomGesture({
+        img,
+        surface: stage,
+        onZoomChange: (state, zoomed) => {
+          el.classList.toggle("is-zoomed", zoomed);
+          env.onZoomChange?.(zoomed, el);
+        },
+        isZoomedOut: () => !active || destroyed,
+      });
+    }
+    function unbindZoom() {
+      if (!zoomCtl) return;
+      zoomCtl.destroy();
+      zoomCtl = null;
+      el.classList.remove("is-zoomed");
     }
     function backdrop(m) { const src = media.poster(m, 300); return h("div.cell-bg", { style: { backgroundImage: `url("${src}")` } }); }
 
@@ -224,7 +229,7 @@ XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu",
         i = util.clamp(i, 0, slides.length - 1);
         if (scroll) scroller.scrollTo({ left: i * scroller.clientWidth, behavior: document.documentElement.dataset.motion === "reduce" ? "auto" : "smooth" });
         if (i === slideIndex && handle === (slides[i].hd || null)) return;
-        endSeek(false); clearTimeout(imageTimer);
+        bar.abort(); scrubbing = false; clearTimeout(imageTimer); zoomCtl?.reset();
         const prev = slides[slideIndex];
         if (prev?.hd) prev.hd.deactivate();
         slideIndex = i;
@@ -232,10 +237,12 @@ XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu",
         counter.textContent = `${i + 1} / ${slides.length}`;
         handle = slides[i].hd || null;
         selectedMediaEl = slides[i].target;
+        if (slides[i].media.kind === "photo" && slides[i].target?.tagName === "IMG") bindZoom(slides[i].target);
+        else unbindZoom();
         el.classList.remove("has-media-feedback");
         syncFeedback();
-        updateProgress(handle?.video.currentTime || 0, duration());
-        progressBuffer.style.width = "0%";
+        bar.setTime(handle?.video.currentTime || 0, duration());
+        bar.setBuffer(0);
         syncControls(); fit(env.fitMode());
         if (active && handle) { feedbacks.get(selectedMediaEl)?.begin(); handle.activate(); }
       }
@@ -245,27 +252,18 @@ XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu",
     /* ----------------------------------------------------------- overlay -- */
     const m0 = post.media[0];
     stage.appendChild(h("div.cell-gradient"));
-    if (post.media.some((m) => m.kind !== "photo")) el.append(bar);
+    /* Bar visible for anything that can play, or when the feed is showing this
+       post's place in the list (the deck strip lives inside the bar). */
+    if (post.media.some((m) => m.kind !== "photo") || deck) el.append(bar.el);
     syncControls();
-    function updateProgress(t, d) {
-      const elapsed = Number.isFinite(t) ? t : 0;
-      const total = Number.isFinite(d) && d > 0 ? d : 0;
-      const pct = total ? util.clamp(elapsed / total * 100, 0, 100) : 0;
-      progressFill.style.width = pct.toFixed(2) + "%";
-      seek.value = String(pct);
-      seek.setAttribute("aria-valuetext", dom.duration(elapsed) + " of " + dom.duration(total));
-      timeLabel.firstChild.textContent = dom.duration(elapsed);
-      timeLabel.lastChild.textContent = dom.duration(total);
-    }
+    /* the shared bar owns the drawing; the cell only says what time it is */
+    const updateProgress = (t, d) => { if (!destroyed) bar.setTime(t, d); };
 
     /* -------------------------------------------------------------- fit -- */
     function fit(mode) {
       const m = isCarousel ? slides[slideIndex].media : m0;
-      /* auto collapses to contain: never crop by default; cover is opt-in via fit toggle (x) */
-      /* aspect < 0.95 = reels-format portrait: never zoomed, by design */
-      const ratio = m ? (m.width && m.height ? m.width / m.height : (m.aspect || 1)) : 1;
-      const portrait = ratio > 0 && ratio < 0.95;
-      el.dataset.fit = mode === "cover" && !portrait ? "cover" : "contain";
+      /* what the preference means for *this* item — one rule, shared with the Viewer */
+      el.dataset.fit = Fit.resolve(mode, m);
     }
 
     /* ---------------------------------------------------------- lifecycle -- */
@@ -286,9 +284,10 @@ XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu",
     }
     function deactivate() {
       active = false;
+      zoomCtl?.reset();
       syncFeedback(); el.classList.remove("has-media-feedback");
       el.inert = true; el.setAttribute("aria-hidden", "true");
-      endSeek(false);
+      bar.abort(); scrubbing = false; resumeAfterSeek = false; el.classList.remove("is-scrubbing");
       el.classList.remove("is-active", "is-paused");
       clearTimeout(imageTimer);
       if (handle) handle.deactivate();
@@ -303,9 +302,10 @@ XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu",
     function destroy() {
       if (destroyed) return; destroyed = true;
       deactivate();
-      offPlayback(); clearTimeout(scrollT);
+      offPlayback(); clearTimeout(scrollT); deck?.destroy(); bar.destroy();
       for (const cleanup of frameCleanups) cleanup();
       for (const feedback of feedbacks.values()) feedback.destroy(); feedbacks.clear();
+      unbindZoom();
       if (handle) handle.destroy();
       for (const s of slides) s.hd?.destroy();
       el.remove();
@@ -317,7 +317,14 @@ XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu",
       carousel,
       activate, deactivate, prepare, destroy, fit,
       togglePlay() { if (handle) { handle.toggle(); } },
+      /* the still under the fingers, if this cell shows one */
+      get zoomed() { return !!zoomCtl?.zoomed(); },
+      get zoomScale() { return zoomCtl ? zoomCtl.state().scale : 1; },
+      zoomBy(factor) { if (zoomCtl) { if (factor) zoomCtl.zoomBy(factor); else zoomCtl.reset(); } },
+      zoomToggle() { zoomCtl?.toggle(); },
+      zoomReset() { zoomCtl?.reset(); },
       seekBy(s) { handle?.seekBy(s); },
+      syncControls,
       setRate(r) { if (handle) handle.video.playbackRate = r; },
     };
     return api;
