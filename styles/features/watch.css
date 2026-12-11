@@ -74,30 +74,6 @@
 .cell-bar[hidden] { display: none; }
 .cell-bar .transport-scrub::before { inset-inline: 6px; max-width: calc(100% - 12px); }
 .cell-bar .transport-buffer, .cell-bar .transport-fill { left: 6px; max-width: calc(100% - 12px); }
-
-/* Phones: the bar is a stack, bottom-up — the deck list, then one quiet row of
-   controls, then the timeline full-width above them. No single row of five
-   controls squeezed into 390px, and nothing floating over the clip's middle.
-   Reading order top-to-bottom is the timeline first (what you scrub), so the
-   thumb travels furthest and the list you jump through sits on the screen edge
-   Instagram Reels uses. */
-@media (max-width: 899px) {
-  .cell-bar { display: flex; flex-direction: column; gap: 2px; padding-top: 10px; }
-  .cell-bar .transport { flex-wrap: wrap; gap: 2px 4px; }
-  .cell-bar .transport-scrub { flex: 0 0 100%; order: -2; height: 30px; }
-  .cell-bar .transport-play { order: -1; }
-  .cell-bar .transport-time { order: 0; margin-inline-end: auto; }
-  .cell-bar .transport-speed,
-  .cell-bar .transport-mute { min-width: 40px; height: 40px; }
-  /* the two sliders are different questions — "where in this clip" and "where in
-     this list" — so they never share a line: the deck list gets its own row at
-     the very bottom edge, where Reels puts it, and stops being an overlay */
-  .cell-bar .transport .deck-bar { position: static; flex: 1 0 100%; order: 3; margin-top: 4px; }
-  /* desktop reserves 12px under the playhead for the overlaid strip; the stacked
-     bar does not need it, the strip has a row of its own */
-  .cell-bar .transport.has-deck .transport-seek,
-  .cell-bar .transport.has-deck .transport-scrub { margin-bottom: 0; }
-}
 /* Autoplay sound is an explicit action, never a hidden requirement. */
 /* Touch-only double-tap feedback, clamped away from the viewport edges. */
 .watch-seekflash { position: absolute; z-index: 7; pointer-events: none; opacity: 0; padding: 10px 18px; border-radius: var(--r-pill); background: rgb(10 10 13 / 0.85); color: #fff; font-family: var(--mono); font-size: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; transform: translate(-50%, -50%); }
@@ -240,8 +216,7 @@
   /* mobile: no up/down arrows — the feed is swiped (keyboard ↑/↓ still work) */
   .watch-arrows { display: none; }
   .cell-bar { bottom: 0; padding: 8px 12px calc(4px + env(safe-area-inset-bottom, 0px)); }
-  /* clear of the stacked bar: kicker + timeline + controls + deck list ≈ 135px */
-  .watch-side { bottom: calc(142px + env(safe-area-inset-bottom, 0px)); gap: 10px; }
+  .watch-side { bottom: calc(58px + env(safe-area-inset-bottom, 0px)); gap: 10px; }
   .watch-top { padding: calc(10px + env(safe-area-inset-top, 0px)) 10px 10px; gap: 8px; align-items: flex-start; }
   /* the buttons keep their 44px target; the name gets the rest of the row and
      wraps, so a long deck label never reads as clipped by the header */
@@ -252,25 +227,6 @@
   .side-label { font-size: 11px; }
   /* the time stays on a phone: without it the scrubber is a guess */
   .cell-bar .transport-time { color: #fff; }
-  /* Reels keeps the timeline and one play control on screen; a phone should not
-     need a tap to show chrome before it can scrub. Speed and sound still follow
-     the idle clock, because nothing about them changes where you are in the clip. */
-  .is-idle .cell-bar .transport-scrub,
-  .is-idle .cell-bar .transport-play,
-  .is-idle .cell-bar .transport-time { opacity: 1; pointer-events: auto; }
-  /* the clip's own name, as the quiet line above the timeline — the top bar keeps
-     the page title, so the two no longer compete for the same words */
-  .cell-bar .transport::before {
-    content: attr(data-kicker);
-    flex: 1 0 100%; order: -3;
-    font-size: 12px; font-weight: 600; letter-spacing: 0.01em;
-    color: rgb(255 255 255 / 0.82); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  /* A landscape phone has no height to spend on a kicker line. */
-  @media (max-height: 520px) and (orientation: landscape) {
-    .cell-bar .transport::before { display: none; }
-    .cell-bar .transport-scrub { height: 30px; }
-  }
 
   .watch-options { display: inline-flex; }
   .watch-fit { display: none; }   /* fit remains available from the options menu */
@@ -278,7 +234,7 @@
      button and the deck name; below it they describe the media, not the chrome */
   .carousel-dots { top: calc(74px + env(safe-area-inset-top, 0px)); }
   .carousel-counter { top: calc(74px + env(safe-area-inset-top, 0px)); right: 12px; }
-  .watch-upnext { left: 12px; bottom: calc(148px + env(safe-area-inset-bottom, 0px)); max-width: calc(100% - 88px); padding: 5px 13px 5px 5px; }
+  .watch-upnext { left: 12px; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); max-width: calc(100% - 88px); padding: 5px 13px 5px 5px; }
   .watch-upnext img, .watch-upnext .icon { width: 34px; height: 34px; }
   .upnext-text i { font-size: 11px; letter-spacing: 0.1em; }
   .upnext-text b { font-size: 12px; }
@@ -303,7 +259,6 @@
   .watch-side { bottom: 50%; transform: translateY(50%); gap: 6px; }
   .side-label { display: none; }
   .side-btn .icon { width: 44px; height: 44px; padding: 11px; }
-  /* landscape keeps the original single row: 390px of height cannot afford a stack */
   .cell-bar { padding: 6px 12px calc(4px + env(safe-area-inset-bottom, 0px)); }
   .watch-upnext { bottom: calc(50px + env(safe-area-inset-bottom, 0px)); }
 }

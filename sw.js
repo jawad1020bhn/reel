@@ -15,7 +15,7 @@
    the previous stylesheet to the first load after a deploy, which reads as "the
    fix did nothing" on an installed PWA. Changing the name also drops the old
    shell cache at activate, so the next load is the new one. */
-const VERSION = "v2";
+const VERSION = "v3";
 const SHELL_CACHE = `xreels-shell-${VERSION}`;
 const MEDIA_CACHE = `xreels-media-${VERSION}`;
 const CURRENT = new Set([SHELL_CACHE, MEDIA_CACHE]);
