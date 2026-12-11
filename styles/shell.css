@@ -197,14 +197,17 @@
   .chipnav-link { height: 44px; padding: 0 16px; font-size: 12.5px; scroll-snap-align: center; }
   .src-chip, .hdr-spacer { display: none; }
   .hdr-in { height: calc(56px + env(safe-area-inset-top, 0px)); }
-  :root { --hdr-h: 56px; --hdr-offset: 110px; }
+  /* --hdr-offset is the first-paint value: the bar plus the chip rail plus the
+     notch. shell.layout overwrites it with the measured height on a rAF, but a
+     phone that paints before that frame must not slide its toolbar under the bar. */
+  :root { --hdr-h: 56px; --hdr-offset: calc(110px + env(safe-area-inset-top, 0px)); }
 }
 /* Phones use a stable bottom dock, not a clipped row of page chips. Tablets
    retain the full chip rail and desktops retain the text navigation. Short
    landscape phones get the same thumb-reachable dock in a compact form. */
 .mobile-nav { display: none; }
 @media (max-width: 767px), (max-width: 1023px) and (max-height: 500px) and (orientation: landscape) {
-  :root { --bottom-nav-h: calc(84px + env(safe-area-inset-bottom, 0px)); --hdr-offset: 56px; }
+  :root { --bottom-nav-h: calc(84px + env(safe-area-inset-bottom, 0px)); --hdr-offset: calc(56px + env(safe-area-inset-top, 0px)); }
   /* the 56px bar keeps one action; sound moves into More (global, not page-level) */
   .hdr-chips, .hdr-command, .hdr-secondary, .hdr-mute { display: none; }
 
@@ -220,8 +223,13 @@
     opacity: 0; visibility: hidden; pointer-events: none;
     transition: opacity 160ms var(--ease-soft), visibility 0s 160ms;
   }
+  /* Contained by .hdr-left, which already starts below the notch (the bar carries
+     the safe-area padding), so the offset is half the 56px bar and nothing else.
+     Adding env(safe-area-inset-top) here counted the notch twice: the page name
+     slid to the bottom of the bar, across the Back/brand row, and on Library it
+     landed in the toolbar band (which starts 8px under the bar). */
   .hdr-context {
-    position: absolute; inset-inline-start: 0; top: calc(env(safe-area-inset-top, 0px) + 28px);
+    position: absolute; inset-inline-start: 0; top: 28px;
     translate: 0 calc(-50% + 5px); display: block; max-width: 100%;
     font-size: 14.5px; font-weight: 600; line-height: 1.2; letter-spacing: -0.012em;
     color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -232,7 +240,9 @@
     opacity: 1; visibility: visible; translate: 0 -50%;
     transition: opacity 180ms var(--ease-soft), translate 220ms var(--ease), visibility 0s;
   }
-  .hdr.has-back .hdr-context { inset-inline-start: 46px; }
+  /* after the Back target, and bounded by the bar's own end, so a long page name
+     ellipsizes inside the header instead of running under the action buttons */
+  .hdr.has-back .hdr-context { inset-inline-start: 46px; inset-inline-end: 0; max-width: none; }
 
   /* --- search mode: one bar, one labelled exit, dimmed page beneath --- */
   .hdr.is-searching { background: rgb(16 16 18 / 0.98); }
@@ -301,12 +311,12 @@
 
 /* Short landscape: the dock stays, the frame keeps its height. */
 @media (max-width: 1023px) and (max-height: 500px) and (orientation: landscape) {
-  :root { --bottom-nav-h: 66px; --hdr-h: 48px; --hdr-offset: 48px; }
+  :root { --bottom-nav-h: 66px; --hdr-h: 48px; --hdr-offset: calc(48px + env(safe-area-inset-top, 0px)); }
   .hdr-in { height: calc(48px + env(safe-area-inset-top, 0px)); }
   .hdr-icon, .hdr-icon.hdr-back { width: 40px; height: 40px; }
   .brand { min-height: 40px; }
   .brand-word { font-size: 24px; }
-  .hdr-context { top: calc(env(safe-area-inset-top, 0px) + 24px); font-size: 14px; }
+  .hdr-context { top: 24px; font-size: 14px; }   /* .hdr-left already sits below the notch */
   .hdr-search { top: calc(env(safe-area-inset-top, 0px) + 2px); translate: none; }
   .mobile-nav { height: 56px; bottom: calc(6px + env(safe-area-inset-bottom, 0px)); border-radius: 18px; padding: 3px; }
   .mobile-nav-pill { height: 50px; top: 3px; border-radius: 15px; }
