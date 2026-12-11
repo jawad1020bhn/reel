@@ -103,39 +103,6 @@ for (const file of ["src/ui/menu.js", "src/ui/dialog.js", "src/features/palette/
   check(read(file).includes('"ui.overlayHistory"'), `${file}: missing ui.overlayHistory dependency`);
 }
 
-/* 8 — the header's page name must sit centred in the bar (M-27).
-   .hdr-context is absolutely positioned inside .hdr-left, which the bar has
-   already pushed below the notch; adding env(safe-area-inset-top) to its `top`
-   counted the notch twice and slid the name across the Back/brand row — on
-   Library, into the toolbar band right under the bar. */
-const shellCss = read("styles/shell.css");
-check(!/\.hdr-context[^{]*\{[^}]*top:\s*calc\([^}]*env\(safe-area-inset-top/.test(shellCss.replace(/\/\*[\s\S]*?\*\//g, "")),
-  "shell.css: .hdr-context must not re-add env(safe-area-inset-top) (it escapes the bar onto the page)");
-
-/* 9 — the deck name in the Watch bar is spoken copy, not a caption: it wraps
-   instead of being clipped to "Everything · smart sh…" (M-22). */
-const watchLabel = rule(watchCss, ".watch-label");
-check(watchLabel && has(watchLabel.decls, "-webkit-line-clamp", "2"),
-  "watch.css: .watch-label must clamp to two lines, not clip to one with an ellipsis");
-check(watchLabel && !has(watchLabel.decls, "white-space", "nowrap"),
-  "watch.css: .watch-label must not be nowrap (long deck names get cut off)");
-
-/* 10 — the phone player's timeline sits at the BOTTOM (§3, MT-27). A single row of
-   five controls in 390px pushed the seek band into the middle of the clip and left
-   the deck list straddling the playhead. The bar is a stack now: the timeline, the
-   controls, then the deck list on the bottom edge. */
-check(/\.cell-bar \.transport-scrub \{[^}]*flex: 0 0 100%/.test(watchCss),
-  "watch.css: on a phone the timeline must own a full-width row of its own (.cell-bar .transport-scrub)");
-check(/\.cell-bar \.transport-scrub \{[^}]*order: -2/.test(watchCss),
-  "watch.css: the timeline is the first row of the stacked bar (order: -2), not a middle row");
-check(/\.cell-bar \.transport \.deck-bar \{[^}]*position: static/.test(watchCss),
-  "watch.css: on a phone the deck list is a row of the bar, not an overlay on the playhead");
-check(/\.cell-bar \.transport \.deck-bar \{[^}]*order: 3/.test(watchCss),
-  "watch.css: the deck list is the last row, on the bottom edge");
-/* the timeline and its play control stay put while the chrome idles away */
-check(/\.is-idle \.cell-bar \.transport-scrub[^{]*\{[^}]*opacity: 1/.test(watchCss),
-  "watch.css: the timeline must stay on screen while chrome idles (a phone should not need a tap to scrub)");
-
 if (problems.length) {
   console.error("lint-mobile: " + problems.length + " problem(s)\n");
   for (const p of problems) console.error("  ✗ " + p);

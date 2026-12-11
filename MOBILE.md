@@ -699,7 +699,6 @@ emulator was available, so every `[verify]` item below remains **unverified on h
 | M-24 | **gap** | Not measured: needs a throttled mid-range Android. Masonry overscan (900) and the media pipeline are unchanged on purpose. |
 | M-25 | fixed | `tools/lint-mobile.mjs` runs in `npm run check`; it guards touch-action ownership, scroll axes/containment, field/target sizes, hover gating, viewport/manifest/icons and overlay-history wiring. |
 | M-26 | fixed | A non-default order now prints its label on the Filters button (`.lib-sort-flag`) and is announced in its `aria-label`; the sheet is still titled *Sort & filter*. |
-| M-27 | fixed | The floating page name (`.hdr-context`) counted the notch twice — it is positioned inside `.hdr-left`, which the bar already pushes below the safe area — so it slid to the bottom of the 56 px bar, across the Back/brand row, and on Library into the toolbar band 8 px under the bar. It now centres at `top: 28px`, and in `has-back` mode it is bounded by the bar's end so a long name ellipsizes instead of running under the action buttons. The Watch deck name (`.watch-label`, the one place "Everything · smart shuffle" is spoken) wraps to two clamped lines instead of nowrap-ellipsis between four 44 px targets, and a carousel's dots/counter moved below the bar they used to sit in. `--hdr-offset` now includes `env(safe-area-inset-top)` at every breakpoint so the first paint (before `syncHeaderChrome`'s rAF) cannot put content under the bar. |
 
 ### What is still unproven
 
