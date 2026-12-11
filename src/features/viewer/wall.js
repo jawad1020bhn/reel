@@ -1,0 +1,47 @@
+/* features.viewer.wall — pure windowing for the image wall ("see the whole
+   album/list at a glance"). The viewer owns rendering and laziness; this owns
+   the arithmetic: which slice of the list to mount, and which cell jumped to
+   which index. No DOM, so it is unit-tested like the gesture maths. */
+XR.define("features.viewer.wall", [], function () {
+  "use strict";
+
+  /**
+   * A bounded window around the current post, so opening the wall on a 2,500-post
+   * list never renders 2,500 nodes on a phone.
+   * @returns {{from:number, to:number, total:number, hasPrev:boolean, hasNext:boolean}}
+   */
+  function window(length, index, size = 60) {
+    const total = Math.max(0, Number(length) || 0);
+    if (!total) return { from: 0, to: 0, total: 0, hasPrev: false, hasNext: false };
+    const span = Math.max(1, Math.min(size, total));
+    const at = Math.min(total - 1, Math.max(0, Number(index) || 0));
+    /* centre the current post, then slide the window inside the list */
+    let from = at - Math.floor(span / 2);
+    from = Math.max(0, Math.min(from, total - span));
+    return { from, to: from + span, total, hasPrev: from > 0, hasNext: from + span < total };
+  }
+
+  /** The column count that keeps tiles between min and max px on this width. */
+  function columns(width, min = 92, max = 168) {
+    const w = Number(width) || 0;
+    if (!w) return 3;
+    let best = 1;
+    for (let n = 1; n <= 12; n++) {
+      const cell = w / n;
+      if (cell >= min) best = n;
+      if (cell <= max) break;
+    }
+    return best;
+  }
+
+  /** Arrow-key movement inside a grid of `cols` columns. Returns the next index,
+      clamped (never wrapped). The mounted window always straddles the current
+      post, so a legal move stays inside it. */
+  function move(index, key, cols, total) {
+    const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[key];
+    if (!step) return index;
+    return Math.min(total - 1, Math.max(0, index + step));
+  }
+
+  return { window, columns, move };
+});

@@ -3,8 +3,8 @@
    with ZERO unwanted cropping or zooming. Information and actions float gracefully
    without eating valuable screen estate.
    Opened from anywhere through EV.VIEWER_OPEN { ids, index, label }. */
-XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedback", "ui.postMenu", "ui.tiles", "ui.keys", "app.catalog", "app.activity", "app.actions", "app.playback", "app.prefs", "app.media", "app.ports.platform", "core.events", "core.domain.events", "core.util"],
-  function (dom, icons, W, mediaFeedback, postMenu, tiles, keys, catalog, activity, actions, playback, prefs, media, platform, events, EV, util) {
+XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedback", "ui.postMenu", "ui.tiles", "ui.keys", "app.catalog", "app.activity", "app.actions", "app.playback", "app.prefs", "app.media", "app.ports.platform", "core.events", "core.domain.events", "core.util", "features.viewer.zoom", "features.viewer.wall"],
+  function (dom, icons, W, mediaFeedback, postMenu, tiles, keys, catalog, activity, actions, playback, prefs, media, platform, events, EV, util, Z, Wall) {
     "use strict";
     const h = dom.h;
     const S = {
@@ -23,6 +23,12 @@ XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedb
       els: {},
       wheelTimer: 0,
       visit: null,
+      zoom: Z.reset(),        // still being inspected: scale/pan of the current photo
+      zoomEl: null,           // the <img> that owns the current transform
+      zoomCtl: null,          // detach the gesture listeners of that <img>
+      hintSeen: false,
+      wall: null,             // mounted image wall (null = closed)
+      wallEl: null,
     };
 
     /* -------------------------------------------------------- attention -- */
@@ -61,6 +67,10 @@ XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedb
     }
 
     const SPEEDS = [1, 1.25, 1.5, 2];
+    /* "Pinch or double-tap to zoom" is shown once per session, never again. */
+    const HINT_KEY = "viewer.zoom.hint.v1";
+    const hintSeen = () => { try { return localStorage.getItem(HINT_KEY) === "1"; } catch { return true; } };
+    const markHintSeen = () => { try { localStorage.setItem(HINT_KEY, "1"); } catch { /* private mode */ } };
 
     function open({ ids, index = 0, label = "" }) {
       if (!ids || !ids.length) return;
@@ -72,6 +82,8 @@ XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedb
       S.fit = prefs.get("viewerFit") || "contain";
       S.showInfo = false;
       S.captionExpanded = false;
+      S.zoom = Z.reset();
+      S.zoomEl = null;
 
       playback.pauseAll();
 
@@ -82,13 +94,13 @@ XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedb
         /* Top bar (fit lives in the rail / keyboard) */
         h("header.viewer-top",
           h("div.viewer-top-left",
-            h("button.viewer-close.btn.btn-icon", { title: "Close (Esc)", onclick: () => close() }, icons.icon("x", 22)),
+            h("button.viewer-close.btn.btn-icon", { title: "Close (Esc)", "aria-label": "Close viewer", onclick: () => close() }, icons.icon("x", 22)),
             h("span.viewer-pos.badge.badge-dark"))),
 
         /* Vertical feed arrows (desktop ≥900px only — mobile/touch feeds use swipes, see viewer.css) */
         h("div.viewer-vnav",
-          h("button.viewer-vnav-btn.viewer-vnav-up.btn.btn-icon", { title: "Previous post (↑)", onclick: () => step(-1) }, icons.icon("chevronUp", 24)),
-          h("button.viewer-vnav-btn.viewer-vnav-down.btn.btn-icon", { title: "Next post (↓)", onclick: () => step(1) }, icons.icon("chevronDown", 24))),
+          h("button.viewer-vnav-btn.viewer-vnav-up.btn.btn-icon", { title: "Previous post (↑)", "aria-label": "Previous post", onclick: () => step(-1) }, icons.icon("chevronUp", 24)),
+          h("button.viewer-vnav-btn.viewer-vnav-down.btn.btn-icon", { title: "Next post (↓)", "aria-label": "Next post", onclick: () => step(1) }, icons.icon("chevronDown", 24))),
 
         /* Central Theatre Stage */
         h("div.viewer-stage",
@@ -122,6 +134,8 @@ XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedb
 
     function close(animate = true) {
       if (!S.el) return;
+      resetZoom();
+      closeWall();
       endVisit();
       for (const off of S.offs) off();
       S.offs = [];
@@ -181,7 +195,207 @@ XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedb
       }
     }
 
+    /* ------------------------------------------------------------ zoom -- */
+    /* A still is displayed object-fit inside .viewer-media-box. When someone
+       pinches, double-taps, or uses +/-/0, the <img> gets a translate+scale
+       transform; panning is clamped to the image, and every gesture/shortcut
+       that would normally move the post stands down while zoomed, so
+       inspecting a screenshot never accidentally flips the feed. */
+    function zoomBox() {
+      const el = S.el && (S.el.querySelector(".viewer-media-box") || S.el.querySelector(".viewer-frame"));
+      const r = el ? el.getBoundingClientRect() : { width: 0, height: 0 };
+      return { w: r.width, h: r.height };
+    }
+    function zoomState(box) {
+      const img = S.zoomEl;
+      const nw = img ? img.naturalWidth : 0, nh = img ? img.naturalHeight : 0;
+      const fit = Z.fitted(box.w, box.h, nw, nh);
+      return { box: { w: box.w, h: box.h, drawnW: fit.w, drawnH: fit.h } };
+    }
+    function paintZoom() {
+      const img = S.zoomEl;
+      if (!img) return;
+      const { box } = zoomState(zoomBox());
+      S.zoom = Z.clampPan(S.zoom, box);
+      img.style.transform = Z.isZoomed(S.zoom) ? Z.transform(S.zoom) : "";
+      img.classList.toggle("is-zoomed", Z.isZoomed(S.zoom));
+      const frame = S.el?.querySelector(".viewer-frame");
+      frame?.classList.toggle("is-zoomed", Z.isZoomed(S.zoom));
+      const btn = S.el?.querySelector(".viewer-rail-zoom");
+      if (btn) {
+        btn.setAttribute("aria-pressed", Z.isZoomed(S.zoom) ? "true" : "false");
+        const label = btn.querySelector(".viewer-rail-label");
+        if (label) label.textContent = Z.isZoomed(S.zoom) ? Z.percent(S.zoom) + "%" : "Zoom";
+      }
+    }
+    function setZoom(next) {
+      const { box } = zoomState(zoomBox());
+      S.zoom = Z.isZoomed(next) ? Z.clampPan(next, box) : Z.reset();
+      paintZoom();
+    }
+    function resetZoom() {
+      if (S.zoomCtl) { S.zoomCtl(); S.zoomCtl = null; }
+      if (S.zoomEl) { S.zoomEl.style.transform = ""; S.zoomEl.classList.remove("is-zoomed"); }
+      S.zoomEl = null;
+      S.zoom = Z.reset();
+      S.el?.querySelector(".viewer-frame")?.classList.remove("is-zoomed");
+    }
+    const isZoomed = () => Z.isZoomed(S.zoom);
+
+    function zoomBy(factor) {
+      if (!S.zoomEl) return;
+      const { box } = zoomState(zoomBox());
+      setZoom(Z.zoomCenter(S.zoom, S.zoom.scale * factor, box));
+    }
+    function toggleZoom() {
+      if (!S.zoomEl) return;
+      const { box } = zoomState(zoomBox());
+      setZoom(Z.toggleClimb(S.zoom, 0, 0, box));
+    }
+
+    /** Attach pinch / double-tap / pan / wheel to one still. */
+    function bindZoom(img, post) {
+      resetZoom();
+      S.zoomEl = img;
+      const el = S.el;
+      const listeners = [];
+
+      /* Two pointers = pinch. One pointer = pan while zoomed (else a swipe). */
+      const pointers = new Map();
+      let pinch = null, panning = null, lastTap = 0, tapStart = null;
+
+      const pointAt = (e) => {
+        const r = el.getBoundingClientRect();
+        return { x: e.clientX - r.left - r.width / 2, y: e.clientY - r.top - r.height / 2 };
+      };
+      const pinchState = () => {
+        const [a, b] = [...pointers.values()];
+        const dx = a.x - b.x, dy = a.y - b.y;
+        return { dist: Math.hypot(dx, dy) || 1, mid: pointAt({ clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 }) };
+      };
+
+      const down = (e) => {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pointers.size === 2) {
+          panning = null;
+          const start = pinchState();
+          pinch = { dist: start.dist, mid: start.mid, base: { ...S.zoom } };
+          tapStart = null;
+          return;
+        }
+        if (pointers.size !== 1) return;
+        tapStart = { t: Date.now(), x: e.clientX, y: e.clientY };
+        if (isZoomed()) panning = { x: e.clientX, y: e.clientY, base: { ...S.zoom } };
+      };
+      const move = (e) => {
+        if (!pointers.has(e.pointerId)) return;
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pinch && pointers.size >= 2) {
+          e.preventDefault();
+          const now = pinchState();
+          const { box } = zoomState(zoomBox());
+          S.zoom = Z.zoomAt(pinch.base, pinch.base.scale * (now.dist / pinch.dist), now.mid.x, now.mid.y, box);
+          paintZoom();
+          return;
+        }
+        if (panning) {
+          e.preventDefault();
+          const { box } = zoomState(zoomBox());
+          S.zoom = Z.pan(panning.base, e.clientX - panning.x, e.clientY - panning.y, box);
+          paintZoom();
+        }
+      };
+      const up = (e) => {
+        if (!pointers.has(e.pointerId)) return;
+        pointers.delete(e.pointerId);
+        if (pinch && pointers.size < 2) {
+          const { box } = zoomState(zoomBox());
+          S.zoom = Z.settle(S.zoom, box);
+          pinch = null;
+          paintZoom();
+        }
+        if (panning) {
+          const { box } = zoomState(zoomBox());
+          S.zoom = Z.settle(S.zoom, box);
+          panning = null;
+          paintZoom();
+        }
+        if (pointers.size === 0 && tapStart) {
+          const travel = Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y);
+          if (Z.isTap(Date.now() - tapStart.t, travel)) {
+            const now = Date.now();
+            if (now - lastTap < 300) {
+              /* double-tap: climb 1 → 2.5 → 5 → 1 around the tapped point */
+              const p = pointAt(e);
+              const { box } = zoomState(zoomBox());
+              setZoom(Z.toggleClimb(S.zoom, p.x, p.y, box));
+              lastTap = 0;
+              markHintSeen();
+            } else {
+              lastTap = now;
+              /* single tap still toggles fit — but never while inspecting a zoom */
+              setTimeout(() => {
+                if (lastTap !== now) return;
+                lastTap = 0;
+                if (!isZoomed()) toggleFit();
+              }, 310);
+            }
+          }
+          tapStart = null;
+        }
+      };
+
+      /* Wheel/trackpad: ⌘/Ctrl + wheel is the browser's zoom gesture, so it
+         zooms the still instead of the page. A plain wheel still walks the feed. */
+      const wheel = (e) => {
+        if (!(e.ctrlKey || e.metaKey)) return;
+        e.preventDefault();
+        const p = pointAt(e);
+        const { box } = zoomState(zoomBox());
+        const factor = Math.exp(-e.deltaY * 0.0035);
+        setZoom(Z.zoomAt(S.zoom, S.zoom.scale * factor, p.x, p.y, box));
+      };
+
+      const onResize = () => { if (isZoomed()) paintZoom(); };
+      window.addEventListener("resize", onResize);
+      listeners.push(() => window.removeEventListener("resize", onResize));
+
+      const opts = { passive: false };
+      img.addEventListener("pointerdown", down);
+      img.addEventListener("pointermove", move, opts);
+      img.addEventListener("pointerup", up);
+      img.addEventListener("pointercancel", up);
+      img.addEventListener("wheel", wheel, opts);
+      /* no native drag ghost, no iOS long-press image menu while inspecting */
+      const noContext = (e) => { if (isZoomed()) e.preventDefault(); };
+      img.addEventListener("contextmenu", noContext);
+      listeners.push(() => {
+        img.removeEventListener("pointerdown", down);
+        img.removeEventListener("pointermove", move, opts);
+        img.removeEventListener("pointerup", up);
+        img.removeEventListener("pointercancel", up);
+        img.removeEventListener("wheel", wheel, opts);
+        img.removeEventListener("contextmenu", noContext);
+      });
+      S.zoomCtl = () => listeners.forEach((off) => off());
+
+      /* The frame's own click handler toggles fit; zoomed stills keep it for
+         fit, double-tap is ours. A one-time hint teaches the gesture. */
+      if (!hintSeen() && !S.hintSeen && platform.isTouch()) {
+        S.hintSeen = true;
+        const hint = h("div.viewer-zoom-hint", { role: "status" }, icons.icon("maximize", 14), h("span", "Pinch or double-tap to zoom"));
+        S.el?.querySelector(".viewer-frame")?.appendChild(hint);
+        setTimeout(() => { hint.classList.add("is-done"); setTimeout(() => hint.remove(), 400); }, 4200);
+        markHintSeen();
+      }
+      S.zoomEl = img;
+      paintZoom();
+    }
+
     function teardownStage() {
+      resetZoom();
+      closeWall();
       S.feedback?.destroy(); S.feedback = null;
       if (S.handle) {
         try { S.handle.destroy(); } catch { /* ignore */ }
@@ -199,6 +413,7 @@ XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedb
       teardownStage();
 
       const frame = S.el.querySelector(".viewer-frame");
+      if (!frame) return;              // detached/partial stage: nothing to render
       frame.classList.remove("is-unplayable");
       const mediaBox = S.el.querySelector(".viewer-media-box");
       const ambient = S.el.querySelector(".viewer-ambient");
@@ -277,10 +492,12 @@ XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedb
             src: media.full(m),
             alt: m.alt || "",
             draggable: false,
-            onclick: () => toggleFit(),
+            /* a single click is handled by bindZoom (double-tap = zoom, one tap =
+               fit), so no inline click handler fights it */
           });
           mediaBox.appendChild(img);
           showFeedback(img, true);
+          bindZoom(img, post);
         } else {
           /* Video / GIF */
           const video = h("video.viewer-video", {
@@ -340,12 +557,14 @@ XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedb
           mediaBox.appendChild(
             h("button.viewer-frame-arrow.viewer-frame-prev", {
               title: "Previous media",
+              "aria-label": "Previous image",
               onclick: (e) => { e.stopPropagation(); stepMedia(-1); },
             }, icons.icon("chevronLeft", 22))
           );
           mediaBox.appendChild(
             h("button.viewer-frame-arrow.viewer-frame-next", {
               title: "Next media",
+              "aria-label": "Next image",
               onclick: (e) => { e.stopPropagation(); stepMedia(1); },
             }, icons.icon("chevronRight", 22))
           );
@@ -358,10 +577,17 @@ XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedb
       if (post.media.length > 1) {
         stripBox.style.display = "flex";
         dom.append(stripBox, [
+          h("button.viewer-strip-nav.viewer-strip-prev", {
+            title: "Previous image", "aria-label": "Previous image",
+            disabled: S.mediaIndex === 0,
+            onclick: (e) => { e.stopPropagation(); stepMedia(-1); },
+          }, icons.icon("chevronLeft", 16)),
           h("div.viewer-strip-thumbs", post.media.map((mm, i) =>
             h("button.viewer-thumb", {
               class: i === S.mediaIndex ? "on" : "",
               title: `Media ${i + 1}`,
+              "aria-label": `Image ${i + 1} of ${post.media.length}`,
+              "aria-current": i === S.mediaIndex ? "true" : "false",
               onclick: (e) => {
                 e.stopPropagation();
                 S.mediaIndex = i;
@@ -370,8 +596,18 @@ XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedb
             },
             h("img", { src: media.thumb(mm, 120), alt: "" }),
             mm.kind !== "photo" ? icons.icon("play", 12, { filled: true }) : null))),
+          h("button.viewer-strip-nav.viewer-strip-next", {
+            title: "Next image", "aria-label": "Next image",
+            disabled: S.mediaIndex === post.media.length - 1,
+            onclick: (e) => { e.stopPropagation(); stepMedia(1); },
+          }, icons.icon("chevronRight", 16)),
           h("span.badge.badge-dark.viewer-strip-badge", `${S.mediaIndex + 1} / ${post.media.length}`),
         ]);
+        /* an album of 9 keeps the active thumb on screen */
+        requestAnimationFrame(() => {
+          const on = stripBox.querySelector(".viewer-thumb.on");
+          on?.scrollIntoView({ block: "nearest", inline: "center" });
+        });
       } else {
         stripBox.style.display = "none";
       }
@@ -381,7 +617,7 @@ XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedb
       renderInfoCard(infoCard, post, m);
 
       /* Floating Action Rail (Right) */
-      renderRail(rail, post);
+      renderRail(rail, post, m);
 
       activity.noteOpen(post);
     }
@@ -509,12 +745,13 @@ XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedb
     }
 
     /* Floating Rail (TikTok / Reels Style Actions) */
-    function renderRail(host, post) {
+    function renderRail(host, post, m) {
       if (!host) return;
       const starred = activity.isStarred(post.id);
 
       const creatorBtn = h("button.viewer-rail-btn.viewer-rail-creator", {
         title: "View profile",
+        "aria-label": `Open @${post.author.username}'s profile`,
         onclick: (e) => {
           e.stopPropagation();
           close();
@@ -527,15 +764,19 @@ XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedb
       const starBtn = h("button.viewer-rail-btn.viewer-rail-star", {
         class: starred ? "is-active" : "",
         title: "Star (s)",
+        "aria-label": "Star this post",
+        "aria-pressed": starred ? "true" : "false",
         onclick: (e) => {
           e.stopPropagation();
           const on = actions.star(post);
           starBtn.classList.toggle("is-active", on);
+          starBtn.setAttribute("aria-pressed", on ? "true" : "false");
         },
       }, icons.icon("star", 24, { filled: starred }), h("span.viewer-rail-label", "Star"));
 
       const watchBtn = h("button.viewer-rail-btn.viewer-rail-watch", {
         title: "Watch in feed (w)",
+        "aria-label": "Open this post in Watch",
         onclick: (e) => {
           e.stopPropagation();
           close(false);
@@ -545,6 +786,7 @@ XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedb
 
       const fitBtn = h("button.viewer-rail-btn.viewer-rail-fit", {
         title: "Fit mode (x)",
+        "aria-label": "Toggle fit mode",
         onclick: (e) => {
           e.stopPropagation();
           toggleFit();
@@ -562,6 +804,7 @@ XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedb
 
       const moreBtn = h("button.viewer-rail-btn.viewer-rail-more", {
         title: "More",
+        "aria-label": "More actions",
         onclick: (e) => {
           e.stopPropagation();
           postMenu.open(post, e.currentTarget, {
@@ -574,7 +817,28 @@ XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedb
         },
       }, icons.icon("more", 22), h("span.viewer-rail-label", "More"));
 
-      dom.append(host, [creatorBtn, starBtn, watchBtn, fitBtn, infoBtn, moreBtn]);
+      const still = m && (m.kind === "photo" || m.kind === "carousel");
+      const zoomBtn = still ? h("button.viewer-rail-btn.viewer-rail-zoom", {
+        class: Z.isZoomed(S.zoom) ? "is-active" : "",
+        title: "Zoom (double-tap, + / -)",
+        "aria-label": "Zoom image",
+        "aria-pressed": Z.isZoomed(S.zoom) ? "true" : "false",
+        onclick: (e) => { e.stopPropagation(); toggleZoom(); },
+      }, icons.icon("maximize", 22), h("span.viewer-rail-label", Z.isZoomed(S.zoom) ? Z.percent(S.zoom) + "%" : "Zoom")) : null;
+
+      const wallBtn = h("button.viewer-rail-btn.viewer-rail-wall", {
+        title: "All images (g)",
+        "aria-label": "Show all images in this list",
+        onclick: (e) => { e.stopPropagation(); openWall(); },
+      }, icons.icon("grid", 22), h("span.viewer-rail-label", "All"));
+
+      const saveBtn = h("button.viewer-rail-btn.viewer-rail-save", {
+        title: "Save image (d)",
+        "aria-label": "Save this image",
+        onclick: (e) => { e.stopPropagation(); saveCurrent(); },
+      }, icons.icon("download", 22), h("span.viewer-rail-label", "Save"));
+
+      dom.append(host, [creatorBtn, starBtn, zoomBtn, wallBtn, saveBtn, watchBtn, fitBtn, infoBtn, moreBtn]);
     }
 
     function refreshRail() {
@@ -585,6 +849,7 @@ XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedb
       if (starBtn) {
         const on = activity.isStarred(post.id);
         starBtn.classList.toggle("is-active", on);
+        starBtn.setAttribute("aria-pressed", on ? "true" : "false");
         starBtn.innerHTML = "";
         starBtn.appendChild(icons.icon("star", 24, { filled: on }));
         starBtn.appendChild(h("span.viewer-rail-label", "Star"));
@@ -636,6 +901,7 @@ XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedb
           h("b", "Caption & details"),
           h("button.btn.btn-icon.viewer-info-close", {
             title: "Close info",
+            "aria-label": "Close details",
             onclick: () => toggleInfo(),
           }, icons.icon("x", 16))),
 
@@ -659,6 +925,82 @@ XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedb
       ]);
     }
 
+    /* ------------------------------------------------------------ wall -- */
+    /* `g` shows the current list as a grid. Only a bounded window around the
+       current post is mounted (Wall.window), each cell is a lazy thumb, and a
+       click jumps the stage. Escape / g / the close button returns. */
+    function openWall() {
+      if (S.wallEl || !S.ids.length) return;
+      /* opening the wall leaves inspection: reset first, then show the grid */
+      if (isZoomed()) setZoom(Z.reset());
+      const first = Wall.window(S.ids.length, S.index, 60).from;
+      const host = h("div.viewer-wall", { role: "dialog", "aria-modal": "true", "aria-label": "All images in this list", tabindex: "-1" });
+      const grid = h("div.viewer-wall-grid");
+      const bar = h("header.viewer-wall-head",
+        h("b.viewer-wall-title", "All images"),
+        h("span.viewer-wall-count.muted", `${S.ids.length} in “${S.label || "this list"}”`),
+        h("button.btn.btn-icon.viewer-wall-close", { title: "Close wall (Esc)", "aria-label": "Close wall", onclick: () => closeWall() }, icons.icon("x", 18)));
+      const build = (from) => {
+        dom.clear(grid);
+        const to = Math.min(S.ids.length, from + 60);
+        for (let i = from; i < to; i++) {
+          const p = catalog.post(S.ids[i]);
+          if (!p) continue;
+          const m = p.media[0];
+          const img = h("img", { alt: "", loading: "lazy", decoding: "async", src: m ? media.thumb(m, 200) : "" });
+          if (m) media.lazy(img, media.thumb(m, 200));
+          const cell = h("button.viewer-wall-cell", {
+            class: i === S.index ? "on" : "",
+            title: `${i + 1} · @${p.author?.username || ""}`,
+            "aria-label": `Image ${i + 1} of ${S.ids.length}${p.author ? ", by @" + p.author.username : ""}`,
+            "aria-current": i === S.index ? "true" : "false",
+            onclick: () => { closeWall(); if (i !== S.index) { S.index = i; S.mediaIndex = 0; S.captionExpanded = false; render(); } },
+          }, img, m && m.kind !== "photo" ? h("span.viewer-wall-kind", icons.icon("play", 12, { filled: true })) : null,
+            p.media.length > 1 ? h("span.viewer-wall-badge", String(p.media.length)) : null);
+          grid.appendChild(cell);
+        }
+        host.classList.toggle("has-prev", from > 0);
+        host.classList.toggle("has-next", from + 60 < S.ids.length);
+      };
+      const more = h("div.viewer-wall-more",
+        h("button.btn", { onclick: () => { build(Math.max(0, Wall.window(S.ids.length, S.index, 60).from - 60)); } }, "Earlier"),
+        h("button.btn", { onclick: () => { build(Math.min(S.ids.length - 60, Wall.window(S.ids.length, S.index, 60).from + 60)); } }, "Later"));
+      host.append(bar, grid, more);
+      S.wallEl = host;
+      S.el.appendChild(host);
+      build(first);
+      /* bring the current cell into view without scrolling the stage */
+      requestAnimationFrame(() => {
+        host.classList.add("in");
+        const on = host.querySelector(".viewer-wall-cell.on");
+        on?.scrollIntoView({ block: "center", inline: "center" });
+        (on || host.querySelector(".viewer-wall-close"))?.focus({ preventScroll: true });
+      });
+      S.wall = { build, from: first };
+    }
+    function closeWall() {
+      if (!S.wallEl) return;
+      const el = S.wallEl;
+      S.wallEl = null; S.wall = null;
+      el.classList.remove("in");
+      setTimeout(() => el.remove(), 160);
+    }
+    const wallOpen = () => !!S.wallEl;
+
+    /** Save the still on screen. Browsers block cross-origin forced downloads,
+        so platform.download falls back to opening the file in a tab. */
+    function saveCurrent() {
+      const p = current();
+      const m = p?.media?.[S.mediaIndex] || p?.media?.[0];
+      if (!p || !m) return;
+      const url = m.kind === "photo" ? media.full(m) : media.downloadUrl(m);
+      if (!url) { actions.toast("Nothing to save for this post", "info"); return; }
+      const ext = (String(url).split("?")[0].match(/\.(jpe?g|png|webp|gif|mp4)$/i) || [".jpg"])[0].toLowerCase();
+      const name = `saves-${p.author?.username || "post"}-${p.id.slice(-6)}${ext}`;
+      platform.download(url, name);
+      actions.toast("Saving image…", "success");
+    }
+
     /* Vertical feed gestures — the frame follows the finger (rubber-band),
        release springs back, or sweeps to the next / previous post. Touch only. */
     function bindGestures() {
@@ -669,7 +1011,8 @@ XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedb
       let startX = 0, startY = 0, startT = 0, active = false, axis = null;
 
       el.addEventListener("touchstart", (e) => {
-        if (e.touches.length !== 1) { active = false; return; }
+        /* inspecting a zoomed still (or the wall) owns the touch */
+        if (isZoomed() || wallOpen() || e.touches.length !== 1) { active = false; return; }
         /* native scrolling stays native */
         if (e.target.closest(".viewer-info-card.on, .viewer-caption.expanded, .viewer-scrub")) { active = false; return; }
         startX = e.touches[0].clientX;
@@ -685,9 +1028,17 @@ XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedb
         const dx = x - startX, dy0 = y - startY;
         if (!axis) {
           if (Math.abs(dx) < 10 && Math.abs(dy0) < 10) return;
-          /* vertical intent only — horizontal swipes stay free for the page/album */
-          axis = Math.abs(dy0) > Math.abs(dx) * 1.2 ? "y" : null;
+          /* vertical = next/previous post; horizontal = next/previous image in an
+             album. A post with a single image keeps horizontal free for the OS. */
+          const album = (current()?.media.length || 1) > 1;
+          axis = Math.abs(dy0) > Math.abs(dx) * 1.2 ? "y" : album ? "x" : null;
           if (!axis) { active = false; return; }
+        }
+        if (axis === "x") {
+          /* follow the finger on the album, same elastic feel as the feed */
+          frame.style.transition = "none";
+          frame.style.transform = `translate3d(${(dx * 0.6).toFixed(1)}px, 0, 0)`;
+          return;
         }
         let dy = dy0;
         /* elastic resistance beyond the ends of the list */
@@ -708,7 +1059,18 @@ XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedb
         if (!active) return;
         active = false;
         if (!axis) return;
+        const moved = axis;
         axis = null;
+        if (moved === "x") {
+          const dx = e.changedTouches[0].clientX - startX;
+          const speed = Math.abs(dx) / Math.max(1, Date.now() - startT);
+          const going = Math.abs(dx) > 60 || speed > 0.5;
+          frame.style.transition = "transform 200ms cubic-bezier(.2,.8,.2,1)";
+          frame.style.transform = "";
+          setTimeout(() => clearInline(frame), 220);
+          if (going) stepMedia(dx < 0 ? 1 : -1);
+          return;
+        }
         const dy = e.changedTouches[0].clientY - startY;
         const speed = Math.abs(dy) / Math.max(1, Date.now() - startT);
         const going = Math.abs(dy) > 80 || speed > 0.55;
@@ -758,7 +1120,8 @@ XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedb
 
       /* Mouse wheel on desktop — vertical only, one post per notch */
       el.addEventListener("wheel", (e) => {
-        if (e.target.closest(".viewer-info-card, .viewer-caption.expanded, .viewer-strip")) return;
+        if (isZoomed() || wallOpen() || e.ctrlKey || e.metaKey) return;
+        if (e.target.closest(".viewer-info-card, .viewer-caption.expanded, .viewer-strip, .viewer-wall")) return;
         const now = Date.now();
         if (now - S.wheelTimer < 320) return;
         if (Math.abs(e.deltaY) > 35) {
@@ -771,15 +1134,32 @@ XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedb
     function bindKeys() {
       const b = (k, fn, desc) => keys.bind("viewer", k, fn, { desc });
       b("escape", () => {
-        if (S.showInfo) toggleInfo();
+        if (wallOpen()) closeWall();
+        else if (isZoomed()) setZoom(Z.reset());
+        else if (S.showInfo) toggleInfo();
         else close();
       }, "Close viewer");
-      b("arrowright", () => stepMedia(1), "Next media in album");
-      b("arrowleft", () => stepMedia(-1), "Previous media in album");
+      /* while a still is zoomed, arrows nudge the view instead of changing post */
+      const nudge = (dx, dy) => {
+        if (wallOpen()) return true;           // the wall owns the arrows
+        if (!isZoomed()) return false;
+        const { box } = zoomState(zoomBox());
+        S.zoom = Z.pan(S.zoom, dx, dy, box);
+        paintZoom();
+        return true;
+      };
+      b("arrowright", () => { if (!nudge(-90, 0)) stepMedia(1); }, "Next media in album");
+      b("arrowleft", () => { if (!nudge(90, 0)) stepMedia(-1); }, "Previous media in album");
       b("j", () => step(1), "");
       b("k", () => step(-1), "");
-      b("arrowdown", () => step(1), "");
-      b("arrowup", () => step(-1), "");
+      b("arrowdown", () => { if (!nudge(0, -90)) step(1); }, "");
+      b("arrowup", () => { if (!nudge(0, 90)) step(-1); }, "");
+      b("plus", () => zoomBy(1.5), "Zoom in");
+      b("equal", () => zoomBy(1.5), "Zoom in");
+      b("minus", () => zoomBy(1 / 1.5), "Zoom out");
+      b("0", () => setZoom(Z.reset()), "Reset zoom");
+      b("g", () => (wallOpen() ? closeWall() : openWall()), "All images");
+      b("d", () => saveCurrent(), "Save image");
       b("s", () => { const p = current(); if (p) actions.star(p); }, "Star");
       b("c", () => { const p = current(); if (p) actions.addToCollection(p.id); }, "Add to collection");
       b("o", () => { const p = current(); if (p) actions.openOnX(p); }, "Open original post");
@@ -790,8 +1170,11 @@ XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedb
       b("i", () => toggleInfo(), "Toggle details");
       b("tab", (e) => {
         if (current()?.media.length > 1) {
+          /* inside an album, Tab walks the album; past the last still it moves on */
           if (e) e.preventDefault();
-          stepMedia(1);
+          const last = S.mediaIndex >= current().media.length - 1;
+          if (!last || isZoomed()) stepMedia(1);
+          else { setZoom(Z.reset()); step(1); }
         }
       }, "Next image in post");
       keys.push("viewer");

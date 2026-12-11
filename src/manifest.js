@@ -28,7 +28,7 @@ window.XREELS_MANIFEST = {
     { id: "collections", title: "Collections", icon: "folder", route: "/collections/:id?", nav: true, order: 50, key: "o", back: true, scripts: ["src/features/collections/index.js"], styles: ["styles/features/collections.css"] },
     { id: "insights", title: "Insights", icon: "chart", route: "/insights", nav: true, order: 60, key: "i", scripts: ["src/features/insights/index.js"], styles: ["styles/features/insights.css"] },
     { id: "settings", title: "Settings", icon: "settings", route: "/settings", nav: true, order: 110, key: "s", scripts: ["src/features/settings/index.js"], styles: ["styles/features/settings.css"] },
-    { id: "viewer", title: "Viewer", icon: "maximize", route: null, nav: false, order: 900, scripts: ["src/features/viewer/index.js"], styles: ["styles/features/viewer.css"] },
+    { id: "viewer", title: "Viewer", icon: "maximize", route: null, nav: false, order: 900, scripts: ["src/features/viewer/zoom.js", "src/features/viewer/wall.js", "src/features/viewer/index.js"], styles: ["styles/features/viewer.css"] },
   ],
   scripts: [
     "data/deleted-posts.js",
