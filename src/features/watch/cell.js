@@ -1,6 +1,6 @@
 /* features.watch.cell — renders one post as a full-screen cell for the Watch feed.
    createCell(post, env) → { el, post, activate(), deactivate(), destroy(), fit(mode), carousel: {next, prev}|null, seekBy(s), togglePlay(), handle }
-   env: { playback, media, prefs, catalog, onEnded(), onVideoEnded(), onProgress(t,d), onTap(), onOpenCreator(u), onTag(t), onUnplayable(), fitMode(), onZoomChange(zoomed, el) } */
+   env: { playback, media, prefs, catalog, label, onEnded(), onVideoEnded(), onProgress(t,d), onTap(), onOpenCreator(u), onTag(t), onUnplayable(), fitMode(), onZoomChange(zoomed, el) } */
 XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu", "ui.mediaFeedback", "ui.transport", "ui.deckBar", "ui.zoomGesture", "core.display.fit", "core.util", "core.events", "core.domain.events", "core.domain.model"], function (dom, icons, W, menu, mediaFeedback, transport, deckBar, zoomGesture, Fit, util, events, EV, model) {
   "use strict";
   const h = dom.h;
@@ -55,6 +55,19 @@ XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu",
       onScrub: (i, meta) => env.deck.apply?.(i, meta),
     }) : null;
     if (deck) { bar.el.classList.add("has-deck"); bar.el.appendChild(deck.el); }
+    /* Phone shape: the timeline above one quiet row of controls, the deck list on
+       the bottom edge. The breakpoint matches .cell-bar in styles/features/watch.css. */
+    const phone = typeof matchMedia === "function" && matchMedia("(max-width: 899px)");
+    bar.stack(!!phone && phone.matches);
+    const onPhoneChange = () => bar.stack(!!phone && phone.matches);
+    phone?.addEventListener?.("change", onPhoneChange);
+    frameCleanups.push(() => phone?.removeEventListener?.("change", onPhoneChange));
+    /* What this clip belongs to, carried by the bar itself so the label rides with
+       the controls it describes (CSS reads it via .transport::before). */
+    if (env.label) {
+      bar.el.querySelector(".transport")?.setAttribute("data-kicker", env.label);
+      bar.el.classList.add("has-kicker");
+    }
     const offPlayback = events.bus.on(EV.PLAYBACK_CHANGED, syncControls);
 
     function duration() {

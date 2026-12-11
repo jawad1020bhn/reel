@@ -238,6 +238,10 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
     function cellEnv() {
       return {
         playback, media, prefs, catalog, fitMode,
+        /* the list this clip belongs to ("Everything · smart shuffle"), printed as the
+           quiet line above the timeline on phones — the deck name rides with the
+           controls that move through it instead of competing with the page title */
+        label: S.label,
         onEnded: () => { if (prefs.get("autoAdvance")) go(1); },
         onVideoEnded: () => { if (prefs.get("autoAdvance")) armUpNext(); },
         onOpenCreator: (u) => actions.goCreator(u),
