@@ -135,8 +135,18 @@ XR.define("ui.transport", ["ui.dom", "ui.icons", "ui.widgets", "core.util"], fun
     if (muteBtn) parts.push(muteBtn);
     const el = h("div.transport", { class: [kind ? `transport-${kind}` : "", cls].filter(Boolean).join(" ") }, parts);
 
-    return {
+    /* One bar, two arrangements. Desktop keeps the single row; a phone stacks the
+       seek line above its controls (the Instagram-Reels shape). The owner decides
+       which, because only the owner knows the viewport: the class travels, and the
+       skin says what the stack looks like (styles/features/watch.css). */
+    function stack(on) {
+      el.classList.toggle("is-stacked", !!on);
+      return bar;
+    }
+
+    const bar = {
       el, seek, scrub, buffer, fill, time, speedBtn, muteBtn, playBtn,
+      stack,
       setTime, setBuffer, setPlaying, setSpeed, setMuted, setEnabled,
       flush: () => seeker.flush(),
       /* The owner is tearing the bar down mid-drag: land the pending position but
@@ -149,6 +159,7 @@ XR.define("ui.transport", ["ui.dom", "ui.icons", "ui.widgets", "core.util"], fun
       get scrubbing() { return scrubbing; },
       destroy() { seeker.cancel(); },
     };
+    return bar;
   }
 
   return { makeTransport };
