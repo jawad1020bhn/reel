@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createXR } from './helpers/xr.mjs';
 const { XR, load } = createXR();
-load('src/features/viewer/wall.js');
-const W = XR.resolve('features.viewer.wall');
+load('src/ui/image-wall-math.js');
+const W = XR.resolve('ui.imageWallMath');
 /* the module runs in a fresh VM realm: compare fields, not object identity */
 const win = (n, i, size) => { const w = W.window(n, i, size); return [w.from, w.to, w.total, w.hasPrev, w.hasNext]; };
 const mv = (i, k, c, n) => W.move(i, k, c, n);

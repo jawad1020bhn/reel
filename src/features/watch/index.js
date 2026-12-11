@@ -1,12 +1,12 @@
 /* features.watch — the vertical, one-post-at-a-time feed (TikTok style).
    Virtualised: only the current cell ±2 exist. Navigation is transform based so
    wheel notches, swipes and keys all move exactly one post. */
-XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "ui.dom", "ui.icons", "ui.widgets", "ui.menu", "ui.postMenu", "ui.keys", "app.catalog", "app.activity", "app.actions", "app.feedContext", "app.playback", "app.prefs", "app.media", "app.nav", "app.ports.platform", "app.ports.mediaPrefetch", "core.events", "core.domain.events", "core.util"],
-  function (cellUI, gesture, dom, icons, W, menu, postMenu, keys, catalog, activity, actions, feed, playback, prefs, media, nav, platform, prefetch, events, EV, util) {
+XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "ui.dom", "ui.icons", "ui.widgets", "ui.menu", "ui.postMenu", "ui.keys", "app.catalog", "app.activity", "app.actions", "app.feedContext", "app.playback", "app.prefs", "app.media", "app.nav", "app.ports.platform", "app.ports.mediaPrefetch", "ui.imageWall", "core.events", "core.domain.events", "core.display.fit", "core.util"],
+  function (cellUI, gesture, dom, icons, W, menu, postMenu, keys, catalog, activity, actions, feed, playback, prefs, media, nav, platform, prefetch, imageWall, events, EV, Fit, util) {
     "use strict";
     const h = dom.h;
     const WINDOW = 2;
-    const S = { host: null, root: null, track: null, ids: [], index: 0, cells: new Map(), label: "", spec: null, fitOverride: null, offs: [], seenTimer: 0, lastNav: 0, wheelAcc: 0, wheelTimer: 0, els: {}, endCard: null, infoOpen: false, nextCancelled: false, nextT: 0, nextEnd: 0, idleT: 0, lastAct: 0, posAt: 0, visit: null };
+    const S = { host: null, root: null, track: null, ids: [], index: 0, cells: new Map(), label: "", spec: null, fitOverride: null, offs: [], seenTimer: 0, lastNav: 0, wheelAcc: 0, wheelTimer: 0, els: {}, endCard: null, infoOpen: false, nextCancelled: false, nextT: 0, nextEnd: 0, idleT: 0, lastAct: 0, posAt: 0, visit: null, wall: null, wallEl: null };
 
     /* -------------------------------------------------------- attention -- */
     /* One visit = a post held the screen. The moment it stops being the active cell
@@ -213,6 +213,7 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       prefetch.retain?.([]);
       feed.setIndex(S.index);
       S.endCard?.remove(); S.endCard = null;
+      closeWall();
       S.root = null; S.host = null; S.track = null;
       clearInterval(S.idleT); S.idleT = 0;
       killNextup(); S.infoOpen = false;
@@ -220,7 +221,10 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
     function update(route) { if (route.query.post && S.ids[S.index] !== route.query.post) { const i = S.ids.indexOf(route.query.post); if (i >= 0) jump(i); else { const host = S.host; unmount(); mount(host, route); } } }
 
     const current = () => catalog.post(S.ids[S.index]) || null;
-    const fitMode = () => S.fitOverride || prefs.get("fit");
+    /* One preference for both players: the per-session override only exists until
+       the next change, and pressing Fit writes the choice back so it survives a
+       reload and reaches the Viewer too. */
+    const fitMode = () => Fit.normalize(S.fitOverride || prefs.get("fit"));
 
     /* ------------------------------------------------------------- window -- */
     function cellEnv() {
@@ -231,6 +235,9 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
         onOpenCreator: (u) => actions.goCreator(u),
         onTag: (t) => actions.goTag(t),
         onOpenX: (p) => actions.openOnX(p),
+        /* inspecting a still stands the feed's swipe down (see pointerdown) and
+           takes the chrome out of the way for the pixels */
+        onZoomChange: (zoomed, el) => el.classList.toggle("is-zoomed", zoomed),
         onNext: () => go(1),
         onRetry: () => { const c = S.cells.get(S.index); if (c) { c.destroy(); S.cells.delete(S.index); renderWindow(true); } },
         onHide: (p) => { actions.hide(p); if (!go(1)) go(-1); },
@@ -516,6 +523,7 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
     function playerOptions() {
       const items = [
         { label: "Fit / fill", icon: "fit", run: cycleFit },
+        { label: "All images (g)", icon: "grid", run: () => (S.wallEl ? closeWall() : openWall()) },
         { label: "Up next", icon: "list", run: () => queueSheet() },
       ];
       /* Anchor on the control that is actually visible for this input mode. */
@@ -528,11 +536,11 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       if (platform.isMobileView() && mediaItem?.kind !== "photo" && aspect > 1.05 && cell?.video) {
         void platform.landscapeFullscreen(S.root, cell.video);
       }
-      const order = ["auto", "cover", "contain"];
-      const cur = fitMode();
-      S.fitOverride = order[(order.indexOf(cur) + 1) % order.length];
-      S.cells.forEach((c) => c.fit(S.fitOverride));
-      flash(S.fitOverride === "cover" ? "Fill" : S.fitOverride === "contain" ? "Fit" : "Auto");
+      const next = Fit.cycle(fitMode());
+      S.fitOverride = next;
+      prefs.set({ fit: next });            // the setting, not just this session
+      S.cells.forEach((c) => c.fit(next));
+      flash(Fit.label(next));
     }
     function renderUpNext() {
       const el = S.els?.upnext; if (!el) return;
@@ -577,6 +585,8 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       root.addEventListener("pointerdown", (e) => {
         if (e.button !== 0 || e.isPrimary === false) return;
         if (drag) return;
+        /* inspecting a zoomed still owns the pointer: no swipe, no tap-to-skip */
+        if (S.cells.get(S.index)?.zoomed) return;
         clearTimeout(tapTimer); lastTap = lastTap?.cell === S.cells.get(S.index) ? lastTap : null;
         if (e.target.closest("button, a, .cell-bar, .watch-top, .watch-side, .watch-arrows, .watch-info-card, .watch-nextup, .carousel-arrow, .cell-unplayable")) return;
         const cell = S.cells.get(S.index);
@@ -633,7 +643,10 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
           const velocity = (e.clientY - recent.y) / Math.max(1, Date.now() - recent.at);
           const delta = gesture.release(dy, velocity, H());
           const shown = gesture.offset(dy, H(), S.index === 0, S.index === S.ids.length);
-          root.style.setProperty("--watch-settle", gesture.duration(delta ? H() - Math.abs(shown) : shown, velocity) + "ms");
+          /* the settle is measured, not guessed: a short throw lands quickly, a
+             long one takes the time it needs. Reduce-motion snaps instead. */
+          const reduced = platform.reducedMotion?.() || document.documentElement.dataset.motion === "reduce";
+          root.style.setProperty("--watch-settle", (reduced ? 0 : gesture.duration(delta ? H() - Math.abs(shown) : shown, velocity)) + "ms");
           if (!delta || !go(delta)) position(0);
         } else if (d.axis === "x" && d.carousel) {
           const w = d.carousel.clientWidth;
@@ -697,6 +710,34 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
         cancelGesture(); clearTimeout(seekFlashTimer);
       };
     }
+    /* ------------------------------------------------------ stills ---- */
+    /* `g` on a photo opens the shared image wall; a click jumps the feed. This is
+       the Viewer's wall, not a second one: same grid, same window, same keys. */
+    function openWall() {
+      if (S.wallEl || !S.ids.length) return;
+      S.wall = imageWall.openImageWall({
+        ids: S.ids, index: S.index, label: S.label, host: S.root,
+        media, catalog,
+        onPick: (i) => { const cell = S.cells.get(S.index); cell?.zoomReset(); jump(i); },
+        onClose: () => { S.wallEl = null; S.wall = null; },
+      });
+      S.wallEl = S.wall?.el || null;
+    }
+    function closeWall() {
+      if (!S.wall) return;
+      const wall = S.wall;
+      S.wall = null; S.wallEl = null;
+      wall.close();
+    }
+    /* +/−/0 inspect the still under the post; a clip has nothing to zoom. */
+    function zoomCurrent(factor) {
+      const cell = S.cells.get(S.index);
+      if (!cell || cell.video) return;
+      if (!factor) { cell.zoomReset(); flash("Reset"); return; }
+      cell.zoomBy(factor);
+      flash(Math.round(cell.zoomScale * 100) + "%", true);
+    }
+
     function bindKeys() {
       const b = (k, fn, desc) => keys.bind("watch", k, fn, { desc });
       b("arrowdown", () => go(1), "Next post"); b("j", () => go(1), "Next post"); b("pagedown", () => go(1), "");
@@ -713,7 +754,17 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       b("m", () => playback.toggleMuted(), "Mute / unmute");
       b("i", () => toggleInfo(), "Caption & details");
       b("x", () => cycleFit(), "Fit / fill");
-      b("escape", () => { if (S.infoOpen) closeInfo(); else nav.back("discover"); }, "Back");
+      /* the still under the post is inspectable here too — same gestures, same
+         keys as the Viewer, so `g` shows the whole list from the feed as well */
+      b("g", () => (S.wallEl ? closeWall() : openWall()), "All images");
+      b("plus", () => zoomCurrent(1.5), "Zoom in"); b("equal", () => zoomCurrent(1.5), "Zoom in");
+      b("minus", () => zoomCurrent(1 / 1.5), "Zoom out");
+      b("0", () => zoomCurrent(0), "Reset zoom");
+      b("escape", () => {
+        if (S.wallEl) closeWall();
+        else if (S.infoOpen) closeInfo();
+        else nav.back("discover");
+      }, "Back");
       b("home", () => jump(0), ""); b("end", () => jump(S.ids.length - 1), "");
       b("shift+.", () => { const r = Math.min(3, playback.speed + 0.25); playback.setSpeed(r); flash(r + "×"); }, "Faster");
       b("shift+,", () => { const r = Math.max(0.25, playback.speed - 0.25); playback.setSpeed(r); flash(r + "×"); }, "Slower");

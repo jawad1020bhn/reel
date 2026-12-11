@@ -346,79 +346,18 @@
   flex-wrap: wrap;
 }
 
-/* Video Scrubber & Playback Controls (Netflix style) */
+/* Video Scrubber & Playback Controls — the control itself is the shared
+   transport (styles/components.css); this only places it in the stage. */
 .viewer-controls {
   position: relative;
   z-index: 3;
-  display: flex;
-  align-items: center;
-  gap: 10px;
   padding: 6px 18px 14px;
   pointer-events: auto;
   color: #fff;
+  /* the bar is a child, so the stage's flex layout must not stretch it */
+  align-self: stretch;
 }
-.viewer-ctrl-play, .viewer-ctrl-mute, .viewer-ctrl-speed {
-  color: #fff;
-  background: transparent;
-  border-radius: 50%;
-  border: 0;
-  padding: 4px;
-  cursor: pointer;
-  flex: none;
-}
-.viewer-ctrl-play:hover, .viewer-ctrl-mute:hover {
-  background: rgb(255 255 255 / 0.16);
-}
-.viewer-scrub {
-  position: relative;
-  flex: 1;
-  height: 44px;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-}
-.viewer-scrub::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 4px;
-  border-radius: 2px;
-  background: rgb(255 255 255 / 0.28);
-  transition: height 120ms ease;
-}
-.viewer-scrub-buffer {
-  position: absolute;
-  left: 0;
-  height: 4px;
-  border-radius: 2px;
-  background: rgb(255 255 255 / 0.38);
-  width: 0;
-  transition: height 120ms ease;
-}
-.viewer-scrub-fill {
-  position: absolute;
-  left: 0;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--accent);
-  width: 0;
-  transition: height 120ms ease;
-}
-.viewer-scrub:hover::before,
-.viewer-scrub:hover .viewer-scrub-buffer,
-.viewer-scrub:hover .viewer-scrub-fill {
-  height: 6px;
-}
-.viewer-time {
-  font-size: 11.5px;
-  font-variant-numeric: tabular-nums;
-  opacity: 0.9;
-  white-space: nowrap;
-  flex: none;
-}
-
+.viewer-controls > .transport { width: 100%; }
 /* Multi-Media Carousel Filmstrip */
 .viewer-strip {
   position: absolute;
@@ -682,19 +621,8 @@
   }
 }
 
-
-/* Native, 44px seek target. The thin drawn track does not define its hit area. */
-.viewer-seek { appearance: none; -webkit-appearance: none; position: relative; width: 100%; height: 44px; margin: 0; padding: 0; background: transparent; border: 0; touch-action: none; cursor: pointer; }
-.viewer-seek::-webkit-slider-runnable-track { height: 4px; background: transparent; }
-.viewer-seek::-moz-range-track { height: 4px; background: transparent; }
-.viewer-seek::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgb(0 0 0 / 0.6); }
-.viewer-seek::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgb(0 0 0 / 0.6); }
-.viewer-seek:disabled { opacity: 0.35; }
 @media (max-width: 899px) {
   .viewer-top { padding-top: calc(12px + env(safe-area-inset-top, 0px)); }
-  .viewer-controls { flex-wrap: wrap; gap: 6px; }
-  .viewer-scrub { order: -1; flex-basis: 100%; }
-  .viewer-time { flex: 1; }
   .viewer-rail { bottom: calc(136px + env(safe-area-inset-bottom, 0px)); }
   .viewer-rail-btn { min-width: 44px; min-height: 44px; }
 }
@@ -708,8 +636,6 @@
 @media (hover: none) {
   .viewer-close:hover { background: transparent; opacity: 1; transform: none; }
   .viewer-vnav-btn:hover { background: transparent; opacity: 1; transform: none; }
-  .viewer-ctrl-play:hover, .viewer-ctrl-mute:hover { background: transparent; }
-  .viewer-scrub:hover::before, .viewer-scrub:hover .viewer-scrub-buffer, .viewer-scrub:hover .viewer-scrub-fill { height: 4px; }
   .viewer-rail-btn:hover { transform: none; }
   .viewer-thumb:hover:not(.on) { opacity: 0.65; border-color: transparent; transform: none; }
 }
@@ -780,82 +706,8 @@
 .viewer-strip-prev { margin-right: 2px; }
 .viewer-strip-next { margin-left: 2px; }
 
-/* ---------------------------------------------------------------- wall --
-   The bounded grid of the current list. Windowed (60 cells) and lazy; the
-   grid scrolls, the stage behind it does not. */
-.viewer-wall {
-  position: absolute;
-  inset: 0;
-  z-index: 30;
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  gap: 12px;
-  padding: max(14px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
-  background: rgb(6 6 8 / 0.96);
-  opacity: 0;
-  transition: opacity 160ms var(--ease);
-}
-.viewer-wall.in { opacity: 1; }
-.viewer-wall-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 44px;
-}
-.viewer-wall-title { font-size: 15px; letter-spacing: 0.02em; }
-.viewer-wall-count { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.viewer-wall-close { margin-left: auto; }
-.viewer-wall-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-  gap: 8px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  align-content: start;
-  padding: 2px;
-}
-.viewer-wall-cell {
-  position: relative;
-  aspect-ratio: 1;
-  border: 0;
-  padding: 0;
-  border-radius: 10px;
-  overflow: hidden;
-  background: #0d0d10;
-  cursor: pointer;
-  outline-offset: 2px;
-}
-.viewer-wall-cell img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.viewer-wall-cell::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  box-shadow: inset 0 0 0 2px transparent;
-  border-radius: inherit;
-  transition: box-shadow 140ms var(--ease);
-}
-.viewer-wall-cell:hover::after { box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.35); }
-.viewer-wall-cell.on::after { box-shadow: inset 0 0 0 2px var(--accent, #e50914); }
-.viewer-wall-kind, .viewer-wall-badge {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  color: #fff;
-  background: rgb(0 0 0 / 0.6);
-  border-radius: var(--r-pill);
-  font-size: 10.5px;
-  font-weight: 600;
-}
-.viewer-wall-kind { left: 6px; top: 6px; width: 20px; height: 20px; }
-.viewer-wall-badge { right: 6px; top: 6px; min-width: 20px; height: 20px; padding: 0 6px; }
-.viewer-wall-more { display: flex; gap: 10px; justify-content: center; }
-.viewer-wall-more .btn { min-height: 40px; }
-@media (max-width: 480px) {
-  .viewer-wall-grid { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; }
-}
-
-/* Phones: the wall uses the whole viewport; sizes come from the rail's own
-   mobile block further up. */
+/* Phones: the wall uses the whole viewport; the rest of its sizing is shared
+   (styles/components.css) because the Watch feed opens the same grid. */
 @media (max-width: 900px) {
   .viewer-wall { padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)); }
 }

@@ -118,6 +118,10 @@
   --dur-nav: 500ms;
   --dur-preview: 380ms;
   --dur-slow: 550ms;
+  /* how long a feed cell takes to settle after a swipe. The gesture writes the
+     measured duration inline (features/watch quantises it from the throw
+     velocity); this is the resting value every other path falls back to. */
+  --watch-settle: 300ms;
 
   --z-sticky: 10;
   --z-arrow: 20;

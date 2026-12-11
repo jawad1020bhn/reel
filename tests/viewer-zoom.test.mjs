@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createXR } from './helpers/xr.mjs';
 const { XR, load } = createXR();
-load('src/features/viewer/zoom.js');
-const z = XR.resolve('features.viewer.zoom');
+load('src/ui/zoom-math.js');
+const z = XR.resolve('ui.zoomMath');
 
 /* values from the skill module run in a fresh VM realm, so their prototypes do not
    match this realm's — compare fields, not object identity */

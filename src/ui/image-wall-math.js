@@ -1,8 +1,9 @@
-/* features.viewer.wall — pure windowing for the image wall ("see the whole
-   album/list at a glance"). The viewer owns rendering and laziness; this owns
-   the arithmetic: which slice of the list to mount, and which cell jumped to
-   which index. No DOM, so it is unit-tested like the gesture maths. */
-XR.define("features.viewer.wall", [], function () {
+/* ui.imageWallMath — pure windowing for the image wall ("see the whole list at
+   a glance"). ui.imageWall owns rendering and laziness; this owns the arithmetic:
+   which slice of the list to mount, how many columns fit, and which cell a key
+   jumps to. No DOM, so it is unit-tested like the gesture maths. It lives in ui
+   because the wall is shared: the Viewer opens it, and so does Watch. */
+XR.define("ui.imageWallMath", [], function () {
   "use strict";
 
   /**

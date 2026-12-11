@@ -297,9 +297,9 @@ test("native seek, double-tap, play/pause, speed and sound controls operate on r
   await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "no-preference" }]);
   await open(page, "watch?post=clip-1");
   await readyVideo(page);
-  await tap(page, ".cell.is-active .cell-play");
+  await tap(page, ".cell.is-active .transport-play");
   await page.waitForFunction(() => document.querySelector(".cell.is-active video").paused);
-  const r = await (await page.$(".cell.is-active .cell-seek")).boundingBox();
+  const r = await (await page.$(".cell.is-active .transport-seek")).boundingBox();
   assert.ok(r.height >= 44, "native slider has a real 44px target");
   await drag(page, { x: r.x + 7, y: r.y + r.height / 2 }, { x: r.x + r.width * 0.72, y: r.y + r.height / 2 });
   await page.waitForFunction(() => document.querySelector(".cell.is-active video").currentTime > 19);
@@ -313,10 +313,10 @@ test("native seek, double-tap, play/pause, speed and sound controls operate on r
   assert.ok(Math.abs((await state(page)).time - (left + 10)) < 0.7, "double-tap right seeks forward ten seconds");
   await page.touchscreen.tap(195, 320); await sleep(70); await page.touchscreen.tap(195, 320);
   assert.equal(await page.evaluate(() => XR.resolve("app.activity").isStarred("clip-1")), true, "centre double-tap still stars");
-  await tap(page, ".cell.is-active .cell-speed");
+  await tap(page, ".cell.is-active .transport-speed");
   await menuItem(page, "1.5×");
   assert.equal((await state(page)).rate, 1.5);
-  await tap(page, ".cell.is-active .cell-play");
+  await tap(page, ".cell.is-active .transport-play");
   await readyVideo(page);
   assert.equal(await page.$(".cell.is-active .cell-unmute"), null, "no on-video Tap for sound prompt");
   await tap(page, ".side-mute");
@@ -354,7 +354,7 @@ test("carousel horizontal drag and feed vertical swipe do not steal each other's
 test("seek cancellation and leaving during a hold clean up gesture state", async (t) => {
   const page = await pageFor(t);
   await open(page, "watch?post=clip-1"); await readyVideo(page);
-  const r = await (await page.$(".cell.is-active .cell-seek")).boundingBox();
+  const r = await (await page.$(".cell.is-active .transport-seek")).boundingBox();
   await drag(page, { x: r.x + 7, y: r.y + r.height / 2 }, { x: r.x + r.width / 2, y: r.y + r.height / 2 }, true);
   assert.equal(await page.$eval(".cell.is-active", (el) => el.classList.contains("is-scrubbing")), false);
   const cdp = await page.createCDPSession();
@@ -398,13 +398,13 @@ test("viewer native slider supports touch and keyboard seeking without changing 
   await open(page, "library");
   await page.evaluate(async () => { await XR.resolve("app.features").load("viewer"); XR.resolve("app.actions").view(["clip-1", "clip-2"]); });
   await page.waitForFunction(() => { const v = document.querySelector(".viewer video"); return v?.readyState >= 2; });
-  await tap(page, ".viewer-ctrl-play");
-  const r = await (await page.$(".viewer-seek")).boundingBox();
+  await tap(page, ".viewer-controls .transport-play");
+  const r = await (await page.$(".viewer-controls .transport-seek")).boundingBox();
   assert.ok(r.height >= 44 && r.width > 200, "viewer gives seeking its own full-width row");
   await drag(page, { x: r.x + 7, y: r.y + r.height / 2 }, { x: r.x + r.width * 0.6, y: r.y + r.height / 2 });
   const before = await page.$eval(".viewer video", (v) => v.currentTime);
   assert.ok(before > 15, "touch drag seeks real video");
-  await page.focus(".viewer-seek"); await page.keyboard.press("ArrowRight");
+  await page.focus(".viewer-controls .transport-seek"); await page.keyboard.press("ArrowRight");
   const after = await page.$eval(".viewer video", (v) => v.currentTime);
   assert.ok(Math.abs(after - before - 5) < 0.5, "range keyboard handler seeks five seconds instead of navigating posts");
   assert.match(await page.$eval(".viewer-pos", (el) => el.textContent), /1/);

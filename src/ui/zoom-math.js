@@ -1,13 +1,13 @@
-/* features.viewer.zoom — pure zoom/pan arithmetic for stills in the Viewer.
-   No DOM, no state: the viewer owns the transform, this owns the numbers, so
-   pinch/double-tap/pan behave identically with mouse, touch and keyboard and can
-   be tested without a browser.
+/* ui.zoomMath — pure zoom/pan arithmetic for stills.
+   No DOM, no state: ui.zoomGesture owns the transform, this owns the numbers, so
+   pinch/double-tap/pan behave identically with mouse, touch and keyboard, in the
+   Viewer and the Watch feed alike, and can be tested without a browser.
 
    Convention: the image is displayed with object-fit in a box (boxW × boxH) and
    its natural size is (nw × nh). `scale` is the on-screen size divided by the
    object-fit size, and (x, y) is the translation in CSS pixels applied *after*
    the scale about the box centre. scale = 1, x = 0, y = 0 is the untouched fit. */
-XR.define("features.viewer.zoom", [], function () {
+XR.define("ui.zoomMath", [], function () {
   "use strict";
   const MIN = 1, MAX = 5, SNAP = 1.04;
   const STEPS = [1, 2.5, 5];

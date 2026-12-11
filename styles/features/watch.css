@@ -27,29 +27,26 @@
 .chrome-hidden .watch-side, .chrome-hidden .watch-top, .chrome-hidden .cell-bar, .chrome-hidden .watch-arrows { opacity: 0; pointer-events: none; }
 .watch-side, .watch-top, .cell-bar, .watch-arrows { transition: opacity 250ms var(--ease); }
 
-/* Playback bar: a native, keyboard-operable range with a 44px touch band. */
+/* Inspecting a still: the photo is transformed by ui.zoomGesture (pinch,
+   double-tap, pan). While it is zoomed the feed's chrome stands down, exactly as
+   the Viewer's does, so nothing sits between the finger and the pixels. */
+.cell-img.is-zoomed { transition: none; cursor: zoom-out; will-change: transform; }
+.cell.is-zoomed .cell-bar,
+.cell.is-zoomed .cell-gradient,
+.cell.is-zoomed .cell-pauseglyph { opacity: 0; pointer-events: none; transition: opacity 160ms var(--ease); }
+.cell.is-zoomed .cell-bg { opacity: 0; }
+
+/* Playback bar: the shared transport (styles/components.css) skinned for the feed.
+   Only the placement and the feed's own gestures live here; the control itself has
+   one stylesheet for Watch and the Viewer alike. */
 .cell-bar {
   position: absolute; inset-inline: 0; bottom: 0; z-index: 4;
   padding: 4px max(12px, env(safe-area-inset-right, 0px)) calc(4px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
-  display: flex; align-items: center; gap: 8px;
   background: linear-gradient(transparent, rgb(0 0 0 / 0.7));
 }
 .cell-bar[hidden] { display: none; }
-.cell-bar .cell-play { flex: none; width: 44px; height: 44px; color: #fff; }
-.cell-progress { position: relative; flex: 1; min-width: 0; height: 44px; display: flex; align-items: center; }
-.cell-progress::before { content: ""; position: absolute; inset-inline: 6px; height: 3px; border-radius: 3px; background: rgb(255 255 255 / 0.3); }
-.cell-progress-buffer, .cell-progress-fill { position: absolute; left: 6px; height: 3px; border-radius: 3px; width: 0; max-width: calc(100% - 12px); pointer-events: none; }
-.cell-progress-buffer { background: rgb(255 255 255 / 0.45); }
-.cell-progress-fill { background: var(--accent); }
-.cell-seek { appearance: none; -webkit-appearance: none; position: relative; width: 100%; height: 44px; margin: 0; padding: 0; border: 0; background: transparent; color: #fff; cursor: pointer; touch-action: none; }
-.cell-seek::-webkit-slider-runnable-track { height: 3px; background: transparent; }
-.cell-seek::-moz-range-track { height: 3px; background: transparent; }
-.cell-seek::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 13px; height: 13px; margin-top: -5px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgb(0 0 0 / 0.65); }
-.cell-seek::-moz-range-thumb { width: 13px; height: 13px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgb(0 0 0 / 0.65); }
-.cell-seek:disabled { opacity: 0.35; cursor: default; }
-.cell-time { flex: none; font-family: var(--mono); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; color: #fff; }
-.cell-speed { flex: none; height: 44px; min-width: 44px; padding: 0 8px; border-radius: var(--r-pill); color: #fff; font-family: var(--mono); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
-.cell-speed:hover { background: rgb(255 255 255 / 0.15); }
+.cell-bar .transport-scrub::before { inset-inline: 6px; max-width: calc(100% - 12px); }
+.cell-bar .transport-buffer, .cell-bar .transport-fill { left: 6px; max-width: calc(100% - 12px); }
 /* Autoplay sound is an explicit action, never a hidden requirement. */
 /* Touch-only double-tap feedback, clamped away from the viewport edges. */
 .watch-seekflash { position: absolute; z-index: 7; pointer-events: none; opacity: 0; padding: 10px 18px; border-radius: var(--r-pill); background: rgb(10 10 13 / 0.85); color: #fff; font-family: var(--mono); font-size: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; transform: translate(-50%, -50%); }
@@ -196,8 +193,7 @@
   .side-btn .icon { width: 44px; height: 44px; padding: 10px; }
   .side-label { font-size: 11px; }
   /* the time stays on a phone: without it the scrubber is a guess */
-  .cell-time { color: #fff; }
-  /* the scrubber grows a 44px hit area without growing the bar */
+  .cell-bar .transport-time { color: #fff; }
 
   .watch-options { display: inline-flex; }
   .watch-fit { display: none; }   /* fit remains available from the options menu */
@@ -320,7 +316,7 @@
 }
 
 @media (max-width: 380px) {
-  .cell-time-sep, .cell-time-dur { display: none; }
+  .cell-bar .transport-sep, .cell-bar .transport-dur { display: none; }
   .cell-bar { gap: 4px; }
 }
 /* When playback fails the recovery actions own the surface. Sound controls
