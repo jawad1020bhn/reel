@@ -281,12 +281,45 @@ XR.define("features.settings", ["ui.dom", "ui.icons", "ui.widgets", "ui.dialog",
         W.btn("Hide all unavailable", { size: "sm", onClick: async () => { const ids = activity.unavailableIds(); for (const id of ids) activity.toggleHidden(id, true); actions.toast(`${ids.length} posts hidden`, "success"); } }),
         W.btn("Clear marks", { size: "sm", onClick: () => { activity.clearUnavailable(); status.textContent = ""; } })), bar, status);
     }
+    /* The boot budget, on screen: what each phase of boot cost, which one is the worst, and
+       whether the whole thing fits. Numbers, not a JSON dump — "it feels slow" is a dispute
+       between two people about one sentence, and a table ends it. */
+    function budgetTable(budget) {
+      if (!budget.steps.length) return h("p.muted.small", "No boot marks recorded on this page load.");
+      const verdict = budget.complete
+        ? (budget.withinBudget ? `within budget (${budget.budgetMs}ms)` : `${budget.overByMs}ms over budget (${budget.budgetMs}ms)`)
+        : "incomplete — boot did not reach app:ready";
+      return h("div.boot-budget",
+        h("p.boot-verdict", { class: budget.complete && budget.withinBudget ? "ok" : "warn" },
+          `${budget.totalMs}ms of app work · ${verdict}`),
+        h("table.boot-phases", h("tbody", budget.phases.map((p) => h("tr", { class: p === budget.slowest ? "slowest" : null },
+          h("td", p.from.replace(/:.*/, "") + " → " + p.to.replace(/:.*/, "")),
+          h("td.num", p.ms + "ms"),
+          h("td.bar", h("i", { style: { width: Math.max(2, Math.round((p.ms / Math.max(1, budget.slowest?.ms || 1)) * 100)) + "%" } })))))),
+        budget.networkMs !== null ? h("p.muted.small", `plus ${budget.networkMs}ms fetching the scripts — ${budget.toFirstScreenMs}ms total to first screen`) : null);
+    }
     async function debugPanel() {
       const diag = XR.resolve("app.diagnostics");
       const snap = await diag.snapshot();
+      /* marks are replayed from the browser's own perf timeline, so the table works even
+         when the panel is opened long after boot */
+      try {
+        for (const m of performance.getEntriesByType?.("mark") || []) {
+          if (!m.name.startsWith("xreels:") || m.name.startsWith("xreels:diag:")) continue;
+          diag.markAt(m.startTime, m.name.slice("xreels:".length));
+        }
+      } catch { /* no perf timeline */ }
+      const budget = diag.bootReport();
       const pre = h("pre.debug-pre", JSON.stringify(snap, null, 1));
-      dialog.open({ title: "Debug panel", size: "lg", body: h("div.stack", h("p.muted.small", `${snap.env.version} · ${snap.env.protocol} · storage: ${snap.env.storage} · ${snap.env.viewport}`), pre),
-        actions: [{ label: "Copy report", kind: "primary", close: false, run: () => { platform.copy(JSON.stringify(snap, null, 1)); actions.toast("Copied", "success"); } }, { label: "Done", kind: "ghost" }] });
+      dialog.open({ title: "Debug panel", size: "lg",
+        body: h("div.stack",
+          h("p.muted.small", `${snap.env.version} · ${snap.env.protocol} · storage: ${snap.env.storage} · ${snap.env.viewport}`),
+          h("h3", "Boot budget"),
+          budgetTable(budget.budget),
+          budget.navigation?.firstContentfulPaintMs ? h("p.muted.small", `first contentful paint: ${budget.navigation.firstContentfulPaintMs}ms`) : null,
+          h("h3", "Everything else"),
+          pre),
+        actions: [{ label: "Copy report", kind: "primary", close: false, run: () => { platform.copy(JSON.stringify({ ...snap, boot: budget }, null, 1)); actions.toast("Copied", "success"); } }, { label: "Done", kind: "ghost" }] });
     }
     function restoreActivity() {
       const input = h("input", { type: "file", accept: ".json,application/json", style: { display: "none" }, onchange: async () => {
@@ -306,7 +339,15 @@ XR.define("features.settings", ["ui.dom", "ui.icons", "ui.widgets", "ui.dialog",
     }
     return {
       id: "settings", title: "Settings", icon: "settings", route: "/settings", nav: true, order: 110, key: "s",
-      mount(outlet, route) { host = outlet; render(); if (route?.query?.explain) setTimeout(explainDeck, 60); }, unmount() { host = null; },
+      mount(outlet, route) {
+        host = outlet; render();
+        if (route?.query?.explain) setTimeout(explainDeck, 60);
+        /* ?diag=1 opens the boot budget directly. The plan asked for the number to be
+           surfaced in ?diag=1 and it never was — Settings → About → Debug panel was the
+           only way in, which is not a thing you do while complaining that boot is slow. */
+        if (route?.query?.diag) setTimeout(debugPanel, 80);
+      },
+      unmount() { host = null; },
       commands: () => [
         { id: "settings.open", title: "Open Settings", icon: "settings", run: () => nav.go("settings") },
         { id: "settings.blur", title: "Toggle privacy blur", icon: "eyeOff", run: () => prefs.set({ blur: !prefs.get("blur") }) },
