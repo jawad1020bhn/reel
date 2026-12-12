@@ -114,7 +114,13 @@ XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu",
       });
       // Keep a separate still until a frame has actually reached the compositor.
       // Native posters may disappear as soon as play() starts, before pixels arrive.
-      const poster = h("img.cell-frame-poster", { src: media.poster(m, 900), alt: "", "aria-hidden": "true", draggable: false });
+      /* Decoded off the main thread, and demonstrably at a lower priority than the clip that
+         is on screen. `loading="lazy"` would be wrong here even though a neighbour's poster
+         is off screen: the window keeps one post ahead warm on purpose, and a lazy poster
+         would defer exactly until the swipe reveals it — a black frame at the moment of
+         arrival. So: `async` decode, `low` fetch priority while the cell is a neighbour, and
+         activate() raises it (see `raisePoster`). */
+      const poster = h("img.cell-frame-poster", { src: media.poster(m, 900), alt: "", "aria-hidden": "true", draggable: false, decoding: "async", fetchpriority: "low" });
       let frameId = 0, fallbackFrame = 0;
       function cancelFrame() {
         if (frameId) video.cancelVideoFrameCallback?.(frameId);
@@ -326,6 +332,9 @@ XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu",
     function activate() {
       if (destroyed) return;
       active = true;
+      /* the poster under the active clip is the frame the user is looking at until the
+         decoder presents: it should not sit behind the neighbour's in the queue */
+      raisePoster();
       el.inert = false; el.removeAttribute("aria-hidden");
       el.classList.add("is-active");
       fit(env.fitMode());
@@ -337,6 +346,12 @@ XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu",
         if (secs > 0) imageTimer = setTimeout(() => env.onEnded?.(), secs * 1000);
       }
       syncControls();
+    }
+    /* Only the primary poster matters: an album's slides are not shown until paged, and
+       raising a dozen of them would be the opposite of the point. */
+    function raisePoster() {
+      const p = el.querySelector(".cell-frame-poster");
+      if (p) p.setAttribute("fetchpriority", "high");
     }
     function deactivate() {
       active = false;

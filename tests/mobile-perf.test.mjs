@@ -28,3 +28,39 @@ test("tiles: the grid does not paint what is scrolled away", () => {
   const css = read("styles/components.css");
   assert.match(css, /\.tile\b[^{]*\{[^}]*content-visibility:\s*auto/s);
 });
+
+test("watch: only the cell that is moving is promised a layer", () => {
+  /* Three mounted cells each holding a full-screen layer all session was three textures
+     the decoder could not use. The promise now follows the transform. */
+  const css = read("styles/features/watch.css");
+  const base = css.match(/^\.cell \{[^}]*\}/m)?.[0] || "";
+  assert.doesNotMatch(base, /will-change/, "the base cell must not reserve a layer for the session");
+  assert.match(css, /\.cell\.is-active \{[^}]*will-change: transform/);
+  assert.match(css, /\.watch-track\.is-dragging \.cell \{[^}]*will-change: transform/,
+    "a drag moves every cell, so every cell needs the layer while it lasts");
+});
+
+test("watch: the freeze-frame poster decodes off the main thread and yields to the neighbour", () => {
+  /* A poster that arrives late is a black frame; one that decodes on the main thread is a
+     stutter during the swipe. `lazy` would defer it exactly until it is needed. */
+  const src = read("src/features/watch/cell.js");
+  assert.match(src, /img\.cell-frame-poster.*decoding: "async"/s);
+  assert.match(src, /img\.cell-frame-poster.*fetchpriority: "low"/s, "a neighbour's poster must not outrank the clip on screen");
+  assert.match(src, /function activate\(\)[^}]*raisePoster\(\)/s, "the poster under the active clip is raised on activation");
+  assert.doesNotMatch(src, /loading: "lazy"/, "a lazy poster is a black frame at the moment of the swipe");
+});
+
+test("nothing a lazy feature needs is paid for on first paint", () => {
+  /* ui.masonry / ui.tiles / ui.pullToShuffle are named only by Discover, Library, Creators
+     and Collections — all lazy. 13.2K of eager payload that nothing at boot can reach. */
+  const manifest = read("src/manifest.js");
+  const eager = manifest.slice(manifest.indexOf("scripts: ["), manifest.indexOf("lazyFeatures"));
+  for (const f of ["src/ui/masonry.js", "src/ui/tiles.js", "src/ui/pull-to-shuffle.js"]) {
+    assert.ok(!eager.includes(f), `${f} is eager again — its only consumers are lazy features`);
+  }
+  /* and each lazy consumer still declares what it uses, or it breaks at runtime */
+  assert.match(manifest, /id: "library"[^\n]*ui\/masonry\.js[^\n]*ui\/tiles\.js[^\n]*ui\/pull-to-shuffle\.js/);
+  assert.match(manifest, /id: "discover"[^\n]*ui\/tiles\.js[^\n]*ui\/pull-to-shuffle\.js/);
+  assert.match(manifest, /id: "creators"[^\n]*ui\/masonry\.js[^\n]*ui\/tiles\.js/);
+  assert.match(manifest, /id: "collections"[^\n]*ui\/masonry\.js[^\n]*ui\/tiles\.js/);
+});

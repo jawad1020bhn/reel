@@ -11,7 +11,16 @@
 @keyframes edge-nudge { from { transform: translate3d(0, 14px, 0); } }
 
 /* cells */
-.cell { position: absolute; inset: 0; will-change: transform; transition: transform var(--watch-settle, 300ms) cubic-bezier(.22, 1, .36, 1); background: #000; overflow: hidden; }
+.cell { position: absolute; inset: 0; transition: transform var(--watch-settle, 300ms) cubic-bezier(.22, 1, .36, 1); background: #000; overflow: hidden; }
+/* The swipe moves a cell at a time, so all three mounted cells used to be promised a
+   layer for the whole session — three full-screen texture layers, which on a phone is
+   most of the decoder's budget spent on surfaces that are `visibility: hidden`.
+   The layer is now asked for only where the transform is actually in flight: the cell on
+   screen, and any cell while a drag is live (the drag moves every cell). Reduced motion
+   keeps the transition, so the promise stays too. */
+.cell.is-active { will-change: transform; }
+.watch-track.is-dragging .cell { will-change: transform; }
+@media (prefers-reduced-motion: reduce) { .cell.is-active, .watch-track.is-dragging .cell { will-change: auto; } }
 .cell.no-anim, .watch-track.is-dragging .cell { transition: none; }
 /* A feed keeps three cells mounted and shows one, and every cell is
    position:absolute + inset:0 — so a cell's size never depends on its contents

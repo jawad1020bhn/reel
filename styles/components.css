@@ -77,7 +77,6 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .seg { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 13px; border-radius: 999px; color: var(--fg-2); font-weight: 500; font-size: 12.5px; white-space: nowrap; transition: background var(--dur) var(--ease-soft), color var(--dur) var(--ease-soft); }
 .seg:hover { color: var(--fg); }
 .seg.active { background: #fff; color: #0b0b0b; font-weight: 600; }
-.segmented-sm .seg { height: 24px; padding: 0 8px; font-size: 12px; }
 
 /* switch */
 .switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; }
@@ -333,7 +332,6 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
 /* segmented choices need their own 44px targets, not just a larger wrapper */
 [data-touch="on"] .seg { height: 44px; min-width: 44px; }
 [data-touch="on"] .segmented { padding: 3px; }
-[data-touch="on"] .segmented-sm .seg { height: 44px; }
 /* form fields */
 /* M-02 / M-12. The two fields M-02's fix sketch missed: the library's sort
    control is a <select> styled at 13px/40px, and a search input is a field.
