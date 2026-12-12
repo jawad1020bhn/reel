@@ -164,6 +164,13 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
         h("button.side-btn.side-options", { "aria-label": "Player options", title: "Player options", onclick: (e) => { e.stopPropagation(); playerOptions(); } }, icons.icon("sliders", 26), h("span.side-label", "Options")),
         h("button.side-btn", { "aria-label": "Post actions", title: "More", onclick: (e) => { const p = current(); if (p) postMenu.open(p, e.currentTarget, { ids: S.ids, index: S.index, label: S.label, noWatch: true, noOpen: true }); } }, icons.icon("more", 26), h("span.side-label", "More")));
       const arrows = h("div.watch-arrows", W.iconBtn("chevronUp", "Previous (↑)", () => go(-1), { cls: "watch-arrow watch-arrow-up", size: 24 }), W.iconBtn("chevronDown", "Next (↓)", () => go(1), { cls: "watch-arrow watch-arrow-down", size: 24 }));
+      /* The caption, always on screen, the way a reels feed shows it — not only inside a
+         card you have to find. Two lines by default, and the whole thing is a button: the
+         first tap opens the full caption rather than requiring a trip to the ⋯ menu. It
+         sits above the transport bar in normal flow of the bottom band so it can never
+         overlap the scrubber. */
+      const caption = h("button.watch-caption", { type: "button", onclick: (e) => { e.stopPropagation(); openInfo(); } },
+        h("b.watch-caption-user"), h("span.watch-caption-text"));
       const hud = h("div.watch-hud");
       const upnext = h("button.watch-upnext", { title: "Up next (↓)", onclick: () => go(1) });
       const info = h("div.watch-info-card");
@@ -175,7 +182,7 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
         h("div.nextup-actions",
           W.btn("Next", { icon: "chevronDown", kind: "primary", onClick: (e) => { e.stopPropagation(); fireNext(); } }),
           W.btn("Cancel", { icon: "x", onClick: (e) => { e.stopPropagation(); cancelNext(); } })));
-      const root = h("div.watch", { tabindex: "-1" }, track, top, side, arrows, hud, upnext, info, nextup, h("div.watch-heart", icons.icon("heart", 96, { filled: true })), h("div.watch-seekflash"));
+      const root = h("div.watch", { tabindex: "-1" }, track, top, side, arrows, caption, hud, upnext, info, nextup, h("div.watch-heart", icons.icon("heart", 96, { filled: true })), h("div.watch-seekflash"));
       outlet.appendChild(root);
       S.root = root; S.track = track; S.els = { top, side, arrows, hud, upnext, info, nextup, counter: top.querySelector(".watch-counter"), label: top.querySelector(".watch-label") };
       S.infoOpen = false; S.nextCancelled = false;
@@ -313,6 +320,7 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       }
       S.cells.get(S.index)?.activate();
       syncSave();
+      syncCaption();
       S.els.counter.textContent = S.ids.length ? `${S.index + 1} / ${S.ids.length}` : "";
       renderUpNext();
       S.els.arrows.querySelector(".watch-arrow-up").disabled = S.index <= 0;
@@ -572,6 +580,20 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       armIdle();
     }
     function toggleStar() { const p = current(); if (!p) return; const on = actions.star(p); if (on) heart(); }
+    /* The always-on caption. Empty text hides the whole band rather than leaving a gap,
+       and the caption is truncated with CSS (-webkit-line-clamp) so the DOM never carries
+       the full text twice — the card still has the readable version with links. */
+    function syncCaption() {
+      const el = S.root?.querySelector(".watch-caption");
+      if (!el) return;
+      const p = current();
+      const text = (p?.text || "").trim();
+      if (!p || !text) { el.hidden = true; return; }
+      el.hidden = false;
+      el.querySelector(".watch-caption-user").textContent = "@" + p.author.username;
+      el.querySelector(".watch-caption-text").textContent = text;
+      el.setAttribute("aria-label", `Caption from ${p.author.name || p.author.username} — open for details`);
+    }
     /* The rail's save button reflects the post actually on screen — including when the
        star came from somewhere else (keyboard, ⋯ menu, the tile behind it). */
     function syncSave() {
