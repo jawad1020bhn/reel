@@ -783,6 +783,18 @@ interface ShuffleModule {
 
 /* --- app.media ------------------------------------------------------------------ */
 
+interface FitModule {
+  MODES: readonly string[];
+  normalize(mode?: string): string;
+  cycle(mode?: string): string;
+  /** Short human name for the mode, shown in the Fit button's flash. */
+  label(mode?: string): string;
+  aspectOf(m?: { width?: number; height?: number; aspect?: number } | null): number;
+  /** The object-fit to draw with, for this mode and this shape. */
+  /** Second argument: a media shape or a bare aspect ratio. */
+  resolve(mode?: string, mediaOrAspect?: { width?: number; height?: number; aspect?: number } | number | null): string;
+}
+
 interface MediaResolverPort {
   thumb(media: Media, size: "small" | "medium" | "large", opts?: { localDir?: string }): string;
   poster(media: Media, size: "small" | "medium" | "large", opts?: { localDir?: string }): string;
@@ -807,7 +819,8 @@ interface PlatformPort {
   openExternal(url: string): void;
   isTouch(): boolean;
   isMobileView(): boolean;
-  landscapeFullscreen(on: boolean): Promise<void> | void;
+  /** Ask for fullscreen (and a landscape lock) over this element, on phones. */
+  landscapeFullscreen(el: HTMLElement | null | undefined, video?: HTMLVideoElement | null): Promise<boolean | void>;
   canHover(): boolean;
   canShare(): boolean;
   reducedMotion(): boolean;
@@ -1919,6 +1932,84 @@ interface TransportHandle {
 
 interface TransportModule { makeTransport(opts?: TransportOptions): TransportHandle }
 
+/* --- core.media.actions --------------------------------------------------------- */
+
+interface MediaActionsCommands {
+  play?(): void;
+  pause?(): void;
+  next?(): void;
+  prev?(): void;
+  seekBy?(delta: number): void;
+  seekTo?(sec: number): void;
+}
+
+interface MediaActionsModule {
+  ACTIONS: string[];
+  /** Registers what this browser accepts; the returned names are what unmount() clears. */
+  mount(session: MediaSession | null, commands?: MediaActionsCommands): string[];
+  unmount(session: MediaSession | null, bound: string[] | null): void;
+}
+
+/* --- features.watch.cell -------------------------------------------------------- */
+
+/** One post as a full-screen cell. The feed owns the state; the cell owns the media. */
+interface CellEnv {
+  playback: PlaybackModule;
+  media: MediaModule;
+  prefs: PrefsModule;
+  catalog: CatalogModule;
+  fitMode(): string;
+  onEnded?(): void;
+  onVideoEnded?(): void;
+  onOpenCreator?(username: string): void;
+  onTag?(tag: string): void;
+  onOpenX?(post: Post): void;
+  onZoomChange?(zoomed: boolean, el: HTMLElement): void;
+  onNext?(): void;
+  onRetry?(post: Post): void;
+  onHide?(post: Post): void;
+  onUnplayable?(post: Post, media: Media): void;
+  onPlayState?(playing: boolean, el: HTMLElement): void;
+  onProgress?(t: number, d: number): void;
+  onCarouselEnd?(): void;
+  onCarouselStart?(): void;
+  markSeen?(post: Post): void;
+  warm?(post: Post): void;
+}
+
+interface CellCarousel {
+  next(): void;
+  prev(): void;
+  readonly index: number;
+  readonly length: number;
+}
+
+interface CellApi {
+  el: HTMLElement;
+  post: Post;
+  kind: PostKind;
+  isCarousel: boolean;
+  readonly handle: PlaybackHandle | null;
+  readonly video: HTMLVideoElement | null;
+  carousel: CellCarousel | null;
+  activate(): void;
+  deactivate(): void;
+  prepare(): void;
+  destroy(): void;
+  fit(mode: string): void;
+  togglePlay(): void;
+  readonly zoomed: boolean;
+  readonly zoomScale: number;
+  zoomBy(factor: number): void;
+  zoomToggle(): void;
+  zoomReset(): void;
+  seekBy(sec: number): void;
+  seekTo(sec: number): void;
+  setRate(rate: number): void;
+}
+
+interface WatchCellModule { createCell(post: Post, env: CellEnv): CellApi }
+
 /* --- ui.preview ---------------------------------------------------------------- */
 
 interface PreviewContext {
@@ -1933,6 +2024,13 @@ interface PreviewOptions {
   /** The tile's own options, forwarded by ui.tile; unused by the card. */
   width?: number;
   [forwarded: string]: unknown;
+}
+
+/** What EV.VIEWER_OPEN carries; the viewer mounts its stage from it. */
+interface ViewerOpenArgs {
+  ids: string[];
+  index?: number;
+  label?: string;
 }
 
 interface PreviewOpenArgs {

@@ -69,6 +69,10 @@ interface QuotedPost {
   name: string;
   text: string;
   url: string;
+  /* The caption block reads the raw field names, and xreels passes the export's own
+     object through unchanged — so both spellings are in play at runtime. */
+  author_name?: string;
+  author_username?: string;
 }
 
 type Platform = "x" | "reddit";
