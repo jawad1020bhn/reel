@@ -141,6 +141,11 @@ are not app dependencies. Nothing is bundled; nothing ships from `node_modules`.
   clip. Hover lift is pointer-only: `[data-hover="on"]` gates every
   `translateY`, or a tapped card stays lifted until something else is pressed.
   A tile answers with a 10% dim of its artwork, which costs no layout.
+- **MediaSession is the lock screen, not a bonus.** `core/media/actions.js` owns the
+  action list and `mount()` returns what it bound so teardown can null exactly
+  that — never a second hand-written list. `seekto` is required for Android to make
+  the scrubber draggable, and `setPositionState` is pushed on load and on progress
+  so the bar is never empty. Tests: `tests/media-actions.test.mjs`.
 - **Haptics are punctuation, not punctuation-per-tap.** Only a committed,
   deliberate action buzzes: a saved post (15ms), a landed swipe (8ms), the pill
   arming (8ms). Never the *release* of a gesture that already buzzed on arming.

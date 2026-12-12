@@ -462,6 +462,7 @@ XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu",
       zoomToggle() { zoomCtl?.toggle(); },
       zoomReset() { zoomCtl?.reset(); },
       seekBy(s) { handle?.seekBy(s); },
+      seekTo(t) { handle?.seek(t); },
       setRate(r) { if (handle) handle.video.playbackRate = r; },
     };
     return api;

@@ -52,6 +52,7 @@ window.XREELS_MANIFEST = {
     "src/core/events.js",
     "src/core/domain/events.js",
     "src/core/util/index.js",
+    "src/core/media/actions.js",
     "src/core/availability.js",
     "src/core/display/fit.js",
     "src/core/i18n/index.js",
