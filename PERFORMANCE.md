@@ -10,8 +10,8 @@ and existing Library state restoration. No runtime dependency or bundle was adde
 - Source attachment no longer unconditionally starts a whole-file download
   alongside native streaming. After playback progresses, the existing warm-ahead
   policy can still cache a short clip for later seeking/replay.
-- Fresh off-screen Watch cells warm neighbours through the shared queue; they no
-  longer also attach native metadata sources (or start HLS setup) before activation.
+- Fresh off-screen Watch cells warm neighbours through the shared queue; they
+  no longer also attach native metadata sources (or start HLS setup) before activation.
 - Reddit side-track elements use `preload="none"` and receive their audio source on
   first play, rather than downloading tracks for every off-screen cell.
 - All speculative paths (`warm`, `prefetch`, `warmAhead`) now share a strict
@@ -38,72 +38,83 @@ and existing Library state restoration. No runtime dependency or bundle was adde
 ### Exact small-result selection
 
 Sorted queries with a small positive integer limit use a stable max-heap top-K
-selection, O(n log k), rather than sorting every match, O(n log n). This directly
-serves Discover's 24-item shelves / 48-item rotation pools. Original-index tie
-breaking preserves stable sort results; totals and query sort hints are unchanged.
-Full Library queries, smart shuffle, and random shuffle retain their original
-algorithms. No cross-query result cache or stale activity snapshot was introduced.
+selection. Full sorting remains the fallback for larger limits and unsorted
+queries, so ordering and smart diversity are unchanged.
 
-## Measurements
+---
 
-Repeatable, synthetic, private-data-free command:
+# Boot budget — 2026-12-11
 
-```sh
-npm run benchmark:performance -- --baseline 6d41a148b9b418a8e66c6d79f849e5172c22ccb7
-```
+Everything above is work the app does *after* it is on screen. This pass is about
+how long it takes to get there, which nobody had measured: `diag.timingSummary()`
+only understood marks named `<thing>:start`/`<thing>:end`, while every mark the app
+emits is `<phase>:<event>`, so it had returned an empty array on every boot it had
+ever run. `diag.bootBudget()` now pairs the real boot sequence and `?diag=1` shows
+it as a table. Use that before optimising anything else here.
 
-One Node/sandbox run, 30,000 posts, eight sorted queries of 48 items each, median
-of seven timed batches after two warm-ups:
+## The rule this file exists to state
 
-| Probe | Baseline | This pass |
-| --- | ---: | ---: |
-| Eight-query batch | 177.02ms | 25.30ms |
-| Duration reads for a longest-48 query | 786,562 | 65,506 |
+**A screen pays only for itself.** `?view=watch` was parsing Library (28.7K),
+Discover (18.3K) and Import (11.5K) — plus 43K of their CSS — to paint a feed it
+had already started drawing. The fix is not a bundler; it is the manifest already
+having two lists.
 
-That run is **7× faster for this query workload**, not a claim that the entire app
-or physical-phone startup is 7× faster. The command checks exact result parity
-against the supplied Git reference before timing. Timing varies with hardware,
-input ordering, library size and active filters.
+| | before | after |
+|---|---|---|
+| eager scripts | 96 files / 638K | 93 / 579K |
+| eager CSS | 11 files / 156K | 6 / 122K |
+| PNG icons | 381K | 155K (WebP set: 13K) |
 
-Existing Chromium 10,000-item masonry probe remains bounded: 28 tiles mounted at
-deep scroll and 74 renders across the initial layout plus three jumps (~5ms
-initial layout here). No new overscan tuning was needed.
+Watch stays eager on purpose. It is the default landing screen, so making it lazy
+would add a round-trip to the most common launch in exchange for a smaller number
+in a file.
 
-## Verification
+## Moving a feature to `lazyFeatures`
 
-- `npm run check`: passes architectural and mobile contract guards.
-- `npm run test:unit`: 173 tests pass, including stable top-K parity for every
-  ordering, operation-count guard, scheduler deduplication/concurrency, cancellation
-  and replacement races, and deferred-play/audio lifecycle tests.
-- New real-media Chromium phone test passes: fresh neighbours have no source,
-  repeated navigation leaves exactly one playing video and at most five video
-  elements, and leaving Watch removes its video/audio elements.
-- Library continuity and large-grid browser regressions also pass.
-- Full Chromium UI suite: **21/24 pass**. Desktop hover capability assertion and
-  the two site-gate verification tests fail; the same three failures reproduce on
-  an untouched archive of this branch's HEAD using the same browser environment.
-- Rendered phone Watch fixture inspected; no visual redesign intended.
+Three things must be true, and two of them are enforced by tests now:
 
-## Still needs a physical device
+1. **Its entry points must not assume it is listening.** A lazy feature has not
+   subscribed to anything. `app.lazyIntent.open(id, event, payload)` loads the
+   feature and *then* emits, and coalesces concurrent requests. Emitting directly
+   at a lazy feature is a keystroke that goes nowhere and throws nothing —
+   `tests/lazy-intent.test.mjs` exists for that silence.
+2. **Every path must exist and be listed exactly once.** A file in both the eager
+   list and a `lazyFeatures` entry downloads twice and the split does nothing; a
+   path that no longer exists is a 404 nobody sees. `tests/manifest-split.test.mjs`
+   checks both, plus the size ceiling.
+3. **Deep links need a skeleton.** The outlet used to show one only when there was
+   existing content to keep on screen; a cold `?view=library` had nothing, so it
+   showed blank until the script landed. It now shows one immediately in that case.
 
-No claim is made about measured Android FPS, peak process memory, battery usage,
-first-frame latency over a real cellular CDN, or lock-screen behaviour. Test a
-mid-range Android with a large library, rapid swipes, rotation, background/return,
-slow cellular and Save-Data before treating those as validated. Browsers without
-Network Information still get conservative one-neighbour warming. Future startup
-or worker/index changes should follow a device trace rather than guesswork.
+## What is cached, and when
 
-## Pre-merge review
+`sw.js` precaches the shell on install (`PRECACHE`), so "works offline" is a fact
+rather than a hope; before, the shell was warmed on idle and an app whose warm pass
+had not finished had holes that were blank screens with no error. Navigation preload
+is on, so the request for a document races the worker instead of queueing behind its
+boot. Both lists are checked against the filesystem by `tests/sw-version.test.mjs`,
+which also pins a content hash of the handler to `VERSION` — editing the worker
+without a bump means every installed copy silently keeps serving the old shell, which
+has cost this project three rounds already.
 
-Re-ran architecture checks, all 173 unit tests, the full browser suite, and the
-three failing browser tests against an untouched baseline archive. Failures match
-at the same assertions/lines; no new browser regression was observed. Review also
-caught a loading-state edge case: a second play/pause toggle now cancels pending
-engine readiness instead of joining it. A regression test verifies cancellation
-and subsequent playback.
+## Paint budget
 
-The repeated synthetic query benchmark remained faster (253.13ms baseline vs
-27.98ms current in that run); timings are variable, not an end-to-end guarantee.
-Deferring neighbour metadata/HLS and side-track audio intentionally trades
-speculative readiness for lower network/decoder pressure. Real-device first-frame
-and audio-start latency remain validation gaps, not claimed passes.
+`content-visibility: auto` is now on all three unbounded lists — History (a row per
+visit), Creators, Collections — not just the tile wall. The property is only safe
+with an accurate `contain-intrinsic-size` beside it, or the scrollbar jumps, so
+`tests/paint-budget.test.mjs` fails a rule that uses one without the other.
+
+**Deliberately not changed:** the Watch feed keeps `will-change: transform` on every
+cell. It is five full-screen cells with `translate3d` transforms, and the inactive
+ones are already `visibility: hidden` so their contents are not painted. The
+per-layer memory is real, but removing it would cost the one interaction that has to
+stay smooth, for a saving that does not exist here.
+
+## Left on the table
+
+- **No minification.** 579K of source is served as written. A build step that only
+  concatenates and minifies the manifest lists would cut it to roughly a third
+  without changing a line of runtime code, but it breaks the file:// guarantee and
+  is a decision for the project, not a refactor.
+- **`ui/charts.js` (7.3K) is eager** for a module only Insights and History use.
+  Moving it needs the lazy feature's `scripts` order to carry a shared module.
