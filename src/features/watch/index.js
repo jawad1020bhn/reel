@@ -6,10 +6,7 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
     "use strict";
     const h = dom.h;
     const WINDOW = 2;
-    /* Focus mode is a way of using the feed, not a per-post state: it survives a
-       swipe, a reload and the next visit. Stored beside the other prefs. */
-    const FOCUS_KEY = "xreels.watch.focus";
-    const S = { host: null, root: null, track: null, ids: [], index: 0, cells: new Map(), label: "", spec: null, fitOverride: null, offs: [], seenTimer: 0, lastNav: 0, wheelAcc: 0, wheelTimer: 0, els: {}, endCard: null, infoOpen: false, nextCancelled: false, nextT: 0, nextEnd: 0, idleT: 0, lastAct: 0, posAt: 0, visit: null, wall: null, wallEl: null, focus: false };
+    const S = { host: null, root: null, track: null, ids: [], index: 0, cells: new Map(), label: "", spec: null, fitOverride: null, offs: [], seenTimer: 0, lastNav: 0, wheelAcc: 0, wheelTimer: 0, els: {}, endCard: null, infoOpen: false, nextCancelled: false, nextT: 0, nextEnd: 0, idleT: 0, lastAct: 0, posAt: 0, visit: null, wall: null, wallEl: null };
 
     /* -------------------------------------------------------- attention -- */
     /* One visit = a post held the screen. The moment it stops being the active cell
@@ -147,7 +144,6 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
         W.iconBtn("arrowLeft", "Back (Esc)", () => nav.back("discover"), { cls: "watch-back" }),
         h("div.watch-title", h("b.watch-label", S.label), h("span.watch-counter")),
         h("div.watch-top-actions",
-          W.iconBtn("maximize", "Focus mode (f)", () => toggleFocus(), { cls: "watch-focus" }),
           W.iconBtn("fit", "Fit / fill (x)", () => cycleFit(), { cls: "watch-fit" }),
           W.iconBtn("sliders", "Player options", () => playerOptions(), { cls: "watch-options" })));
       const side = h("div.watch-side",
@@ -171,10 +167,6 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       outlet.appendChild(root);
       S.root = root; S.track = track; S.els = { top, side, arrows, hud, upnext, info, nextup, counter: top.querySelector(".watch-counter"), label: top.querySelector(".watch-label") };
       S.infoOpen = false; S.nextCancelled = false;
-      S.focus = readFocus();
-      if (S.focus) root.classList.add("is-focus");
-      /* the cell bar follows focus, not just the root, because the bar is a
-         control strip like the rail — one rule, in CSS (`.is-focus .cell-bar`) */
       const unbindGestures = bindGestures();
       bindKeys();
       armIdle();
@@ -246,17 +238,6 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
         /* inspecting a still stands the feed's swipe down (see pointerdown) and
            takes the chrome out of the way for the pixels */
         onZoomChange: (zoomed, el) => el.classList.toggle("is-zoomed", zoomed),
-        /* the deck strip under the playhead: where this post sits in the list */
-        deck: {
-          count: () => S.ids.length,
-          index: () => S.index,
-          label: (i) => { const p = catalog.post(S.ids[i]); return p?.author?.username ? `@${p.author.username} · ${i + 1} of ${S.ids.length}` : `Post ${i + 1} of ${S.ids.length}`; },
-          preview: (i) => previewAt(i),
-          /* the finger lifted early or the gesture was taken away: put the chip back
-             on the real up-next post without moving the feed */
-          cancel: () => renderUpNext(),
-          apply: (i, meta) => { if (meta?.commit) jump(i); else previewAt(i); },
-        },
         onNext: () => go(1),
         onRetry: () => { const c = S.cells.get(S.index); if (c) { c.destroy(); S.cells.delete(S.index); renderWindow(true); } },
         onHide: (p) => { actions.hide(p); if (!go(1)) go(-1); },
@@ -313,7 +294,6 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       S.cells.get(S.index)?.activate();
       S.els.counter.textContent = S.ids.length ? `${S.index + 1} / ${S.ids.length}` : "";
       renderUpNext();
-      S.cells.get(S.index)?.syncControls?.();
       S.els.arrows.querySelector(".watch-arrow-up").disabled = S.index <= 0;
       S.els.arrows.querySelector(".watch-arrow-down").disabled = S.index >= S.ids.length;
       scheduleSeen();
@@ -522,7 +502,7 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
         const upOpen = S.els.nextup.classList.contains("on");
         const focusedControl = document.activeElement !== S.root && S.root.contains(document.activeElement) && document.activeElement.matches(":focus-visible");
         const scrubbing = c?.el.classList.contains("is-scrubbing");
-        const idle = !S.focus && Date.now() - S.lastAct > 3500 && playing && !S.infoOpen && !upOpen && !menu.isOpen && !focusedControl && !scrubbing;
+        const idle = Date.now() - S.lastAct > 3500 && playing && !S.infoOpen && !upOpen && !menu.isOpen && !focusedControl && !scrubbing;
         S.root.classList.toggle("is-idle", Boolean(idle));
       }, 700);
     }
@@ -543,7 +523,6 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
     function playerOptions() {
       const items = [
         { label: "Fit / fill", icon: "fit", run: cycleFit },
-        { label: S.focus ? "Show controls (f)" : "Focus mode (f)", icon: "maximize", run: toggleFocus },
         { label: "All images (g)", icon: "grid", run: () => (S.wallEl ? closeWall() : openWall()) },
         { label: "Up next", icon: "list", run: () => queueSheet() },
       ];
@@ -563,27 +542,10 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       S.cells.forEach((c) => c.fit(next));
       flash(Fit.label(next));
     }
-    /* The deck scrubber's live preview: while the finger moves, the up-next chip
-       shows the post the strip is over, so a drag is a look ahead, not a guess.
-       Nothing plays and nothing is mounted until the finger lifts. */
-    function previewAt(i) {
-      const el = S.els?.upnext; if (!el) return;
-      const p = catalog.post(S.ids[util.clamp(i, 0, S.ids.length - 1)]);
-      if (!p || !p.media.length) { el.classList.remove("on"); return; }
-      const m = p.media[0];
-      dom.replace(el,
-        h("img", { src: media.thumb(m, 120), alt: "" }),
-        h("span.upnext-text",
-          h("i", `${i + 1} / ${S.ids.length}`),
-          h("b", "@" + (p.author?.username || "post"))));
-      el.classList.add("on", "is-preview");
-    }
-
     function renderUpNext() {
       const el = S.els?.upnext; if (!el) return;
-      el.classList.remove("is-preview");
       const next = catalog.post(S.ids[S.index + 1]);
-      if (!next || !next.media.length) { el.classList.remove("on", "is-preview"); return; }
+      if (!next || !next.media.length) { el.classList.remove("on"); return; }
       const m = next.media[0];
       dom.replace(el, h("img", { src: media.thumb(m, 120), alt: "" }), h("span.upnext-text", h("i", XR.resolve("core.i18n").t("Up next")), h("b", "@" + next.author.username)));
       el.classList.add("on");
@@ -713,9 +675,7 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
             tapTimer = setTimeout(() => {
               lastTap = null;
               if (S.root !== root || S.cells.get(S.index) !== d.cell || d.wasIdle) return;
-              if (d.cell?.video) d.cell.togglePlay();
-              /* in focus there is nothing to reveal; a tap stays out of the way */
-              else if (!S.focus) root.classList.toggle("chrome-hidden");
+              if (d.cell?.video) d.cell.togglePlay(); else root.classList.toggle("chrome-hidden");
             }, 280);
           }
         }
@@ -750,27 +710,6 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
         cancelGesture(); clearTimeout(seekFlashTimer);
       };
     }
-    /* ------------------------------------------------------- focus ---- */
-    /* Focus hides every piece of chrome — title bar, rail, arrows, up-next chip,
-       hints — and lets the clip own the screen. It is not the idle fade: the
-       fade is the app guessing, this is the person deciding, so the idle clock
-       leaves it alone and the choice is remembered. */
-    function setFocus(on, { toast = false } = {}) {
-      const next = !!on;
-      if (S.focus === next) return;
-      S.focus = next;
-      const root = S.root;
-      if (root) {
-        root.classList.toggle("is-focus", next);
-        if (next) { root.classList.remove("is-idle"); S.cells.forEach((c) => c.fit(fitMode())); }
-        else { S.lastAct = Date.now(); S.cells.forEach((c) => c.fit(fitMode())); }
-      }
-      try { localStorage.setItem(FOCUS_KEY, next ? "1" : "0"); } catch { /* private mode */ }
-      if (toast) flash(next ? "Focus" : "Chrome", true);
-    }
-    function toggleFocus() { setFocus(!S.focus, { toast: true }); }
-    function readFocus() { try { return localStorage.getItem(FOCUS_KEY) === "1"; } catch { return false; } }
-
     /* ------------------------------------------------------ stills ---- */
     /* `g` on a photo opens the shared image wall; a click jumps the feed. This is
        the Viewer's wall, not a second one: same grid, same window, same keys. */
@@ -815,7 +754,6 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       b("m", () => playback.toggleMuted(), "Mute / unmute");
       b("i", () => toggleInfo(), "Caption & details");
       b("x", () => cycleFit(), "Fit / fill");
-      b("f", () => toggleFocus(), "Focus mode");
       /* the still under the post is inspectable here too — same gestures, same
          keys as the Viewer, so `g` shows the whole list from the feed as well */
       b("g", () => (S.wallEl ? closeWall() : openWall()), "All images");
@@ -825,7 +763,6 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       b("escape", () => {
         if (S.wallEl) closeWall();
         else if (S.infoOpen) closeInfo();
-        else if (S.focus) setFocus(false, { toast: true });
         else nav.back("discover");
       }, "Back");
       b("home", () => jump(0), ""); b("end", () => jump(S.ids.length - 1), "");
