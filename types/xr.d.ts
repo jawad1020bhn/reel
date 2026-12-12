@@ -27,6 +27,16 @@ interface Window {
   XREELS_MANIFEST?: { scripts: string[]; styles: string[]; vendor?: string[]; version?: string; lazyFeatures?: Array<{ id: string; title?: string; icon?: string; route?: string; nav?: boolean; order?: number; scripts?: string[]; styles?: string[] }> };
   XREELS_SITE?: SiteConfig;
   Hls?: { isSupported?(): boolean };
+  /** The shared deletion ledger shipped with a deployment (data/deleted.js). */
+  XREELS_DELETED_IDS?: string[];
   XREELS_READY?: boolean;
   XREELS_LOAD_ERRORS?: Array<{ file: string; message: string; line?: number }>;
+}
+
+/* Extra browser APIs this app relies on that lib.dom does not declare. */
+interface Navigator {
+  /** Network Information API (Chromium): lets the loader avoid high bitrates on save-data. */
+  connection?: { saveData?: boolean; effectiveType?: string };
+  /** iOS Safari: true when running from the home screen. */
+  standalone?: boolean;
 }

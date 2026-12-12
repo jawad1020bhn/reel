@@ -7,14 +7,12 @@
    into a <video>. */
 XR.define("infra.media.player", ["app.ports.mediaResolver", "app.ports.mediaPrefetch"], function (resolver, prefetch) {
   "use strict";
-  const registry = new WeakMap(); // video → { sources, idx, hls, onError }
-  const MAX_BITRATE_ON_SAVE_DATA = 2_500_000;
-
+  const registry = new WeakMap();
+  const MAX_BITRATE_ON_SAVE_DATA = 2500000;
   const saveData = () => !!(navigator.connection && navigator.connection.saveData);
   const nativeHls = (video) => !!video.canPlayType && video.canPlayType("application/vnd.apple.mpegurl") !== "";
-  const hlsJs = () => (typeof window !== "undefined" && window.Hls && window.Hls.isSupported()) ? window.Hls : null;
+  const hlsJs = () => (typeof window !== "undefined" && window.Hls && window.Hls.isSupported?.()) ? window.Hls : null;
   let hlsLoading = null;
-
   /** hls.js is a 415 KB optional vendor; don't fetch or parse it unless an item needs it. */
   function loadHls() {
     const ready = hlsJs();
@@ -37,7 +35,6 @@ XR.define("infra.media.player", ["app.ports.mediaResolver", "app.ports.mediaPref
     });
     return hlsLoading;
   }
-
   function startHls(video, url, rec) {
     const Hls = hlsJs();
     if (Hls) {
@@ -48,28 +45,36 @@ XR.define("infra.media.player", ["app.ports.mediaResolver", "app.ports.mediaPref
       rec.hls.on(Hls.Events.ERROR, (_, data) => {
         if (!data.fatal) return;
         const giveUp = () => {
-          try { rec.hls.destroy(); } catch { /* ignore */ }
+          try {
+            rec.hls?.destroy();
+          }
+          catch { /* ignore */ }
           rec.hls = null;
           if (rec.hlsFirst && rec.idx < rec.sources.length) return hlsFailed(video, rec, false);
           video.dispatchEvent(new CustomEvent("xr:unplayable", { detail: { reason: data.details || data.type, url: rec.hlsUrl || "" } }));
         };
-        if (rec.hlsRetries++ >= 2) return giveUp();
-        if (data.type === Hls.ErrorTypes.NETWORK_ERROR) setTimeout(() => rec.hls && rec.hls.loadSource(rec.hlsUrl), 800 * rec.hlsRetries);  // startLoad() is a no-op until a manifest has loaded — a failed manifest must be re-requested wholesale
-        else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) rec.hls.recoverMediaError();
+        if ((rec.hlsRetries = (rec.hlsRetries || 0) + 1) > 2) return giveUp();
+        if (data.type === Hls.ErrorTypes.NETWORK_ERROR) setTimeout(() => rec.hls && rec.hls.loadSource(rec.hlsUrl), 800 * (rec.hlsRetries || 0)); // startLoad() is a no-op until a manifest has loaded — a failed manifest must be re-requested wholesale
+        else if (data.type === Hls.ErrorTypes.MEDIA_ERROR)
+          rec.hls.recoverMediaError();
         else giveUp();
       });
       return true;
     }
-    if (nativeHls(video)) { video.src = url; return true; }
+    if (nativeHls(video)) {
+      video.src = url;
+      return true;
+    }
     return false;
   }
-
   /* A source that is already in the warm cache plays from a blob: URL — no request, no
-     spinner, and every byte present, so seeking inside it costs nothing. Falls back to the
-     network URL when it is not cached (or the cache is off). */
+       spinner, and every byte present, so seeking inside it costs nothing. Falls back to the
+       network URL when it is not cached (or the cache is off). */
   function playSource(video, s) {
+    /* Not every element carries a dataset (a bare fake in a test, an exotic embed):
+           fall back to a detached bag so the warm flag never throws. */
     const ds = video.dataset || (video.dataset = {});
-    const cached = prefetch && prefetch.blobUrl(s.url);
+    const cached = prefetch && prefetch.blobUrl ? prefetch.blobUrl(s.url) : "";
     if (cached) {
       ds.warm = "1";
       video.src = cached;
@@ -81,14 +86,13 @@ XR.define("infra.media.player", ["app.ports.mediaResolver", "app.ports.mediaPref
     // streaming. The feed schedules neighbours; playback warms only after progress.
     return true;
   }
-
   /* HLS first for media flagged hlsFirst (Reddit: its sound is in the playlist), otherwise after
-     the listed sources. Every other item keeps the original order. */
+       the listed sources. Every other item keeps the original order. */
   function tryNext(video, rec, resumeAfterHls = false) {
     if (rec.hlsFirst && rec.hlsUrl && !rec.triedHls) return tryHls(video, rec, resumeAfterHls);
     while (rec.idx < rec.sources.length) {
       const s = rec.sources[rec.idx++];
-      if (saveData() && s.bitrate > MAX_BITRATE_ON_SAVE_DATA && rec.idx < rec.sources.length) continue;
+      if (saveData() && Number(s.bitrate) > MAX_BITRATE_ON_SAVE_DATA && rec.idx < rec.sources.length) continue;
       return playSource(video, s);
     }
     if (rec.hlsUrl && !rec.triedHls) return tryHls(video, rec, resumeAfterHls);
@@ -96,7 +100,6 @@ XR.define("infra.media.player", ["app.ports.mediaResolver", "app.ports.mediaPref
     video.dispatchEvent(new CustomEvent("xr:unplayable", { detail: { reason: "exhausted", url: rec.sources[Math.max(0, rec.idx - 1)]?.url || rec.hlsUrl || "" } }));
     return false;
   }
-
   function tryHls(video, rec, resumeAfterHls) {
     rec.triedHls = true;
     if (resumeAfterHls) rec.wantsPlay = true; // the resume happens on loadeddata, after the stream has data
@@ -117,7 +120,6 @@ XR.define("infra.media.player", ["app.ports.mediaResolver", "app.ports.mediaPref
     });
     return true;
   }
-
   /* HLS did not start: hlsFirst media falls back to its silent MP4s; the rest report unplayable. */
   function hlsFailed(video, rec, resumeAfterHls) {
     if (resumeAfterHls) rec.wantsPlay = true;
@@ -127,32 +129,36 @@ XR.define("infra.media.player", ["app.ports.mediaResolver", "app.ports.mediaPref
     video.dispatchEvent(new CustomEvent("xr:unplayable", { detail: { reason: "exhausted", url: rec.sources[Math.max(0, rec.idx - 1)]?.url || rec.hlsUrl || "" } }));
     return false;
   }
-
   function attach(video, media, opts = {}) {
     detach(video);
-    const rec = { sources: resolver.sources(media, opts), idx: 0, hls: null, hlsUrl: resolver.hls ? resolver.hls(media) : media.hls, hlsFirst: !!media.hlsFirst, triedHls: false, ready: null, media };
+    const rec = { sources: resolver.sources(media, opts), idx: 0, hls: null, hlsUrl: resolver.hls ? resolver.hls(media) : media.hls || "", hlsFirst: !!media.hlsFirst, triedHls: false, ready: null, media };
     /* A failing source must not kill playback intent. Swapping src aborts the pending
-       play() promise — Chrome rejects it with AbortError and pauses the element before
-       the error even reaches this listener — so a resume issued synchronously after the
-       swap is lost. The intent is taken from the play event (which fires while the
-       element is still unpaused) and the play is re-issued when the next source has data. */
+           play() promise — Chrome rejects it with AbortError and pauses the element before
+           the error even reaches this listener — so a resume issued synchronously after the
+           swap is lost. The intent is taken from the play event (which fires while the
+           element is still unpaused) and the play is re-issued when the next source has data. */
     rec.onError = () => {
       const err = video.error;
       // MEDIA_ERR_ABORTED (1) is caused by our own src swaps; ignore it.
       if (err && err.code === 1) return;
       const t = video.currentTime;
       if (tryNext(video, rec, rec.wantsPlay)) {
-        if (t > 0) video.addEventListener("loadedmetadata", () => { try { video.currentTime = t; } catch { /* ignore */ } }, { once: true });
+        if (t > 0)
+          video.addEventListener("loadedmetadata", () => { try {
+            video.currentTime = t;
+          }
+          catch { /* ignore */ } }, { once: true });
       }
     };
     rec.onPlay = () => { rec.wantsPlay = true; };
     rec.onResumeReady = () => {
       if (!rec.wantsPlay || !video.paused) return;
       rec.wantsPlay = false;
-      video.play().catch(() => { /* the play control is the manual fallback */ });
+      video.play().catch(() => { });
     };
     rec.onPlaying = () => { rec.wantsPlay = true; };
-    rec.onPause = () => { if (!video.error) rec.wantsPlay = false; };
+    rec.onPause = () => { if (!video.error)
+      rec.wantsPlay = false; };
     rec.onEnded = () => { rec.wantsPlay = false; };
     video.addEventListener("error", rec.onError);
     video.addEventListener("play", rec.onPlay);
@@ -173,25 +179,34 @@ XR.define("infra.media.player", ["app.ports.mediaResolver", "app.ports.mediaPref
     video.removeEventListener("playing", rec.onPlaying);
     video.removeEventListener("pause", rec.onPause);
     video.removeEventListener("ended", rec.onEnded);
-    if (rec.hls) { try { rec.hls.destroy(); } catch { /* ignore */ } }
+    if (rec.hls) {
+      try {
+        rec.hls.destroy();
+      }
+      catch { /* ignore */ }
+    }
     registry.delete(video);
-    try { video.pause(); video.removeAttribute("src"); video.load(); } catch { /* ignore */ }
+    try {
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+    }
+    catch { /* ignore */ }
   }
   /* Adopt an element that is still attached — the video pool keeps the source, the
-     decoder and the buffered ranges alive, so re-attaching would throw all three away
-     (attach() begins with detach(), which clears src and calls load()).
-     Returns the live record, or null when the element was never attached or was
-     detached behind our back. */
+       decoder and the buffered ranges alive, so re-attaching would throw all three away
+       (attach() begins with detach(), which clears src and calls load()).
+       Returns the live record, or null when the element was never attached or was
+       detached behind our back. */
   function reuse(video) {
     const rec = registry.get(video);
     if (!rec) return null;
     /* A record whose element lost its source (iOS evicts aggressively under memory
-       pressure) is not reusable, whatever the registry says. */
+           pressure) is not reusable, whatever the registry says. */
     const hasSource = rec.hls ? true : !!(rec.sources && rec.sources[rec.idx - 1]);
     if (!hasSource) return null;
     return rec;
   }
   const currentSource = (video) => { const rec = registry.get(video); return rec ? (rec.hls ? { url: rec.hlsUrl, type: "hls" } : rec.sources[rec.idx - 1] || null) : null; };
-
   return { attach, detach, reuse, currentSource, canHls: () => !!hlsJs() };
 });

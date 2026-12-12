@@ -764,6 +764,11 @@ interface MediaResolverPort {
   sources(media: Media, opts?: { localDir?: string }): MediaVariant[];
   /** Only for Reddit: the playable file is silent and the sound rides a separate track. */
   audio?(media: Media, opts?: { localDir?: string }): MediaVariant[];
+  /** The HLS playlist URL, when the item has one. */
+  hls(media: Media): string;
+  canHls(): boolean;
+  /** Rewrite a pbs.twimg.com URL to a named size. */
+  sized(url: string | undefined, size: string): string;
 }
 
 interface PlatformPort {
@@ -1405,4 +1410,113 @@ interface SwUpdateModule {
   watch(): boolean;
   check(url?: string): Promise<boolean>;
   readonly reloaded: boolean;
+}
+
+/* --- infra.media.offline -------------------------------------------------------- */
+
+interface OfflineState {
+  registered: boolean;
+  controlled: boolean;
+  /** The in-flight registration promise; omitted from the public `state` getter. */
+  ready: Promise<OfflineState> | null;
+}
+
+interface OfflineConfig {
+  shell: string[];
+  shellCache: string;
+  mediaCache: string;
+  version: string;
+}
+
+interface OfflineUsage {
+  bytes?: number;
+  entries?: number;
+  ok?: boolean;
+}
+
+interface OfflineCachePort {
+  start(opts?: { enabled?: boolean }): Promise<OfflineState>;
+  warmShell(): Promise<boolean>;
+  usage(): Promise<OfflineUsage | null>;
+  clearMedia(): Promise<boolean>;
+  config(): OfflineConfig;
+  readonly supported: boolean;
+  readonly state: Omit<OfflineState, "ready"> & { ready: undefined };
+}
+
+/* --- infra.media.player --------------------------------------------------------- */
+
+interface HlsErrorData { fatal: boolean; type: string; details?: string; [extra: string]: unknown }
+
+interface HlsApi {
+  new (config?: Record<string, unknown>): HlsInstance;
+  isSupported?(): boolean;
+  Events: { ERROR: string };
+  ErrorTypes: { NETWORK_ERROR: string; MEDIA_ERROR: string; [extra: string]: string };
+}
+
+interface HlsInstance {
+  loadSource(url: string): void;
+  attachMedia(video: HTMLVideoElement): void;
+  on(event: string, fn: (event: unknown, data: HlsErrorData) => void): void;
+  recoverMediaError(): void;
+  destroy(): void;
+}
+
+/** The per-element failure ladder: which source is playing, and what was tried. */
+interface PlayerRecord extends PlayerAttachment {
+  sources: MediaVariant[];
+  idx: number;
+  hls: HlsInstance | null;
+  hlsUrl: string;
+  hlsFirst: boolean;
+  triedHls: boolean;
+  hlsRetries?: number;
+  awaitingHls?: boolean;
+  /** The user asked for playback; a src swap must re-issue it once the next source has data. */
+  wantsPlay?: boolean;
+  onError?: () => void;
+  onPlay?: () => void;
+  onResumeReady?: () => void;
+  onPlaying?: () => void;
+  onPause?: () => void;
+  onEnded?: () => void;
+}
+
+/* --- infra.media.prefetch ------------------------------------------------------- */
+
+interface PrefetchEntry {
+  blob: Blob;
+  url: string;
+  size: number;
+  type: string;
+  at: number;
+}
+
+interface PrefetchOptions {
+  type?: string;
+  /** bitrate × duration, when both are known: lets an oversized clip be refused up front. */
+  expectedBytes?: number;
+}
+
+interface PrefetchJob {
+  url: string;
+  opts: PrefetchOptions;
+  resolve(value: string | null): void;
+  promise: Promise<string | null>;
+  controller: AbortController;
+  started: boolean;
+}
+
+interface PrefetchStats {
+  entries: number;
+  bytes: number;
+  maxBytes: number;
+  hits: number;
+  misses: number;
+  warmed: number;
+  warmedBytes: number;
+  pending: number;
+  queued: number;
+  hitRate: number;
 }

@@ -35,11 +35,19 @@ function compile() {
    Neither line belongs in a classic script: `exports` is not defined on window and
    would throw on a file:// load. Strip exactly those two leading lines. */
 function toClassicScript(js) {
+  /* tsc puts a file's leading docblock ABOVE the emitted preamble, so "line 0" is not a
+     reliable anchor: the module header can come first. Drop the preamble lines wherever
+     they sit before the first XR.define, and leave every comment byte alone. */
   const lines = js.split("\n");
-  let i = 0;
-  if (lines[0]?.trim() === '"use strict";') i = 1;
-  if (lines[i]?.includes("Object.defineProperty(exports")) i += 1;
-  return lines.slice(i).join("\n");
+  const defineAt = lines.findIndex((l) => /XR\.(define|bind)\(/.test(l));
+  const limit = defineAt === -1 ? lines.length : defineAt;
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (i < limit && (line.trim() === '"use strict";' || line.includes("Object.defineProperty(exports"))) continue;
+    out.push(line);
+  }
+  return out.join("\n");
 }
 
 /* tsc indents with 4 spaces; the repository is written in 2. Halving the leading indent
@@ -92,7 +100,8 @@ function verify(rel, code) {
      module syntax, and a guard that fires on English is a guard people turn off. */
   if (/^\s*(?:const|let|var|function|class)?\s*[\w$.]*\s*=\s*require\(/m.test(code)
       || /^\s*module\.exports\b/m.test(code)
-      || /^\s*exports\./m.test(code)) {
+      || /^\s*exports\./m.test(code)
+      || /^\s*Object\.defineProperty\(exports\b/m.test(code)) {
     throw new Error(`${rel}: module syntax leaked into a classic script`);
   }
   if (/^\s*(import|export)\s/m.test(code)) {
