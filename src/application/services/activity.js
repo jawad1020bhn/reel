@@ -394,7 +394,7 @@ XR.define("app.activity", ["app.ports.storage", "core.events", "core.domain.even
     noteDwell, dwellOf, dwellStats, attentionOf, creatorSignalOf, creatorSignals,
     history, recentWatches, historyOf, clearHistory, restoreHistory, HISTORY_MAX,
     rememberDeck, noteDeckProgress, lastDeck, clearDeck, clearSignals, quality, learnedCount,
-    collections, collection, createCollection, renameCollection, deleteCollection, restoreCollection, addToCollection, removeFromCollection, inCollection, collectionsOf,
+    collections, collection, createCollection, renameCollection, deleteCollection, addToCollection, removeFromCollection, inCollection, collectionsOf,
     views, saveView, deleteView,
     bulk, counts, exportState, importState, resetAll,
     flush: () => { clearTimeout(quietTimer); quietTimer = 0; if (dirty) { dirty = false; return storage.set(KEY, data); } return Promise.resolve(); },
