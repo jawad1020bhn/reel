@@ -4,49 +4,15 @@
    downstream ever sees a vendor field again. Keep this file free of DOM and
    storage concerns: it is the contract, not a service.
 
-   @typedef {Object} Media
-   @property {string}  id        `${postId}:${index}`
-   @property {string}  postId
-   @property {number}  index     0-based position inside the post
-   @property {'photo'|'video'|'gif'} kind
-   @property {string}  thumb     still image URL (photo itself, or video poster)
-   @property {string}  [poster]
-   @property {{url:string,type:string,bitrate?:number}[]} sources  best-first video ladder
-   @property {string}  [hls]
-   @property {string}  [audio]   synced sound track URL (Reddit CMAF: the files are video-only)
-   @property {number}  width
-   @property {number}  height
-   @property {number}  aspect    width / height (1 when unknown)
-   @property {number}  duration  seconds (0 for stills)
-   @property {string}  alt
-
-   @typedef {Object} Post
-   @property {string}  id
-   @property {string}  url
-   @property {string}  text        cleaned caption (trailing t.co removed)
-   @property {string}  rawText
-   @property {string}  lang
-   @property {number}  createdAt   ms, when the post was published
-   @property {number}  savedAt     ms, when it was bookmarked/captured (falls back to createdAt)
-   @property {number}  order       capture order (lower = saved earlier)
-   @property {{id:string,username:string,name:string,avatar:string}} author
-   @property {{likes:number,reposts:number,replies:number,views:number,bookmarks:number}} metrics
-   @property {Media[]} media
-   @property {string[]} hashtags
-   @property {string[]} links
-   @property {{id:string,username:string,name:string,text:string,url:string}|null} quoted
-   @property {{sensitive:boolean,reply:boolean,repostedBy:string}} flags
-   @property {string}  source      adapter id
-   @property {'x'|'reddit'} platform where the post came from (missing = 'x', for older caches)
-   @property {string}  haystack    lowercase search blob (built by catalog)
-*/
+   The Media/Post shapes used to be a JSDoc block that nothing checked. They are now
+   real types in types/domain.d.ts, so a module that reads `post.author.handle` (a
+   field that does not exist) fails the build instead of showing "undefined" in the UI.
+   Source: model.ts — npm run ts:build regenerates this file. */
 XR.define("core.domain.model", ["core.util"], function (util) {
   "use strict";
-
   /** Shorts vs long-form boundary (seconds). Overridable through prefs. */
   const SHORT_MAX_SECONDS = 180;
   const KINDS = Object.freeze(["photo", "video", "gif"]);
-
   function createMedia(partial) {
     const width = util.toNumber(partial.width), height = util.toNumber(partial.height);
     let aspect = util.toNumber(partial.aspect);
@@ -63,14 +29,13 @@ XR.define("core.domain.model", ["core.util"], function (util) {
       poster: partial.poster || (kind === "photo" ? partial.thumb : "") || "",
       sources,
       hls: partial.hls || "",
-      hlsFirst: !!partial.hlsFirst && !!partial.hls,   // play the HLS stream before the listed sources
-      audio: typeof partial.audio === "string" ? partial.audio : "",   // synced sound track, played beside the (silent) sources
+      hlsFirst: !!partial.hlsFirst && !!partial.hls, // play the HLS stream before the listed sources
+      audio: typeof partial.audio === "string" ? partial.audio : "", // synced sound track, played beside the (silent) sources
       width, height, aspect,
       duration: Math.max(0, util.toNumber(partial.duration)),
       alt: partial.alt || "",
     };
   }
-
   function createPost(partial) {
     const id = String(partial.id);
     const rawText = String(partial.text || "");
@@ -114,7 +79,6 @@ XR.define("core.domain.model", ["core.util"], function (util) {
       haystack: "",
     };
   }
-
   /** Human name of the site a post came from, for menus and links. */
   const platformLabel = (post) => (post && post.platform === "reddit" ? "Reddit" : "X");
 
@@ -140,13 +104,11 @@ XR.define("core.domain.model", ["core.util"], function (util) {
     if (hasVideo(post)) return duration(post) > shortMax ? "long" : "short";
     return isCarousel(post) ? "carousel" : "photo";
   }
-
   /** Lowercase search blob: text, author, @username, #tags, quoted text, links. */
   function haystack(p) {
     return [p.text, p.author.name, "@" + p.author.username, p.hashtags.map((t) => "#" + t).join(" "), p.quoted?.text || "", p.links.join(" ")]
       .filter(Boolean).join(" \n ").toLowerCase();
   }
-
   return {
     SHORT_MAX_SECONDS, KINDS, createMedia, createPost, haystack, platformLabel,
     hasMedia, isCarousel, primary, hasVideo, isGif, duration, isShort, isLong, orientation, kindOf,

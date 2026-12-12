@@ -1,0 +1,192 @@
+/* The shape of every module's public surface, as the XR factory receives it.
+
+   These interfaces are what the translated .ts files annotate their factory parameter
+   with. They are written from the module's own `return { ... }` and from how callers use
+   it, and they are the reason the translation is worth doing: a call to a method that
+   does not exist is a build error, not a runtime "is not a function".
+
+   Only translated modules are declared here. A module still written in .js is typed
+   `any` at its call sites, so the translation can proceed one file at a time. */
+
+interface UtilModule {
+  fnv1a(str: string): string;
+  seededRandom(seed: number): () => number;
+  shuffle<T>(list: readonly T[], seed?: number): T[];
+  daySeed(date?: Date): number;
+  parseDate(value: unknown): number;
+  monthKey(ms: number): string;
+  sameMonthDay(ms: number, ref?: number): boolean;
+  hourOf(ms: number): number;
+  parseDurationSpec(str: unknown): number;
+  MONTHS: readonly string[];
+  extractHashtags(text: string): string[];
+  cleanText(text: unknown): string;
+  truncate(str: unknown, n?: number): string;
+  slug(str: unknown): string;
+  toNumber(v: unknown): number;
+  clamp(n: number, lo: number, hi: number): number;
+  uniq<T>(list: readonly T[], keyFn?: (item: T) => unknown): T[];
+  groupBy<T, K>(list: readonly T[], keyFn: (item: T) => K): Map<K, T[]>;
+  debounce<A extends unknown[]>(fn: (...args: A) => void, ms: number): (...args: A) => void;
+  throttle<A extends unknown[]>(fn: (...args: A) => void, ms: number): (...args: A) => void;
+  uid(): string;
+  seekCoalescer(apply: (t: number) => void, opts?: {
+    frame?: (fn: () => void) => number;
+    cancelFrame?: (h: number) => void;
+  }): {
+    request(t: number): void;
+    flush(): void;
+    cancel(): void;
+    readonly pending: number | null;
+  };
+}
+
+interface ModelModule {
+  SHORT_MAX_SECONDS: number;
+  KINDS: readonly MediaKind[];
+  createMedia(partial: MediaPartial): Media;
+  createPost(partial: PostPartial): Post;
+  haystack(p: Post): string;
+  platformLabel(post: Post | null | undefined): string;
+  hasMedia(post: Post): boolean;
+  isCarousel(post: Post): boolean;
+  primary(post: Post): Media | null;
+  hasVideo(post: Post): boolean;
+  isGif(post: Post): boolean;
+  duration(post: Post): number;
+  isShort(post: Post, max?: number): boolean;
+  isLong(post: Post, max?: number): boolean;
+  orientation(media: Media | null | undefined): Orientation;
+  kindOf(post: Post, shortMax?: number): PostKind;
+}
+
+/* --- core.query.search --------------------------------------------------------- */
+
+interface SearchToken {
+  /** A free word, a "quoted phrase", or a FIELDS key (is/dur/likes/views/…). */
+  type: string;
+  value: string;
+  neg: boolean;
+}
+
+interface SearchHints {
+  /** `sort:smart` in the query text overrides the spec's sort. */
+  sort: string | null;
+  /** Every `@creator` mentioned; used to preselect facets. */
+  from: string[];
+}
+
+interface CompiledSearch {
+  predicate: (p: Post, ctx: any) => boolean;
+  tokens: SearchToken[];
+  hints: SearchHints;
+  /** True when the text contained no narrowing term at all. */
+  empty: boolean;
+}
+
+/** What every query predicate may ask about a post and the user's relation to it. */
+interface QueryContext {
+  kindOf(post: Post): PostKind;
+  isSeen(id: string): boolean;
+  isStarred(id: string): boolean;
+  isHidden(id: string): boolean;
+  inCollection(collectionId: string, postId: string): boolean;
+  progressOf(post: Post): number;   // 0 when never opened; activity.progressOf never returns null
+  progressAt(post: Post): number;
+  duration(post: Post): number;
+  [extra: string]: any;
+}
+
+interface SearchModule {
+  tokenize(input: string): SearchToken[];
+  compile(input: string): CompiledSearch;
+  parseNumber(str: string): number;
+  rangePredicate(spec: string, parse: (s: string) => number): ((x: number) => boolean) | null;
+}
+
+/* --- core.query.engine --------------------------------------------------------- */
+
+interface QuerySpec {
+  /** Free text in the search language (core.query.search). */
+  q?: string;
+  kind?: PostKind;
+  state?: PostState;
+  creator?: string;
+  collection?: string;
+  /** YYYY-MM of the post date. */
+  month?: string;
+  /** YYYY-MM of the capture date. */
+  savedMonth?: string;
+  sort?: SortName;
+  seed?: number;
+  /** 0 = every match. */
+  limit?: number;
+  explain?: boolean;
+}
+
+/** A QuerySpec after normalizeSpec: every field present and valid. */
+interface NormalizedSpec {
+  q: string;
+  kind: PostKind;
+  state: PostState;
+  creator: string;
+  collection: string;
+  month: string;
+  savedMonth: string;
+  sort: SortName;
+  seed: number;
+  limit: number;
+}
+
+interface ExplainEntry {
+  weight: number;
+  notes: string[];
+  lead?: boolean;
+  broke?: string[];
+}
+
+interface QueryResult {
+  items: Post[];
+  /** Matches before `limit` was applied. */
+  total: number;
+  spec: NormalizedSpec;
+  explain: Map<string, ExplainEntry> | null;
+}
+
+interface FacetCounts {
+  all: number; video: number; short: number; long: number; photo: number;
+  carousel: number; gif: number; text: number; unseen: number; seen: number;
+  starred: number; hidden: number; progress: number; unavailable: number; dup: number;
+}
+
+/** The learned signals the smart shuffle reads, all optional. */
+interface SmartSignals {
+  mode?: "fresh" | "balanced" | "discovery";
+  attentionOf?(id: string): number;
+  skipRateOf?(id: string): number;
+  affinityOf?(user: string): number;
+  /** May be a getter, so the deck is only read when a shuffle runs. */
+  lastDeck?: string[] | (() => string[] | null) | null;
+  sessionSeen?: string[] | null;
+}
+
+interface SmartContext extends QueryContext {
+  signals?: SmartSignals;
+  isUnavailable?(id: string): boolean;
+  isExcluded?(id: string): boolean;
+  isDuplicate?(id: string): boolean;
+}
+
+interface EngineModule {
+  run(posts: Post[], spec: QuerySpec, ctx: SmartContext): QueryResult;
+  facets(posts: Post[], ctx: QueryContext): FacetCounts;
+  normalizeSpec(spec?: QuerySpec): NormalizedSpec;
+  toParams(spec: QuerySpec): Record<string, string>;
+  fromParams(params: Record<string, unknown> | null | undefined): NormalizedSpec;
+  describe(spec: QuerySpec): string;
+  smartShuffle(items: Post[], seed: number, ctx: SmartContext, options?: { want?: number; explain?: boolean }): Post[];
+  KINDS: string[];
+  STATES: string[];
+  SORTS: string[];
+  DEFAULT: Readonly<NormalizedSpec>;
+}
