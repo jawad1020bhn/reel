@@ -59,6 +59,13 @@ function loadInVm(source) {
     requestAnimationFrame: (fn) => setTimeout(fn, 0),
     cancelAnimationFrame: (h) => clearTimeout(h),
     performance: { now: () => 0 },
+    /* Modules that subscribe at load (the browser-facing ones) need a window they can hang
+       listeners on. The listeners never fire here; they only have to be attachable. */
+    addEventListener() {}, removeEventListener() {},
+    history: { state: null, pushState() {}, back() {} },
+    location: { href: "", hash: "", protocol: "https:" },
+    navigator: { userAgent: "harness", onLine: true },
+    document: { addEventListener() {}, removeEventListener() {}, documentElement: { classList: { add() {}, remove() {}, contains: () => false } } },
   });
   ctx.window = ctx;
   /* A factory runs at module definition time when the module subscribes on load (the

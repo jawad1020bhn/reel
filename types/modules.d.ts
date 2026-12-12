@@ -1533,7 +1533,8 @@ interface WallWindow { from: number; to: number; total: number; hasPrev: boolean
 
 /* --- ui.dom --------------------------------------------------------------------- */
 
-type DomChild = Node | string | number | null | undefined | boolean;
+/** An array is flattened by append(), so a mapped list of elements is one child. */
+type DomChild = Node | string | number | null | undefined | boolean | DomChild[];
 
 /** The props h() accepts; an unknown key is applied as an attribute. */
 interface DomProps {
@@ -1638,4 +1639,148 @@ interface I18nModule {
 
 interface PullToShuffleModule {
   attach(scroller: HTMLElement, shuffle: () => void): () => void;
+}
+
+/* --- ui.toast ------------------------------------------------------------------- */
+
+interface ToastOptions {
+  /** Optional only because show() can be called with no argument at all (it then has no
+      text); every real caller passes one. */
+  message?: string;
+  kind?: "info" | "success" | "error";
+  /** Undo / Retry / Open: a toast with an action never times out and is never evicted. */
+  action?: { label: string; run(): void };
+  timeout?: number;
+  icon?: string;
+  /** Render into a specific stack instead of the default host. */
+  host?: HTMLElement | null;
+}
+
+interface ToastEntry {
+  el: HTMLElement;
+  dismiss(): void;
+  sticky: boolean;
+}
+
+interface ToastModule {
+  show(opts: ToastOptions): () => void;
+  toast(message: string, kind?: "info" | "success" | "error", extra?: Partial<ToastOptions>): void;
+}
+
+/* --- ui.widgets ----------------------------------------------------------------- */
+
+interface ChipOptions {
+  label: string;
+  icon?: string;
+  count?: number | null;
+  active?: boolean;
+  onClick?(e: Event): void;
+  onRemove?(): void;
+  cls?: string;
+  title?: string;
+}
+
+interface SegmentOption { value: string; label?: string; icon?: string; title?: string }
+interface SelectOption { value: string; label: string }
+
+/** A segmented control exposes its own setter so a caller can re-render in place. */
+interface SegmentedElement extends HTMLElement {
+  set(value: string): void;
+}
+
+/** A switch: set() reflects an external change, setDisabled() greys it out in place. */
+interface ToggleElement extends HTMLElement {
+  set(value: boolean): void;
+  setDisabled(value: boolean): void;
+}
+
+interface EmptyOptions {
+  icon?: string;
+  title: string;
+  text?: string | null;
+  action?: { label: string; icon?: string; run(): void };
+}
+
+interface BtnOptions {
+  icon?: string;
+  kind?: "primary" | "ghost" | "danger" | "plain" | "";
+  size?: "sm" | "lg" | "";
+  onClick?(e: Event): void;
+  title?: string;
+  cls?: string;
+  disabled?: boolean;
+}
+
+interface WidgetsModule {
+  chip(opts: ChipOptions): HTMLElement;
+  segmented(options: SegmentOption[], value: string, onChange: (value: string) => void, opts?: { cls?: string; size?: string }): SegmentedElement;
+  toggle(checked: boolean, onChange: (checked: boolean) => void, opts?: { label?: string; disabled?: boolean }): ToggleElement;
+  select(options: SelectOption[], value: string, onChange: (value: string) => void, opts?: { cls?: string }): HTMLElement;
+  numberInput(value: number, onChange: (value: number) => void, opts?: { min?: number; max?: number; step?: number; suffix?: string }): HTMLElement;
+  row(label: string, description: string | null | undefined, control: DomChild, opts?: { cls?: string }): HTMLElement;
+  section(title: string, description: string | null | undefined, ...children: DomChild[]): HTMLElement;
+  empty(opts: EmptyOptions): HTMLElement;
+  spinner(label?: string): HTMLElement;
+  stat(value: DomChild, label: string, icon?: string): HTMLElement;
+  kbd(keys: string): HTMLElement;
+  pageHead(title: string, subtitle: string | null | undefined, ...right: DomChild[]): HTMLElement;
+  pageBar(title: string, subtitle: string | null | undefined, ...right: DomChild[]): HTMLElement;
+  btn(label: string | null | undefined, opts?: BtnOptions): HTMLElement;
+  iconBtn(icon: string, title: string, onClick: (e: Event) => void, opts?: { cls?: string; size?: number }): HTMLElement;
+  avatar(src: string | null | undefined, name: string | null | undefined, px?: number, opts?: { mark?: boolean }): HTMLElement;
+}
+
+/* --- ui.overlayHistory ---------------------------------------------------------- */
+
+interface OverlayEntry { close(): void }
+
+interface OverlayHistoryModule {
+  register(close: () => void): OverlayEntry;
+  release(entry: OverlayEntry): void;
+  readonly depth: number;
+}
+
+/* --- ui.dialog ------------------------------------------------------------------ */
+
+type DialogKind = "primary" | "ghost" | "danger" | "";
+
+interface DialogAction {
+  label: string;
+  kind?: DialogKind;
+  /** The value close() is called with when this action is pressed. */
+  value?: unknown;
+  run?(api: DialogApi): unknown | Promise<unknown>;
+  /** false = run the action but leave the dialog open. */
+  close?: boolean;
+}
+
+interface DialogOptions {
+  title?: string | false;
+  body?: DomChild;
+  actions?: DialogAction[];
+  size?: "sm" | "md" | "lg" | "full";
+  cls?: string;
+  onClose?(result: unknown): void;
+  /** false = Escape and a backdrop click do nothing (a decision that must be made). */
+  dismissable?: boolean;
+}
+
+interface DialogApi {
+  el: HTMLElement;
+  body: HTMLElement;
+  footer: HTMLElement | null;
+  close(result?: unknown): void;
+  promise: Promise<unknown>;
+  resolve(value: unknown): void;
+}
+
+interface ChoiceItem { id: string; label: string; hint?: string; icon?: string; checked?: boolean }
+
+interface DialogModule {
+  open(opts?: DialogOptions): DialogApi;
+  confirm(message: string, opts?: { title?: string; ok?: string; cancel?: string; danger?: boolean }): Promise<boolean>;
+  prompt(message: string, opts?: { title?: string; value?: string; placeholder?: string; ok?: string; type?: string; hint?: string; danger?: boolean }): Promise<string | null>;
+  choose(title: string, items: ChoiceItem[], opts?: { multi?: boolean; ok?: string; empty?: string; extra?: DomChild }): Promise<unknown>;
+  closeAll(): void;
+  readonly depth: number;
 }
