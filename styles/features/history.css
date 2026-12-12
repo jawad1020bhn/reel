@@ -33,6 +33,13 @@
   padding: 7px 8px; border-radius: var(--r-sm);
   min-height: 56px;
   transition: background var(--dur) var(--ease-soft);
+  /* "30 days" of history is one row per visit and there is no upper bound on how many
+     that is, so this list was laying out and painting every one of them on open.
+     content-visibility skips both for rows outside the viewport, and the intrinsic size
+     tells the browser how much space to leave — it is exact here because a row cannot be
+     shorter than its min-height, so nothing shifts as you scroll past the skipped ones. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 56px;
 }
 [data-hover="on"] .hist-row:hover { background: rgb(255 255 255 / 0.05); }
 .hist-row:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }

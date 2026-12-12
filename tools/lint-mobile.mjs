@@ -114,6 +114,21 @@ for (const sc of wm.shortcuts || []) {
   check(!!ok, `manifest.webmanifest: shortcut "${sc.short_name}" points at a screen startup-intent cannot open (${sc.url})`);
 }
 for (const icon of wm.icons || []) check(existsSync(join(ROOT, icon.src)), `manifest.webmanifest: missing ${icon.src}`);
+/* Android treats an installed web app differently based on these three. Without
+   launch_handler a second launch opens a second tab that boots the whole chain again;
+   without a monochrome icon the themed-icon setting has nothing to mask; without
+   handle_links every in-scope link opens a browser tab instead of the running app. */
+check(wm.launch_handler && Array.isArray(wm.launch_handler.client_mode) && wm.launch_handler.client_mode.length > 0,
+  "manifest.webmanifest: launch_handler.client_mode keeps a re-launch from opening a second tab");
+check((wm.icons || []).some((i) => String(i.purpose || "").includes("monochrome")),
+  "manifest.webmanifest: a monochrome icon enables themed/adaptive icons on Android");
+check(wm.handle_links === "preferred", "manifest.webmanifest: handle_links preferred opens in-scope links in the app");
+check((wm.icons || []).some((i) => i.type === "image/webp"),
+  "manifest.webmanifest: ship WebP icons — the PNG set is 155K, the WebP set is 13K");
+/* iOS ignores the manifest entirely; it finds the home-screen icon by convention. */
+check(/rel="apple-touch-icon"/.test(read("index.html")),
+  "index.html: an apple-touch-icon is the only way iOS gets a real icon when installed");
+
 
 /* 7 — Back closes overlays (M-04). */
 check(manifest.includes('"src/ui/overlay-history.js"'), "src/manifest.js: ui.overlayHistory is not loaded");

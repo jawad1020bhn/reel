@@ -11,12 +11,7 @@ window.XREELS_MANIFEST = {
     "styles/components.css",
     "styles/shell.css",
     "styles/site-gate.css",
-    "styles/features/discover.css",
-    "styles/features/library.css",
-    "styles/features/watch.css",
-    "styles/features/import.css",
-    "styles/features/palette.css",
-    "styles/editorial.css"
+    "styles/features/watch.css"
   ],
   vendor: [
     "vendor/hls.min.js"              // lazy-loaded only when HLS.js playback is needed
@@ -33,6 +28,18 @@ window.XREELS_MANIFEST = {
     { id: "history", title: "History", icon: "clock", route: "/history", nav: true, order: 105, key: "y", scripts: ["src/features/history/history-math.js", "src/features/history/index.js"], styles: ["styles/features/history.css"] },
     { id: "settings", title: "Settings", icon: "settings", route: "/settings", nav: true, order: 110, key: "s", scripts: ["src/features/settings/index.js"], styles: ["styles/features/settings.css"] },
     { id: "viewer", title: "Viewer", icon: "maximize", route: null, nav: false, order: 900, scripts: ["src/features/viewer/index.js"], styles: ["styles/features/viewer.css"] },
+    /* Reachable only by key (mod+k) or the header button, so it is pure payload until
+       asked for: 9.0K of palette + 4.5K of its CSS off every first paint. app.lazyIntent
+       loads it and then re-emits PALETTE_OPEN, so the keystroke still opens it first try. */
+    /* The four screens that used to be parsed on every first paint whether or not
+       anyone opened them: 78K of JS across three features plus 43K of CSS (editorial
+       belongs to discover). /watch no longer pays for the library it will not show.
+       The outlet renders a skeleton while a lazy route loads, and gives a cold deep
+       link one immediately instead of an empty screen. */
+    { id: "discover", title: "Discover", icon: "compass", route: "/discover", nav: true, order: 10, key: "d", scripts: ["src/features/discover/index.js"], styles: ["styles/editorial.css", "styles/features/discover.css"] },
+    { id: "library", title: "Library", icon: "grid", route: "/library", nav: true, order: 20, key: "l", scripts: ["src/features/library/index.js"], styles: ["styles/features/library.css"] },
+    { id: "import", title: "Import", icon: "upload", route: "/import", nav: true, order: 120, key: "m", scripts: ["src/features/import/index.js"], styles: ["styles/features/import.css"] },
+    { id: "palette", title: "Command palette", icon: "command", route: null, nav: false, order: 950, scripts: ["src/features/palette/index.js"], styles: ["styles/features/palette.css"] },
   ],
   scripts: [
     "data/deleted-posts.js",
@@ -75,6 +82,7 @@ window.XREELS_MANIFEST = {
     "src/application/services/health.js",
     "src/application/services/actions.js",
     "src/application/services/features.js",
+    "src/application/services/lazy-intent.js",
     "src/infrastructure/storage/indexeddb.js",
     "src/infrastructure/storage/local.js",
     "src/infrastructure/storage/memory.js",
@@ -123,13 +131,9 @@ window.XREELS_MANIFEST = {
     "src/shell/availability.js",
     "src/shell/splash.js",
     "src/shell/app.js",
-    "src/features/discover/index.js",
-    "src/features/library/index.js",
     "src/features/watch/gesture.js",
     "src/features/watch/cell.js",
     "src/features/watch/index.js",
-    "src/features/import/index.js",
-    "src/features/palette/index.js",
     "src/boot.js"
   ],
 };

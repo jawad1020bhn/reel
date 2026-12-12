@@ -1,8 +1,8 @@
 /* shell.layout — the application frame: a fixed cinematic header (brand wordmark,
    sliding-pill text nav, expanding search, utility icons) with a chip rail on tablets and thumb-reachable navigation
    on phones, and the outlet where features mount. */
-XR.define("shell.layout", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu", "app.features", "app.nav", "app.playback", "app.catalog", "app.lock", "core.events", "core.domain.events", "core.i18n"],
-  function (dom, icons, W, menu, features, nav, playback, catalog, lock, events, EV, i18n) {
+XR.define("shell.layout", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu", "app.features", "app.nav", "app.playback", "app.catalog", "app.lock", "app.lazyIntent", "core.events", "core.domain.events", "core.i18n"],
+  function (dom, icons, W, menu, features, nav, playback, catalog, lock, lazyIntent, events, EV, i18n) {
     "use strict";
     const h = dom.h;
     let els = null;
@@ -134,7 +134,7 @@ XR.define("shell.layout", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu", "app.f
         h("span.hdr-spacer"),
         search.form, search.btn,
         muteBtn,
-        W.iconBtn("command", "Command palette (⌘K)", () => events.bus.emit(EV.PALETTE_OPEN, {}), { cls: "hdr-icon hdr-command" }),
+        W.iconBtn("command", "Command palette (⌘K)", () => lazyIntent.open("palette", EV.PALETTE_OPEN, {}), { cls: "hdr-icon hdr-command" }),
         secondary.filter((m) => m.id !== "import").map((m) => {
           const btn = W.iconBtn(m.icon, m.title, () => nav.go(m.id), { cls: "hdr-icon hdr-secondary", size: 19 });
           btn.dataset.feature = m.id;            // so setActive can light the gear
@@ -169,7 +169,7 @@ XR.define("shell.layout", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu", "app.f
         menu.open(moreBtn, [
           ...items.filter((m) => !phoneIds.includes(m.id)).map((m) => ({ label: m.title, icon: m.icon, checked: nav.current?.name === m.id, run: () => nav.go(m.id) })),
           { sep: true },
-          { label: "Command palette", icon: "command", run: () => events.bus.emit(EV.PALETTE_OPEN, {}) },
+          { label: "Command palette", icon: "command", run: () => lazyIntent.open("palette", EV.PALETTE_OPEN, {}) },
           /* Playback is global, so sound lives with the other preferences rather
              than competing with Search in the 56px bar. */
           { label: playback.muted ? "Unmute sound" : "Mute sound", icon: playback.muted ? "volume" : "mute", run: () => playback.toggleMuted() },

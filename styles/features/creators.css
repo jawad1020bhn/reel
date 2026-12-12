@@ -1,6 +1,11 @@
 /* features/creators.css — the creator shelf: a triptych of their latest posters,
    the avatar cropping into the artwork, and mono count rails. */
 .creator-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(268px, 1fr)); gap: 14px; }
+/* A shelf holds every creator you have ever saved from, and the grid was laying out and
+   painting all of them on open. Skip off-screen cards; the hint is a card's own aspect
+   (a 3-up triptych roughly 2:3 plus the name row), and `auto` makes the browser replace
+   the estimate with the real height once a card has been seen. */
+.creator-card { content-visibility: auto; contain-intrinsic-size: auto 268px; }
 .creator-card {
   position: relative; min-width: 0; overflow: hidden; display: flex; flex-direction: column;
   padding: 0; text-align: left; border-radius: var(--r-xl);

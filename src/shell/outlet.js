@@ -169,9 +169,13 @@ XR.define("shell.outlet", ["ui.dom", "ui.widgets", "ui.imageload", "app.features
       if (f?.lazy) {
         playback.pauseAll();
         // Keep the current content for fast cached loads; no minimum loading time.
-        loadingTimer = setTimeout(() => {
+        /* A cold deep link (?view=library on a fresh profile) has no current content to
+           keep, so the outlet would stay blank until the script lands. Skeleton
+           immediately in that case: blank is the one thing a fast load cannot fix. */
+        if (!current) showLazyLoading(f);
+        else loadingTimer = setTimeout(() => {
           if (seq === routeLoadSeq && route === wanted) showLazyLoading(f);
-        }, current ? 150 : 0);
+        }, 150);
         features.load(route.name).then(() => {
           if (seq !== routeLoadSeq || route !== wanted) return;
           clearTimeout(loadingTimer);
