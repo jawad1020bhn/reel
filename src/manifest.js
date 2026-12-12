@@ -86,6 +86,8 @@ window.XREELS_MANIFEST = {
     "src/infrastructure/media/prefetch.js",
     "src/infrastructure/media/offline.js",
     "src/infrastructure/media/sw-update.js",
+    "src/infrastructure/platform/badge.js",
+    "src/infrastructure/platform/install.js",
     "src/infrastructure/platform/index.js",
     "src/infrastructure/workers/index.js",
     "src/ui/dom.js",

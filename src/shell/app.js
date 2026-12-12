@@ -1,8 +1,8 @@
 /* shell.app — boot sequence and global wiring.
    Order matters: storage → prefs → theme → activity → lock → catalog data →
    features → layout → router → outlet. Each step reports to the splash. */
-XR.define("shell.app", ["ui.dom", "ui.keys", "ui.toast", "ui.dialog", "ui.menu", "ui.press", "app.ports.storage", "app.ports.platform", "app.migrations", "app.diagnostics", "app.prefs", "app.activity", "app.lock", "app.importer", "app.catalog", "app.features", "app.nav", "app.startupIntent", "app.playback", "shell.theme", "shell.layout", "shell.outlet", "shell.lockGate", "shell.siteGate", "shell.availability", "shell.splash", "app.ports.offlineCache", "core.events", "core.domain.events"],
-  function (dom, keys, toast, dialog, menu, press, storage, platform, migrations, diag, prefs, activity, lock, importer, catalog, features, nav, startupIntent, playback, theme, layout, outlet, lockGate, siteGate, availability, splash, offline, events, EV) {
+XR.define("shell.app", ["ui.dom", "ui.keys", "ui.toast", "ui.dialog", "ui.menu", "ui.press", "app.ports.storage", "app.ports.platform", "app.migrations", "app.diagnostics", "app.prefs", "app.activity", "app.lock", "app.importer", "app.catalog", "app.features", "app.nav", "app.startupIntent", "app.playback", "shell.theme", "shell.layout", "shell.outlet", "shell.lockGate", "shell.siteGate", "shell.availability", "shell.splash", "app.ports.offlineCache", "app.ports.installApp", "core.events", "core.domain.events"],
+  function (dom, keys, toast, dialog, menu, press, storage, platform, migrations, diag, prefs, activity, lock, importer, catalog, features, nav, startupIntent, playback, theme, layout, outlet, lockGate, siteGate, availability, splash, offline, install, events, EV) {
     "use strict";
 
     async function start() {
@@ -59,6 +59,10 @@ XR.define("shell.app", ["ui.dom", "ui.keys", "ui.toast", "ui.dialog", "ui.menu",
         /* Only now, with the app on screen, may the service worker take over: registering
            earlier would put a worker install in front of the first paint. */
         try { offline.start({ enabled: prefs.get("offlineCache") !== false }); } catch (err) { console.warn("[app] offline cache unavailable", err); }
+        /* Listen for the install prompt from boot, but never act on it: the user
+           finds it in Settings. Capturing it early means the event is not missed
+           (the browser fires it once, sometimes before the first route paints). */
+        try { install.start(); } catch { /* no prompt support */ }
         /* Paint and boot timings, so "it feels slow" can be answered with numbers. */
         try {
           const marks = (performance.getEntriesByType?.("mark") || []).filter((m) => m.name.startsWith("xreels:"));

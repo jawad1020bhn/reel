@@ -1,6 +1,6 @@
 /* features.settings — preferences, privacy (PIN, blur), data management, about. */
-XR.define("features.settings", ["ui.dom", "ui.icons", "ui.widgets", "ui.dialog", "ui.keys", "app.prefs", "app.lock", "app.site", "app.activity", "app.catalog", "app.importer", "app.actions", "app.nav", "app.ports.storage", "app.ports.platform", "app.ports.playerEngine", "app.ports.offlineCache", "core.domain.model"],
-  function (dom, icons, W, dialog, keys, prefs, lock, site, activity, catalog, importer, actions, nav, storage, platform, player, offline, model) {
+XR.define("features.settings", ["ui.dom", "ui.icons", "ui.widgets", "ui.dialog", "ui.keys", "app.ports.installApp", "app.prefs", "app.lock", "app.site", "app.activity", "app.catalog", "app.importer", "app.actions", "app.nav", "app.ports.storage", "app.ports.platform", "app.ports.playerEngine", "app.ports.offlineCache", "core.domain.model"],
+  function (dom, icons, W, dialog, keys, install, prefs, lock, site, activity, catalog, importer, actions, nav, storage, platform, player, offline, model) {
     "use strict";
     const h = dom.h;
     let host = null;
@@ -210,6 +210,17 @@ XR.define("features.settings", ["ui.dom", "ui.icons", "ui.widgets", "ui.dialog",
         W.row("Keep text-only X posts", "Show X bookmarks without media (hidden by default). Reddit saves without media are never shown", W.toggle(P("keepTextOnly"), async (v) => { prefs.set({ keepTextOnly: v }); await importer.boot(); })),
         W.row("Local media folder", "Optional: a folder next to index.html holding <postId>_<n>.mp4/.jpg and <postId>_<n>-audio.mp4 (Reddit video sound); played before the CDN", h("input.input", { value: P("localMediaDir"), placeholder: "media", onchange: (e) => prefs.set({ localMediaDir: e.target.value.trim() }) })),
         W.row("Media availability", "Check which posts still load from X. Dead ones are marked and can be hidden in one go.", healthControl(dead)),
+        /* Offered only when the browser has a real prompt and the user has not
+           already installed or dismissed it. Never a banner, never a nag. */
+        install.shouldOffer
+          ? W.row("Install as an app", "Puts saves on your home screen with its own icon, no browser bars, and the launcher shortcuts (Watch, Shuffle, Library)",
+              h("div.row-btns", W.btn("Install", { icon: "download", onClick: async () => {
+                const outcome = await install.prompt();
+                if (outcome === "accepted") actions.toast("Installed", "success");
+                else install.dismiss();
+                render();
+              } })))
+          : null,
         W.row("Watch history", c.watched ? `${c.watched} visits logged · the shuffle reads it, and so does History` : "Nothing logged yet — visits are recorded as you watch", h("div.row-btns",
           W.btn("Open History", { icon: "clock", onClick: () => nav.go("history") }))),
         W.row("Your activity", `${c.seen} seen · ${c.starred} starred · ${c.hidden} hidden · ${c.collections} collections · ${c.progress} in progress`, h("div.row-btns",

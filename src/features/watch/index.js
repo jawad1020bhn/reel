@@ -1,8 +1,8 @@
 /* features.watch — the vertical, one-post-at-a-time feed (TikTok style).
    Virtualised: only the current cell ±2 exist. Navigation is transform based so
    wheel notches, swipes and keys all move exactly one post. */
-XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "ui.dom", "ui.icons", "ui.widgets", "ui.menu", "ui.postMenu", "ui.keys", "app.catalog", "app.activity", "app.actions", "app.feedContext", "app.playback", "app.prefs", "app.media", "app.nav", "app.ports.platform", "app.ports.mediaPrefetch", "ui.imageWall", "core.events", "core.domain.events", "core.display.fit", "core.util"],
-  function (cellUI, gesture, dom, icons, W, menu, postMenu, keys, catalog, activity, actions, feed, playback, prefs, media, nav, platform, prefetch, imageWall, events, EV, Fit, util) {
+XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "ui.dom", "ui.icons", "ui.widgets", "ui.menu", "ui.postMenu", "ui.keys", "app.catalog", "app.activity", "app.actions", "app.feedContext", "app.playback", "app.prefs", "app.media", "app.nav", "app.ports.platform", "app.ports.mediaPrefetch", "app.ports.badge", "ui.imageWall", "core.events", "core.domain.events", "core.display.fit", "core.util"],
+  function (cellUI, gesture, dom, icons, W, menu, postMenu, keys, catalog, activity, actions, feed, playback, prefs, media, nav, platform, prefetch, badge, imageWall, events, EV, Fit, util) {
     "use strict";
     const h = dom.h;
     const WINDOW = 2;
@@ -128,6 +128,10 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
         if (list.length < 5) { list = catalog.query({ state: "unseen", sort: "smart", seed: util.daySeed() }).items; label = "Unseen"; }
         if (list.length < 5) { list = catalog.query({ sort: "smart", seed: Date.now() % 99999 }).items; label = "Shuffle"; }
         ctx = feed.set(list.map((p) => p.id), 0, { label, origin: "auto" });
+        /* The launcher icon carries how much is still unwatched — the one number
+           that is true the moment the feed is built, and false the moment it is
+           emptied. set(0) clears rather than showing a zero. */
+        try { badge.set(catalog.query({ state: "unseen" }).items.length); } catch { /* not in this build */ }
       }
       // drop ids that no longer exist (dataset replaced)
       const ids = ctx.ids.filter((id) => catalog.post(id));

@@ -11,6 +11,8 @@
      XR.bind("app.ports.platform",      "infra.platform");
      XR.bind("app.ports.dataSources",   "infra.datasources");
      XR.bind("app.ports.offlineCache",  "infra.media.offline");
+     XR.bind("app.ports.badge",         "infra.platform.badge");
+     XR.bind("app.ports.installApp",    "infra.platform.install");
 
    Swap a binding (e.g. a server-backed storage) without touching app/* code.
 
@@ -49,6 +51,10 @@ XR.define("app.ports", [], function () {
     offlineCache: ["start", "warmShell", "usage", "clearMedia"],
     platform: ["copy", "download", "isTouch", "isMobileView", "landscapeFullscreen", "sha256", "randomId", "dpr", "openExternal"],
     dataSources: ["get", "all"],
+    /* the launcher icon, and the install prompt: both are platform facts the UI
+       may ask about, and neither may be reached from a feature directly */
+    badge: ["set"],
+    installApp: ["start", "prompt"],
   };
   /** Fail fast at boot when a bound implementation misses a method. */
   function assertPort(name, impl) {
