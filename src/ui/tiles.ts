@@ -48,7 +48,7 @@ XR.define("ui.tiles", ["ui.tile", "ui.postMenu", "app.media", "app.activity", "a
     /* Same capability the tile itself uses: a touchscreen laptop with a mouse
        keeps hover UI and does not reserve the phone metadata strip. */
     const hoverUI = (): boolean => (platform.canHover ? platform.canHover() : !platform.isTouch());
-    const infoHeight = (post: Post): number => {
+    const infoHeight = (post?: Post): number => {
       const info = prefs.get("tileInfo");
       if (info === "always") return (platform.isTouch() ? 44 : 20) + 8 + (post?.text ? 38 : 0);
       return info !== "never" && (!hoverUI() || innerWidth < 768) ? 44 : 0;

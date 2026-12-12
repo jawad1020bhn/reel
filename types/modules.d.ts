@@ -846,6 +846,16 @@ interface StartupIntentModule {
 
 /* --- app.features --------------------------------------------------------------- */
 
+/** One palette row a feature contributes (see features.palette). */
+interface FeatureCommand {
+  id: string;
+  title: string;
+  hint?: string;
+  icon?: string;
+  keys?: string;
+  run(): void;
+}
+
 interface FeatureManifest {
   id: string;
   title?: string;
@@ -859,7 +869,7 @@ interface FeatureManifest {
   mount?(outlet: HTMLElement, route: Route): void;
   unmount?(): void;
   update?(route: Route): void;
-  commands?(): Array<{ id: string; title: string; hint?: string; run(): void; keys?: string }>;
+  commands?(): FeatureCommand[];
   shortcuts?: Record<string, () => void>;
   init?(): void;
   [extra: string]: any;
@@ -879,7 +889,7 @@ interface FeaturesModule {
   get(id: string): RegisteredFeature | undefined;
   all(): RegisteredFeature[];
   navItems(): RegisteredFeature[];
-  commands(): Array<{ id: string; title: string; hint?: string; run(): void; keys?: string }>;
+  commands(): FeatureCommand[];
   load(id: string): Promise<RegisteredFeature>;
   loadAll(): Promise<Array<RegisteredFeature | null>>;
 }
@@ -2019,7 +2029,8 @@ interface TilesModule {
   make(post: Post, o?: TilesMakeOptions): TileHandle;
   ctx: TileContext;
   aspectOf(post: Post): number;
-  infoHeight(post: Post): number;
+  /** The strip height for a tile; the post only matters for its caption line. */
+  infoHeight(post?: Post): number;
 }
 
 /* --- ui.viewerTransition ------------------------------------------------------- */
@@ -2207,7 +2218,7 @@ interface MasonryRect { x: number; y: number; w: number; h: number }
 
 type MasonryDirection = "up" | "down" | "left" | "right";
 
-interface MasonryOptions<T> {
+interface MasonryOptions<T, R extends MasonryItem = MasonryItem> {
   /** The scrolling element; defaults to the nearest overflow ancestor, else window. */
   scroller?: HTMLElement | Window;
   colMin?: number;
@@ -2217,15 +2228,16 @@ interface MasonryOptions<T> {
   overscan?: number;
   aspectOf?(item: T): number;
   extraHeight?(item: T): number;
-  render(item: T, index: number, colWidth: number): MasonryItem;
+  /** R is whatever the renderer returns — a TileHandle, a rail card, anything with an el. */
+  render(item: T, index: number, colWidth: number): R;
 }
 
-interface MasonryHandle<T> {
+interface MasonryHandle<T, R extends MasonryItem = MasonryItem> {
   readonly items: T[];
   setItems(list: T[]): void;
   relayout(): void;
   refresh(): void;
-  each(fn: (api: MasonryItem, index: number) => void): void;
+  each(fn: (api: R, index: number) => void): void;
   mounted(): number;
   positionOf(index: number): MasonryRect | null;
   scrollToIndex(index: number, opts?: { behavior?: ScrollBehavior }): void;
@@ -2235,7 +2247,7 @@ interface MasonryHandle<T> {
 }
 
 interface MasonryModule {
-  createMasonry<T>(host: HTMLElement, opts: MasonryOptions<T>): MasonryHandle<T>;
+  createMasonry<T, R extends MasonryItem = MasonryItem>(host: HTMLElement, opts: MasonryOptions<T, R>): MasonryHandle<T, R>;
 }
 
 /* --- ui.rail ------------------------------------------------------------------- */
@@ -2383,3 +2395,65 @@ interface LayoutModule {
 /* --- shell.app ------------------------------------------------------------------- */
 
 interface AppShellModule { start(): Promise<void> }
+
+/* --- features.history.math ------------------------------------------------------- */
+
+type HistoryRange = "today" | "week" | "month" | "all";
+
+interface HistoryDayGroup<T extends HistoryEntry = HistoryEntry> { key: string; items: T[] }
+
+interface HistorySummary {
+  visits: number;
+  posts: number;
+  ms: number;
+  seconds: number;
+  skips: number;
+  skipShare: number;
+}
+
+interface HistoryMathModule {
+  since(range: HistoryRange | string, now?: number): number;
+  dayKey(ms: number): string;
+  dayLabel(key: string, now?: number): string;
+  clock(ms: number): string;
+  held(ms: number): string;
+  isSkip(e: { ms?: number; ratio?: number }): boolean;
+  summarise(list: HistoryEntry[]): HistorySummary;
+  /** Keeps the row type it was given, so a joined row stays joined. */
+  byDay<T extends HistoryEntry>(list: T[]): HistoryDayGroup<T>[];
+}
+
+/* --- features.watch.gesture ------------------------------------------------------ */
+
+interface WatchGestureModule {
+  /** null while the drag is still too small or too diagonal to commit to an axis. */
+  axis(dx: number, dy: number): "x" | "y" | null;
+  /** The rubber-banded travel for a drag, damped when pulling against an edge. */
+  offset(dy: number, height: number, atStart: boolean, atEnd: boolean): number;
+  /** +1 = next post, -1 = previous, 0 = spring back. */
+  release(dy: number, velocity: number, height: number): -1 | 0 | 1;
+  duration(remaining: number, velocity: number): number;
+  /** A downward pull at the first post dismisses the feed. */
+  dismiss(dy: number, velocity: number, height: number, atStart: boolean): boolean;
+}
+
+/* --- features.history (page) ------------------------------------------------------ */
+
+/** A history row joined with the post it points at; rows whose post is gone are dropped. */
+interface HistoryRow extends HistoryEntry { post: Post }
+
+/** The shape every feature page exports (see app.features.registerAll). */
+interface FeaturePageModule extends FeatureManifest {
+  id: string;
+  title: string;
+  icon: string;
+  route: string;
+  nav: boolean;
+  order: number;
+  key: string;
+  mount(outlet: HTMLElement, route: Route): void;
+  unmount?(): void;
+  update?(route: Route): void;
+  pageTitle?(route: Route): string;
+  commands?(): FeatureCommand[];
+}
