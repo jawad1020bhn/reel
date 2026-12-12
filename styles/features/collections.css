@@ -1,5 +1,9 @@
 /* features/collections.css — the shelf: smart reels first, then your own lists */
 .coll-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(228px, 1fr)); gap: 16px; }
+/* Same reasoning as the creator shelf: a collection card is a square-ish cover plus a
+   label, so its height is predictable from the column width and the off-screen ones can
+   be skipped. */
+.coll-card { content-visibility: auto; contain-intrinsic-size: auto 260px; }
 .coll-card {
   position: relative; display: flex; flex-direction: column; min-width: 0; padding: 8px 8px 0;
   background: linear-gradient(180deg, rgb(255 255 255 / 0.05), rgb(255 255 255 / 0.02));
