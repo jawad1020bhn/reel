@@ -1,4 +1,5 @@
-/* loader.js — turns src/manifest.js into <link>/<script> tags while the page is still
+/* ts-classic: runs before XR exists, so it defines no module.
+   loader.js — turns src/manifest.js into <link>/<script> tags while the page is still
    parsing. Classic scripts preserve the app's file:// support.
 
    Why not document.write: it inserts a *parser-blocking* stream, so the browser cannot even
@@ -16,10 +17,14 @@
    Also records load/syntax errors so boot.js can name broken files. Dependency-free. */
 (function () {
   "use strict";
-  var M = window.XREELS_MANIFEST;
+  var loaded = window.XREELS_MANIFEST;
   var errors = (window.XREELS_LOAD_ERRORS = []);
-  if (!M) { errors.push({ file: "src/manifest.js", message: "manifest missing" }); return; }
-
+  if (!loaded) {
+    errors.push({ file: "src/manifest.js", message: "manifest missing" });
+    return;
+  }
+  /* Narrowed once, so the closure below does not need a non-null assertion per use. */
+  var M = loaded;
   /* syntax errors in any module surface here as ErrorEvents with a filename */
   window.addEventListener("error", function (e) {
     if (!e || !e.filename) return;
@@ -28,8 +33,7 @@
     var known = M.scripts.concat(M.vendor || [], lazyScripts).some(function (s) { return file.slice(-s.length) === s; });
     if (known) errors.push({ file: file.replace(/^.*\/(src|vendor)\//, "$1/"), line: e.lineno, message: e.message });
   }, true);
-
-  var base = (document.currentScript && document.currentScript.src || "").replace(/src\/kernel\/loader\.js.*$/, "");
+  var base = (document.currentScript?.src || "").replace(/src\/kernel\/loader\.js.*$/, "");
 
   /* --- styles: download in parallel, apply when they land (no render block) --- */
   function addStyle(href) {
@@ -45,22 +49,23 @@
   function addScript(src, opts) {
     var s = document.createElement("script");
     s.src = base + src;
-    s.async = false;                       // preserves execution order across the whole chain
+    s.async = false; // preserves execution order across the whole chain
     if (opts && opts.defer) s.defer = true;
     s.onerror = function () { errors.push({ file: src, message: "failed to load" }); };
     /* `loaded` also lets the boot deadline tell "still arriving" from "arrived, app is slow" */
-    s.onload = function () { try { s.dataset.loaded = "1"; } catch { /* no dataset */ } };
+    s.onload = function () { try {
+      s.dataset.loaded = "1";
+    }
+    catch { /* no dataset */ } };
     document.head.appendChild(s);
     return s;
   }
-
   M.styles.forEach(addStyle);
   var tags = M.scripts.map(function (src) { return addScript(src); });
-
   /* A hung request (a proxy that never answers, a captive portal, a flaky mobile link) fires
-     neither onload nor onerror — the chain then stops silently and the page sits on the boot
-     splash forever. If the last script has not finished by the deadline, say so on the screen
-     the visitor is actually looking at, with a reload button. Slow is fine; stuck is not. */
+       neither onload nor onerror — the chain then stops silently and the page sits on the boot
+       splash forever. If the last script has not finished by the deadline, say so on the screen
+       the visitor is actually looking at, with a reload button. Slow is fine; stuck is not. */
   var BOOT_DEADLINE_MS = 20000;
   setTimeout(function () {
     if (window.XREELS_READY) return;
@@ -99,12 +104,10 @@
     wrap.appendChild(btn);
     boot.style.zIndex = "9999";
   }, BOOT_DEADLINE_MS);
-
   /* boot.js sets this once it has taken over; until then the deadline above stays armed. */
-
   /* Warm the first documents a visitor is most likely to ask for. Cheap (same-origin, only
-     when the tag is missing) and it overlaps the script chain: the library JSON is usually
-     the slowest thing on the critical path after the scripts themselves. */
+       when the tag is missing) and it overlaps the script chain: the library JSON is usually
+       the slowest thing on the critical path after the scripts themselves. */
   if (location.protocol !== "file:") {
     ["data/posts.js", "data/x-posts.json"].forEach(function (href) {
       var l = document.createElement("link");
@@ -113,10 +116,11 @@
       document.head.appendChild(l);
     });
   }
-
   /* Mark the moment the whole chain was announced: boot.js compares it with
-     performance.now() to report how much of the wait was script fetching. */
-  try { performance.mark("xreels:chain-announced"); } catch { /* older engines */ }
-
+       performance.now() to report how much of the wait was script fetching. */
+  try {
+    performance.mark("xreels:chain-announced");
+  }
+  catch { /* older engines */ }
   /* Optional vendors (hls.js) are requested by the feature that needs them — never here. */
 })();

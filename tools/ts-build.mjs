@@ -36,15 +36,27 @@ function compile() {
    would throw on a file:// load. Strip exactly those two leading lines. */
 function toClassicScript(js) {
   /* tsc puts a file's leading docblock ABOVE the emitted preamble, so "line 0" is not a
-     reliable anchor: the module header can come first. Drop the preamble lines wherever
-     they sit before the first XR.define, and leave every comment byte alone. */
+     reliable anchor: the header can come first, and a file with no XR.define at all (the
+     kernel, the loader) has no anchor below it either. So strip the PREAMBLE — the leading
+     run of comments, blanks and boilerplate — and stop at the first real statement. A
+     `"use strict"` further down belongs to an IIFE and must stay.
+     Block comments are tracked as state, not guessed per line: a docblock's inner lines
+     need not start with `*` (they are prose). */
   const lines = js.split("\n");
-  const defineAt = lines.findIndex((l) => /XR\.(define|bind)\(/.test(l));
-  const limit = defineAt === -1 ? lines.length : defineAt;
+  let inPreamble = true;
+  let inBlock = false;
   const out = [];
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    if (i < limit && (line.trim() === '"use strict";' || line.includes("Object.defineProperty(exports"))) continue;
+  for (const line of lines) {
+    const t = line.trim();
+    const boilerplate = t === '"use strict";' || t.startsWith("Object.defineProperty(exports");
+    if (inPreamble && !inBlock && boilerplate) continue;
+    if (inPreamble && (inBlock || t === "" || t.startsWith("/*") || t.startsWith("//"))) {
+      if (!inBlock && t.startsWith("/*") && !t.includes("*/")) inBlock = true;
+      else if (inBlock && t.includes("*/")) inBlock = false;
+      out.push(line);
+      continue;
+    }
+    inPreamble = false;
     out.push(line);
   }
   return out.join("\n");
@@ -94,8 +106,12 @@ function rejoin(head, body) {
 }
 
 function verify(rel, code) {
+  /* Two of the shipped scripts are not XR modules: the kernel *creates* XR, and the loader
+     runs before any of it exists. They declare themselves with a leading `ts-classic`
+     marker and are checked for the module syntax they must not contain instead. */
+  const classic = /^\s*ts-classic\b/.test(code) || /\*\s*ts-classic\b/.test(code);
   const defines = (code.match(/XR\.(define|bind)\(/g) || []).length;
-  if (defines === 0) throw new Error(`${rel}: no XR.define/bind — it would never register`);
+  if (!classic && defines === 0) throw new Error(`${rel}: no XR.define/bind — it would never register`);
   /* Anchor to statement position. A prose comment ("…large exports. onProgress(…)") is not
      module syntax, and a guard that fires on English is a guard people turn off. */
   if (/^\s*(?:const|let|var|function|class)?\s*[\w$.]*\s*=\s*require\(/m.test(code)

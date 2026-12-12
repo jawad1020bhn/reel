@@ -6,7 +6,9 @@
    expose, is a compile error instead of a runtime "is not a function" (which this
    codebase has already shipped twice: activity.creatorSignalOf, activity.dwellStats). */
 
-declare function define(name: string, deps: readonly string[], factory: (...args: any[]) => any): void;
+/* The optional-first form `XR.define(name, factory)` also exists: a module with no
+   dependencies (core.util, infra.platform) declares itself that way. */
+declare function define(name: string, deps: readonly string[] | XRFactory, factory?: XRFactory): void;
 declare function bind(abstractName: string, concreteName: string): void;
 
 interface XRSystem {
@@ -40,3 +42,16 @@ interface Navigator {
   /** iOS Safari: true when running from the home screen. */
   standalone?: boolean;
 }
+
+/* --- the kernel (src/kernel/kernel.ts) ----------------------------------------- */
+
+interface ModuleDefinition {
+  deps: string[];
+  factory: (...args: any[]) => unknown;
+  layer: string;
+}
+
+type XRFactory = (...args: any[]) => unknown;
+
+/** The kernel module's own view of the object it installs on the global. */
+type XRGlobal = XRSystem;

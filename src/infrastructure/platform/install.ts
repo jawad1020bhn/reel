@@ -67,11 +67,12 @@ XR.define("infra.platform.install", [], function () {
     }
   }
 
-  return {
+  const install = {
     start, prompt, dismiss, markInstalled,
     get available(): boolean { return !!deferred; },
     get dismissed(): boolean { return dismissed(); },
     get installed(): boolean { return installed || isStandalone(); },
-    get shouldOffer(): boolean { return !this.installed && !dismissed(); },
+    get shouldOffer(): boolean { return !install.installed && !dismissed(); },
   };
+  return install;
 });
