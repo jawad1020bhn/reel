@@ -619,9 +619,27 @@ interface ActivityModule {
 
 /* --- app.unreachable ----------------------------------------------------------- */
 
+interface UnreachableRunOptions { posts?: Post[] }
+
+interface UnreachableRunResult { unreachable: number; cancelled?: boolean; [extra: string]: unknown }
+
+/** app.unreachable — the media-availability ledger and the scan that fills it. */
 interface UnreachableModule {
+  load(): Promise<void>;
   isExcluded(id: string): boolean;
-  [extra: string]: any;
+  excluder(): (p: Post) => boolean;
+  unreachableIds(): string[];
+  counts(posts?: Post[]): UnreachableCounts;
+  run(opts?: UnreachableRunOptions): Promise<UnreachableRunResult>;
+  cancel(): void;
+  isRunning(): boolean;
+  setFilter(on: boolean): void;
+  forget(id: string): void;
+  clear(): void;
+  state(): { reachable?: Record<string, boolean | null>; filter?: boolean; [extra: string]: unknown };
+  on(fn: () => void): () => void;
+  readonly lastScan: number;
+  readonly loaded: boolean;
 }
 
 /* --- app.catalog --------------------------------------------------------------- */
@@ -797,7 +815,8 @@ interface MediaModule {
   thumb(media: Media, widthPx?: number): string;
   poster(media: Media, widthPx?: number): string;
   full(media: Media): string;
-  avatar(post: Post, px?: number): string;
+  /** Only the author avatar URL is read, so a stub post is fine. */
+  avatar(post: { author: { avatar: string } }, px?: number): string;
   downloadUrl(media: Media): string;
   lazy(img: HTMLImageElement, src: string): HTMLImageElement;
   unlazy(img: Element): void;
@@ -2445,6 +2464,7 @@ interface HistoryRow extends HistoryEntry { post: Post }
 /** The shape every feature page exports (see app.features.registerAll). */
 interface FeaturePageModule extends FeatureManifest {
   id: string;
+  /** The one-letter `g <key>` jump target. */
   title: string;
   icon: string;
   route: string;
@@ -2456,4 +2476,21 @@ interface FeaturePageModule extends FeatureManifest {
   update?(route: Route): void;
   pageTitle?(route: Route): string;
   commands?(): FeatureCommand[];
+}
+
+/* --- features.palette ------------------------------------------------------------ */
+
+/** A row in the command palette: a feature command, a jump target, or a live result. */
+interface PaletteItem {
+  id: string;
+  title: string;
+  hint?: string;
+  icon?: string;
+  keys?: string;
+  run(): void;
+}
+
+interface PaletteModule extends FeaturePageModule {
+  mount?: undefined;
+  init(): void;
 }
