@@ -14,9 +14,8 @@ XR.define("app.migrations", ["app.ports.storage"], function (storage) {
   const register = (m) => { list.push(m); return m; };
 
   /* --- history ------------------------------------------------------------ */
-
   /* 1 → 2 (datasets): the single "imported" dataset becomes an entry in the datasets index,
-     so several libraries can coexist (Settings → Data → Libraries). Data is not copied. */
+       so several libraries can coexist (Settings → Data → Libraries). Data is not copied. */
   register({
     name: "datasets", from: 1, to: 2,
     async up(s) {
@@ -38,10 +37,17 @@ XR.define("app.migrations", ["app.ports.storage"], function (storage) {
     for (const m of list) {
       const cur = state[m.name] || 1;
       if (cur !== m.from) continue;
-      try { await m.up(storage); state[m.name] = m.to; applied.push(`${m.name} ${m.from}→${m.to}`); }
-      catch (err) { console.error(`[migrations] ${m.name} ${m.from}→${m.to} failed`, err); break; }
+      try {
+        await m.up(storage);
+        state[m.name] = m.to;
+        applied.push(`${m.name} ${m.from}→${m.to}`);
+      }
+      catch (err) {
+        console.error(`[migrations] ${m.name} ${m.from}→${m.to} failed`, err);
+        break;
+      }
     }
-    if (applied.length) await storage.set(KEY, state).catch(() => {});
+    if (applied.length) await storage.set(KEY, state).catch(() => { });
     return { applied, state };
   }
   const versionOf = async (name) => ((await storage.get(KEY).catch(() => null)) || {})[name] || 1;

@@ -8,7 +8,6 @@
    (Manifest: manifest.webmanifest → shortcuts.) */
 XR.define("app.startupIntent", [], function () {
   "use strict";
-
   /* A view name → the route path the app already has. Nothing else is accepted. */
   const VIEWS = {
     watch: "/watch",
@@ -16,14 +15,14 @@ XR.define("app.startupIntent", [], function () {
     history: "/history",
   };
   const ALLOWED_VIEWS = Object.keys(VIEWS);
-
   /** Query string (with or without the "?") → { path, shuffle }. Never throws. */
   function parse(search = "") {
     const out = { path: null, shuffle: false };
     let params;
     try {
       params = new URLSearchParams(String(search).replace(/^\?/, ""));
-    } catch {
+    }
+    catch {
       return out;
     }
     const view = params.get("view");
@@ -32,12 +31,10 @@ XR.define("app.startupIntent", [], function () {
     out.shuffle = params.get("shuffle") === "1";
     return out;
   }
-
   /** True when this page was opened by a shortcut (so a caller can consume it). */
   const present = (search = "") => {
     const { path, shuffle } = parse(search);
     return Boolean(path || shuffle);
   };
-
   return { parse, present, VIEWS, ALLOWED_VIEWS };
 });

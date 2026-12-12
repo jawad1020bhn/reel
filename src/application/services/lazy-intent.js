@@ -15,25 +15,25 @@
    work. */
 XR.define("app.lazyIntent", ["app.features", "core.events"], function (features, events) {
   "use strict";
-
   const pending = new Map();
-
-  /**
-   * open(featureId, eventName, payload) → Promise<boolean>
-   * Resolves true when the event was delivered to a loaded feature.
-   * Resolves false when the feature could not be loaded (never rejects: a broken
-   * optional feature must not break the keystroke that asked for it).
-   */
+  /** Resolves true when delivered to a loaded feature, false when it could not load.
+    Never rejects: a broken optional feature must not break the keystroke that asked. */
   function open(id, eventName, payload = {}) {
     const feature = features.get(id);
     /* An unknown id is a programming error worth reporting, but not worth throwing
-       into a key handler. */
-    if (!feature) { console.warn(`[lazyIntent] no feature "${id}"`); return Promise.resolve(false); }
-    if (!feature.lazy) { events.bus.emit(eventName, payload); return Promise.resolve(true); }
-
+           into a key handler. */
+    if (!feature) {
+      console.warn(`[lazyIntent] no feature "${id}"`);
+      return Promise.resolve(false);
+    }
+    if (!feature.lazy) {
+      events.bus.emit(eventName, payload);
+      return Promise.resolve(true);
+    }
     /* Coalesce: holding mod+k must not start five parallel fetches of the same script. */
     if (pending.has(id)) {
-      return pending.get(id).then((ok) => { if (ok) events.bus.emit(eventName, payload); return ok; });
+      return pending.get(id).then((ok) => { if (ok)
+        events.bus.emit(eventName, payload); return ok; });
     }
     const load = features.load(id)
       .then(() => { events.bus.emit(eventName, payload); return true; })
@@ -42,6 +42,5 @@ XR.define("app.lazyIntent", ["app.features", "core.events"], function (features,
     pending.set(id, load);
     return load;
   }
-
   return { open, get loading() { return pending.size > 0; } };
 });

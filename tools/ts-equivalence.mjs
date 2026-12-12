@@ -77,7 +77,10 @@ function run(fn, samples) {
         value.then(null, (e) => { /* swallow: the result itself cannot be compared sync */ });
         value = "[promise]";
       }
-      results.push({ a: repr(a), b: repr(b), value: repr(value), error });
+      /* `kind` is the REAL type and, for strings, the length. Recorded here because
+         `value` below is already a repr (a number's repr is its digits, so comparing
+         .length downstream would compare digit counts). */
+      results.push({ a: repr(a), b: repr(b), value: repr(value), error, kind: typeof value === "string" ? `string:${value.length}` : typeof value });
     }
   }
   return results;
@@ -122,7 +125,7 @@ for (const name of Object.keys(oldMods)) {
     /* Functions that read the clock or Math.random cannot be compared by value. Pin both
        and compare the SHAPE instead, so a changed algorithm still shows up. */
     if (key === "uid" || /= Date\.now\(\)|Math\.random\(\)/.test(String(fa))) {
-      const shapeOk = ra.every((r, i) => r.value.length === rb[i].value.length || r.value === rb[i].value);
+      const shapeOk = ra.every((r, i) => r.kind === rb[i].kind);
       if (!shapeOk) { console.error(`  ${name}.${key}: output shape changed`); mismatches++; }
       continue;
     }

@@ -707,3 +707,153 @@ interface CatalogModule {
   readonly ready: boolean;
   readonly size: number;
 }
+
+/* --- app.feedContext ------------------------------------------------------------ */
+
+interface FeedContext {
+  /** Post ids in play order. */
+  ids: string[];
+  /** Current position in `ids`. */
+  index: number;
+  label: string;
+  spec: QuerySpec | null;
+  origin: string;
+  at: number;
+}
+
+/* --- app.shuffle ---------------------------------------------------------------- */
+
+interface ShuffleRow {
+  rank: number;
+  id: string;
+  post: Post;
+  creator: string;
+  kind: PostKind;
+  weight: number;
+  /** The deck's lead slot: first pick, weighted hardest. */
+  lead: boolean;
+  notes: string[];
+  broke: string[];
+}
+
+interface ShuffleDeck {
+  seed: number;
+  total: number;
+  items: Post[];
+  rows: ShuffleRow[];
+  explain: Map<string, unknown> | null;
+}
+
+/* --- app.media ------------------------------------------------------------------ */
+
+interface MediaResolverPort {
+  thumb(media: Media, size: "small" | "medium" | "large", opts?: { localDir?: string }): string;
+  poster(media: Media, size: "small" | "medium" | "large", opts?: { localDir?: string }): string;
+  full(media: Media, opts?: { localDir?: string }): string;
+  original(media: Media): string;
+  avatar(url: string, px?: number): string;
+  download(media: Media): string;
+  sources(media: Media, opts?: { localDir?: string }): MediaVariant[];
+}
+
+interface PlatformPort {
+  copy(text: string): Promise<boolean>;
+  share(data: Record<string, unknown>): Promise<boolean>;
+  download(urlOrBlob: string | Blob, filename?: string): Promise<boolean>;
+  openExternal(url: string): void;
+  isTouch(): boolean;
+  isMobileView(): boolean;
+  landscapeFullscreen(on: boolean): Promise<void> | void;
+  canHover(): boolean;
+  canShare(): boolean;
+  reducedMotion(): boolean;
+  prefersDark(): boolean;
+  dpr(): number;
+  vibrate(pattern: number | number[]): boolean;
+  sha256(text: string): Promise<string>;
+  randomId(): string;
+  isFile(value: unknown): boolean;
+}
+
+interface MediaModule {
+  thumb(media: Media, widthPx?: number): string;
+  poster(media: Media, widthPx?: number): string;
+  full(media: Media): string;
+  avatar(post: Post, px?: number): string;
+  downloadUrl(media: Media): string;
+  lazy(img: HTMLImageElement, src: string): HTMLImageElement;
+  unlazy(img: Element): void;
+  open(media: Media): void;
+  sizeFor(widthPx: number): "small" | "medium" | "large";
+}
+
+/* --- app.migrations ------------------------------------------------------------- */
+
+interface Migration {
+  name: string;
+  from: number;
+  to: number;
+  up(storage: StoragePort): Promise<void>;
+}
+
+interface MigrationsModule {
+  register(m: Migration): Migration;
+  run(): Promise<{ applied: string[]; state: Record<string, number> }>;
+  versionOf(name: string): Promise<number>;
+  list(): Migration[];
+  KEY: string;
+}
+
+/* --- app.lazyIntent ------------------------------------------------------------- */
+
+interface LazyIntentModule {
+  open(id: string, eventName: EventName, payload?: Record<string, unknown>): Promise<boolean>;
+  readonly loading: boolean;
+}
+
+/* --- app.startupIntent ---------------------------------------------------------- */
+
+interface StartupIntent {
+  /** A route path from the allow-list, or null. */
+  path: string | null;
+  shuffle: boolean;
+}
+
+interface StartupIntentModule {
+  parse(search?: string): StartupIntent;
+  present(search?: string): boolean;
+  VIEWS: Record<string, string>;
+  ALLOWED_VIEWS: string[];
+}
+
+/* --- app.features --------------------------------------------------------------- */
+
+interface FeatureManifest {
+  id: string;
+  title?: string;
+  icon?: string;
+  route?: string;
+  nav?: boolean;
+  order?: number;
+  lazy?: boolean;
+  scripts?: string[];
+  styles?: string[];
+  mount?(outlet: HTMLElement, route: Route): void;
+  unmount?(): void;
+  update?(route: Route): void;
+  commands?(): Array<{ id: string; title: string; hint?: string; run(): void; keys?: string }>;
+  shortcuts?: Record<string, () => void>;
+  init?(): void;
+  [extra: string]: any;
+}
+
+interface FeaturesModule {
+  register(manifest: FeatureManifest): FeatureManifest;
+  registerAll(manifests: FeatureManifest[]): void;
+  get(id: string): FeatureManifest | undefined;
+  all(): FeatureManifest[];
+  navItems(): FeatureManifest[];
+  commands(): Array<{ id: string; title: string; hint?: string; run(): void; keys?: string }>;
+  load(id: string): Promise<unknown>;
+  loadAll(): Promise<unknown>;
+}
