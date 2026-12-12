@@ -202,6 +202,14 @@ interface DatasetSource {
   error?: string;
   /** Cheap identity for the loaded file, used to skip a redundant reload. */
   fingerprint?: string;
+  /** Which adapter read it, and which storage key it came from. */
+  adapter?: string;
+  cached?: boolean;
+  at?: number;
+  library?: LibraryEntry;
+  parts?: LibraryPartSummary[];
+  /** Reddit's own load state, so Settings can explain a broken r-posts.json. */
+  reddit?: RedditStatus;
 }
 
 type EventName =
@@ -1186,4 +1194,151 @@ interface PlaybackModule {
   readonly speed: number;
   readonly active: PlaybackHandle | null;
   MIN_PROGRESS_SECONDS: number;
+}
+
+/* --- app.ports.dataSources ------------------------------------------------------- */
+
+/** Where a library comes from: the bundled files, a picked file, pasted text, a URL. */
+interface DataSource {
+  id: string;
+  label: string;
+  kind: "auto" | "file" | "text" | "url" | "reddit";
+  available(): boolean;
+  /** `parts` = one library spread over several files; the importer merges them by post id. */
+  load(arg?: unknown): Promise<DataSourceResult | null>;
+}
+
+interface DataSourcePart { json?: unknown; text?: string; label?: string }
+
+interface DataSourceResult {
+  json?: unknown;
+  text?: string;
+  label: string;
+  parts?: DataSourcePart[];
+}
+
+interface DataSourcesPort {
+  get(kind: string): DataSource | null | undefined;
+  all(): DataSource[];
+  clearGlobals?(): void;
+  setRevalidate?(on: boolean): void;
+  deletionState(): Promise<{ enabled: boolean; deletedIds: string[] } | null>;
+  deletePost(id: string, password: string): Promise<{ deleted: boolean; id: string; deletedIds: string[] }>;
+}
+
+/* --- app.importer ---------------------------------------------------------------- */
+
+type RedditState = "unavailable" | "missing" | "ready" | "error";
+
+interface RedditStatus {
+  id: "reddit";
+  label: string;
+  count: number;
+  state: RedditState;
+  fingerprint?: string;
+  cached?: boolean;
+  error?: string;
+}
+
+interface LibraryPartSummary { label: string; count: number; adapter?: string; error?: string }
+
+/** One entry in the libraries index (xreels.datasets.v1). `auto` is implicit, never stored. */
+interface LibraryEntry {
+  id: string;
+  label: string;
+  key?: string;
+  count?: number;
+  adapter?: string;
+  fingerprint?: string;
+  at?: number;
+  builtin?: boolean;
+  parts?: LibraryPartSummary[];
+  /** Reddit's own load state, so Settings can explain a broken r-posts.json. */
+  reddit?: RedditStatus;
+}
+
+interface LibrariesIndex {
+  active: string;
+  items: LibraryEntry[];
+}
+
+/** A library read from disk or from its cache, before it reaches the catalog. */
+interface LoadedLibrary {
+  posts: Post[];
+  source: DatasetSource;
+}
+
+interface NormalizeOutcome {
+  json: unknown;
+  result: { posts: Post[]; adapter: string; label?: string; dropped: number; textOnly: number };
+  detected: { adapter: Adapter; score: number } | null;
+}
+
+interface CatalogDiff {
+  added: number;
+  missing: number;
+  changed: number;
+  same: number;
+  addedIds: string[];
+  missingIds: string[];
+  changedIds: string[];
+  /** True when nothing is loaded yet, so every post is "added". */
+  empty: boolean;
+}
+
+interface ImportAnalysis {
+  posts: Post[];
+  adapter: string;
+  dropped: number;
+  textOnly: number;
+  label: string;
+  fingerprint: string;
+  withMedia: number;
+  videos: number;
+  creators: number;
+  diff: CatalogDiff;
+  detected?: unknown;
+}
+
+interface CommitOptions {
+  mode?: "replace" | "merge" | "new";
+  merge?: boolean;
+  name?: string;
+}
+
+interface ImporterModule {
+  boot(): Promise<DatasetSource | null>;
+  analyze(input: unknown, opts?: { label?: string }): Promise<ImportAnalysis>;
+  commit(an: ImportAnalysis, opts?: CommitOptions): Promise<DatasetSource | null>;
+  importFile(file: File): Promise<ImportAnalysis>;
+  importText(text: string, label?: string): Promise<ImportAnalysis>;
+  importUrl(url: string): Promise<ImportAnalysis>;
+  diffAgainstCatalog(posts: Post[]): CatalogDiff;
+  libraries(): Promise<LibraryEntry[]>;
+  activeId(): Promise<string>;
+  switchTo(id: string): Promise<DatasetSource | null>;
+  renameLibrary(id: string, name: string): Promise<void>;
+  removeLibrary(id: string): Promise<DatasetSource | null | void>;
+  forgetImported(): Promise<DatasetSource | null | void>;
+  clearCache(): Promise<void>;
+  reload(): Promise<DatasetSource | null>;
+  deletionReady(): Promise<void>;
+  deletePost(id: string, password: string): Promise<void>;
+  exportPosts(posts: Post[], opts?: { asScript?: boolean }): string;
+  fingerprintOf(json: unknown): string;
+  mergeParts(lists: Post[][]): Post[];
+  KEY_AUTO: string;
+  KEY_INDEX: string;
+  KEY_REDDIT: string;
+  keyFor(id: string): string;
+  libraryPosts(): Post[];
+  redditStatus(): RedditStatus;
+}
+
+/* --- app.ports ------------------------------------------------------------------- */
+
+interface PortsModule {
+  SHAPES: Record<string, string[]>;
+  /** Fail fast at boot when a bound implementation misses a method. */
+  assertPort<T>(name: string, impl: T): T;
 }
