@@ -754,6 +754,8 @@ interface MediaResolverPort {
   avatar(url: string, px?: number): string;
   download(media: Media): string;
   sources(media: Media, opts?: { localDir?: string }): MediaVariant[];
+  /** Only for Reddit: the playable file is silent and the sound rides a separate track. */
+  audio?(media: Media, opts?: { localDir?: string }): MediaVariant[];
 }
 
 interface PlatformPort {
@@ -1037,4 +1039,151 @@ interface SiteModule {
   forceMinutes(): number;
   forced(now?: Date): SiteStatus | null;
   streak(): number;
+}
+
+/* --- core.unreachable.policy / core.unreachable.scan ---------------------------- */
+
+/** id → true (proof it loads) | false (proof it does not) | null (a timeout, no evidence). */
+type ReachableMap = Record<string, boolean | null>;
+
+interface UnreachableFilterState {
+  filterOn: boolean;
+  /** null until the stored verdicts have loaded: the filter cannot be applied before that. */
+  reachable: ReachableMap | null;
+}
+
+interface UnreachableCounts {
+  total: number;
+  unreachable: number;
+  timeouts: number;
+  lastScan: number;
+  scanned: number;
+}
+
+interface ScanOutcome { id: string; reachable: boolean | null; reason?: string; at?: number }
+
+interface ScanReport {
+  checked: number;
+  cancelled: boolean;
+  results: ScanOutcome[];
+  total: number;
+  unreachable: number;
+  timeouts: number;
+  lastScan: number;
+  scanned: number;
+}
+
+interface UnreachablePolicyModule {
+  severity(reason: string): number;
+  scannable(posts: Post[], hasMedia?: (p: Post) => boolean): Post[];
+  summarise(results: Array<{ id: string; reason: string; at?: number }>): Array<{ id: string; reason: string; at: number }>;
+  isExcluded(state: UnreachableFilterState | null, id: string): boolean;
+  excluder(state: UnreachableFilterState | null): (p: Post) => boolean;
+  headline(s: { total: number; unreachable: number; lastScan: number }): string;
+}
+
+interface UnreachableScanModule {
+  scan(list: Post[], opts: { concurrency?: number; signal?: { cancelled: boolean }; onProgress?: (done: number, total: number, dead: number) => void }): Promise<ScanReport>;
+  probePost(post: Post, opts?: Record<string, unknown>): Promise<ScanOutcome>;
+  TIMEOUT: number;
+}
+
+/** The app.unreachable surface (declared earlier as a stub; completed here). */
+interface UnreachableAppModule {
+  load(): Promise<{ reachable: ReachableMap; lastScan: number }>;
+  isExcluded(id: string): boolean;
+  excluder(): (p: Post) => boolean;
+  unreachableIds(): string[];
+  counts(posts?: Post[]): UnreachableCounts;
+  run(opts?: { posts?: Post[]; onProgress?: (done: number, total: number, dead: number) => void }): Promise<ScanReport>;
+  cancel(): void;
+  isRunning(): boolean;
+  setFilter(on: boolean): void;
+  forget(id: string): void;
+  clear(): void;
+  state(): UnreachableFilterState;
+  on(): boolean;
+  readonly lastScan: number;
+  readonly loaded: boolean;
+}
+
+/* --- app.playback --------------------------------------------------------------- */
+
+interface PlayerAttachment {
+  /** Resolves to false when no source in the ladder can play. */
+  ready: Promise<boolean> | null;
+  media?: Media;
+  sources?: MediaVariant[];
+  idx?: number;
+  hls?: unknown;
+  hlsUrl?: string;
+  [extra: string]: any;
+}
+
+interface PlayerEnginePort {
+  attach(video: HTMLVideoElement, media: Media, opts?: { localDir?: string }): PlayerAttachment;
+  detach(video: HTMLVideoElement): void;
+  /** The live attachment for a pooled element, or null. Never clears src. */
+  reuse(video: HTMLVideoElement): PlayerAttachment | null;
+  currentSource(video: HTMLVideoElement): MediaVariant | null;
+  canHls(): boolean;
+}
+
+interface MediaPrefetchPort {
+  warm(video: HTMLVideoElement, url: string, opts?: Record<string, unknown>): unknown;
+  warmAhead(video: HTMLVideoElement, url: string, opts?: { duration?: number; bitrate?: number }): unknown;
+  [extra: string]: any;
+}
+
+interface PlaybackWireOptions {
+  post?: Post;
+  loop?: boolean;
+  onEnded?(handle: PlaybackHandle): void;
+  onProgress?(currentTime: number, duration: number): void;
+  resume?: boolean;
+  preload?: "none" | "metadata" | "auto";
+  posterSize?: "small" | "medium" | "large";
+}
+
+interface PlaybackState {
+  muted: boolean;
+  speed: number;
+  active: PlaybackHandle | null;
+  /** Once the user has ever unmuted, an autoplay retry must not force mute again. */
+  userUnmuted: boolean;
+}
+
+/** The lifecycle of one <video>: attach, play, pool, destroy. */
+interface PlaybackHandle {
+  video: HTMLVideoElement;
+  media: Media;
+  post: Post | null;
+  readonly isActive: boolean;
+  /** Attach through the PlayerEngine port. Idempotent: the decoder survives a repeat. */
+  attach(): PlayerAttachment | null;
+  play(): Promise<unknown>;
+  pause(): void;
+  toggle(): Promise<unknown> | void;
+  seek(sec: number): void;
+  seekBy(delta: number): void;
+  activate(): Promise<unknown>;
+  deactivate(): void;
+  /** Fully release: unbinds the element and detaches the source. */
+  destroy(): void;
+  /** Release the handle but keep the element and its decoder warm (ui.videoPool). */
+  poolDetach(): void;
+  syncAudioTrack?(): void;
+}
+
+interface PlaybackModule {
+  wire(video: HTMLVideoElement, media: Media, opts?: PlaybackWireOptions): PlaybackHandle;
+  pauseAll(): void;
+  resumeActive(): void;
+  setMuted(on: boolean): void;
+  toggleMuted(): void;
+  setSpeed(s: number): void;
+  readonly muted: boolean;
+  readonly speed: number;
+  readonly active: PlaybackHandle | null;
+  MIN_PROGRESS_SECONDS: number;
 }
