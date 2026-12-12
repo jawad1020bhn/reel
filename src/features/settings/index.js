@@ -201,7 +201,6 @@ XR.define("features.settings", ["ui.dom", "ui.icons", "ui.widgets", "ui.dialog",
       storage.estimate().then((e) => { est.textContent = e ? `${dom.bytes(e.used)} used of ${dom.bytes(e.quota)}` : ""; });
       const libs = h("div.lib-list", W.spinner());
       importer.libraries().then((items) => dom.replace(libs, items.map((d) => libraryRow(d, d.id === (src?.id === "auto" ? "auto" : src?.library?.id || src?.id)))));
-      const dead = activity.unavailableIds().length;
       return W.section("Data", "Libraries, backups and the storage this browser gives us",
         W.row("Libraries", "Switch, rename or remove the libraries stored in this browser", h("div.stack", libs, h("div.row-btns",
           W.btn("Import / replace", { icon: "upload", kind: "primary", size: "sm", onClick: () => nav.go("import") }),
@@ -209,7 +208,14 @@ XR.define("features.settings", ["ui.dom", "ui.icons", "ui.widgets", "ui.dialog",
         src?.error ? W.row("Last error", src.error, null, { cls: "row-error" }) : null,
         W.row("Keep text-only X posts", "Show X bookmarks without media (hidden by default). Reddit saves without media are never shown", W.toggle(P("keepTextOnly"), async (v) => { prefs.set({ keepTextOnly: v }); await importer.boot(); })),
         W.row("Local media folder", "Optional: a folder next to index.html holding <postId>_<n>.mp4/.jpg and <postId>_<n>-audio.mp4 (Reddit video sound); played before the CDN", h("input.input", { value: P("localMediaDir"), placeholder: "media", onchange: (e) => prefs.set({ localMediaDir: e.target.value.trim() }) })),
-        W.row("Media availability", "Check which posts still load from X. Dead ones are marked and can be hidden in one go.", healthControl(dead)),
+        /* This used to be a second, poster-only checker with its own "hide them all" button,
+           which is exactly how a post could be hidden because its THUMBNAIL 404'd while the
+           clip was fine. There is one checker now, on its own page, and it probes the media
+           the player actually needs. What stays here is the switch and a way in. */
+        W.row("Unreachable posts", "Posts whose media a scan found missing. Keep them out of the feeds without deleting anything — they stay openable on this page.",
+          h("div.row-btns",
+            W.toggle(P("hideUnreachable") === true, (v) => { XR.resolve("app.unreachable").setFilter(v); render(); }),
+            W.btn("Open Unreachable", { icon: "alert", size: "sm", onClick: () => nav.go("unreachable") }))),
         /* Offered only when the browser has a real prompt and the user has not
            already installed or dismissed it. Never a banner, never a nag. */
         install.shouldOffer
@@ -264,23 +270,7 @@ XR.define("features.settings", ["ui.dom", "ui.icons", "ui.widgets", "ui.dialog",
           W.iconBtn("edit", "Rename…", async () => { const name = await dialog.prompt("", { title: "Rename library", value: d.label, ok: "Save" }); if (name) { await importer.renameLibrary(d.id, name); render(); } }, { size: 16 }),
           W.iconBtn("trash", "Remove", async () => { if (await dialog.confirm(`Remove “${d.label}” from this browser?`, { ok: "Remove", danger: true })) { await importer.removeLibrary(d.id); actions.toast("Library removed", "success"); render(); } }, { size: 16, cls: "btn-danger-ghost" })));
     }
-    function healthControl(dead) {
-      const health = XR.resolve("app.health");
-      const status = h("span.muted.small", dead ? `${dead} marked unavailable` : "");
-      const bar = h("div.progress-line", h("span"));
-      const run = W.btn("Check now", { icon: "zap", size: "sm", onClick: async () => {
-        if (health.isRunning) { health.cancel(); return; }
-        run.querySelector("span") && (run.querySelector("span").textContent = XR.resolve("core.i18n").t("Stop"));
-        bar.classList.add("on");
-        const res = await health.run({ concurrency: 6, onProgress: (p) => { bar.firstChild.style.transform = `scaleX(${(p.done / Math.max(1, p.total)).toFixed(4)})`; status.textContent = `${p.done}/${p.total} · ${p.dead} dead`; } });
-        bar.classList.remove("on");
-        status.textContent = res.cancelled ? `Stopped · ${res.dead} dead so far` : `${res.checked} checked · ${res.dead} unavailable · ${res.unknown} unknown`;
-        run.querySelector("span") && (run.querySelector("span").textContent = XR.resolve("core.i18n").t("Check now"));
-      } });
-      return h("div.stack", h("div.row-btns", run,
-        W.btn("Hide all unavailable", { size: "sm", onClick: async () => { const ids = activity.unavailableIds(); for (const id of ids) activity.toggleHidden(id, true); actions.toast(`${ids.length} posts hidden`, "success"); } }),
-        W.btn("Clear marks", { size: "sm", onClick: () => { activity.clearUnavailable(); status.textContent = ""; } })), bar, status);
-    }
+
     /* Whether the decoder pool is actually working. A pooled swipe should show hits
        climbing; hits stuck at zero means every swipe is still cold, which is the exact
        regression this whole mechanism exists to prevent. */

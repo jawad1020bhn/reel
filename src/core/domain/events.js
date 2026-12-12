@@ -5,6 +5,9 @@ XR.define("core.domain.events", [], function () {
   return Object.freeze({
     /** {source, count, label} — the catalog was (re)loaded from a dataset. */
     DATASET_CHANGED: "dataset:changed",
+    /* a media-availability scan found something, the filter was switched, or the verdicts
+       were cleared — the feeds must re-query (see app.unreachable) */
+    UNREACHABLE_CHANGED: "unreachable:changed",
     /** {id} — a post was permanently removed from the shared data file. */
     POST_DELETED: "post:deleted",
     /** {phase, message, progress?} — long running import/index work. */

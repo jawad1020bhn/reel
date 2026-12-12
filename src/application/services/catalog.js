@@ -6,8 +6,8 @@
    after the Settings toggles Show X posts / Show Reddit posts. Every query, rail and
    count reads `posts`, so hiding a source is one filter here. Toggling rebuilds the
    indexes from `all`, so nothing is re-imported or lost. */
-XR.define("app.catalog", ["core.domain.model", "core.query.engine", "core.ranking.rails", "core.util", "core.events", "core.domain.events", "app.activity", "app.prefs"],
-  function (model, engine, rails, util, events, EV, activity, prefs) {
+XR.define("app.catalog", ["core.domain.model", "core.query.engine", "core.ranking.rails", "core.util", "core.events", "core.domain.events", "app.activity", "app.prefs", "app.unreachable"],
+  function (model, engine, rails, util, events, EV, activity, prefs, unreachable) {
     "use strict";
 
     const state = {
@@ -35,6 +35,10 @@ XR.define("app.catalog", ["core.domain.model", "core.query.engine", "core.rankin
       isHidden: (id) => activity.isHidden(id) || (prefs.get("hideSensitive") && !!state.byId.get(id)?.flags.sensitive),
       inCollection: (cid, id) => activity.inCollection(cid, id),
       isUnavailable: (id) => activity.isUnavailable(id),
+      /* Out of the feeds when a scan found the media unreachable AND the user asked to keep
+         those out (app.unreachable owns both halves). Distinct from isUnavailable, which is
+         the older poster-only health mark and only ever demotes. */
+      isExcluded: (id) => unreachable.isExcluded(id),
       isDuplicate: (id) => state.dupOf.has(id),
       progressOf: (p) => activity.progressOf(p),
       progressAt: (p) => activity.progressAt(p),

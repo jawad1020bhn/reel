@@ -19,7 +19,7 @@ XR.define("core.query.engine", ["core.query.search", "core.util"], function (sea
   "use strict";
 
   const KINDS = ["all", "video", "short", "long", "photo", "carousel", "gif", "text"];
-  const STATES = ["all", "unseen", "seen", "starred", "hidden", "progress"];
+  const STATES = ["all", "unseen", "seen", "starred", "hidden", "progress", "unreachable"];
   const SORTS = ["saved", "newest", "oldest", "likes", "views", "longest", "shortest", "random", "smart", "creator"];
 
   const DEFAULT = Object.freeze({ q: "", kind: "all", state: "all", creator: "", collection: "", month: "", savedMonth: "", sort: "saved", seed: 0, limit: 0 });
@@ -55,6 +55,8 @@ XR.define("core.query.engine", ["core.query.search", "core.util"], function (sea
       case "starred": return (p) => ctx.isStarred(p.id);
       case "hidden": return (p) => ctx.isHidden(p.id);
       case "progress": return (p) => { const pr = ctx.progressOf(p); return pr > 0.03 && pr < 0.97; };
+      /* the one list that deliberately contains what the default filter removes */
+      case "unreachable": return (p) => !!ctx.isExcluded?.(p.id);
       default: return null;
     }
   }
@@ -404,6 +406,13 @@ XR.define("core.query.engine", ["core.query.search", "core.util"], function (sea
     const st = stateTest(spec.state, ctx); if (st) tests.push(st);
     // Hidden posts stay out of every list unless explicitly asked for.
     if (spec.state !== "hidden") tests.push((p) => !ctx.isHidden(p.id));
+    /* A post whose media a scan found unreachable is filtered out of every list, exactly
+       the way a hidden one is — but the exception is different: "unreachable" is a view,
+       not a property of the post, so the page that owns the verdicts can ask for them
+       explicitly with spec.state === "unreachable" and get them back. The predicate is
+       derived from the scan each time (see app.unreachable), so a post whose media
+       returns shows up again on the next query without anything being undone. */
+    if (spec.state !== "unreachable" && ctx.isExcluded) tests.push((p) => !ctx.isExcluded(p.id));
     // Text-only posts only show when asked for.
     if (spec.kind !== "text" && !/\bis:text\b/.test(spec.q)) tests.push((p) => p.media.length > 0);
     if (spec.creator) tests.push((p) => p.author.username.toLowerCase() === spec.creator);
@@ -459,7 +468,7 @@ XR.define("core.query.engine", ["core.query.search", "core.util"], function (sea
     const parts = [];
     const kindLabel = { video: "Videos", short: "Shorts", long: "Long videos", photo: "Photos", carousel: "Carousels", gif: "GIFs", text: "Text posts" }[s.kind];
     if (kindLabel) parts.push(kindLabel);
-    const stateLabel = { unseen: "unseen", seen: "seen", starred: "starred", hidden: "hidden", progress: "in progress" }[s.state];
+    const stateLabel = { unseen: "unseen", seen: "seen", starred: "starred", hidden: "hidden", progress: "in progress", unreachable: "unreachable" }[s.state];
     if (stateLabel) parts.push(stateLabel);
     if (s.creator) parts.push("@" + s.creator);
     if (s.month) parts.push(s.month);

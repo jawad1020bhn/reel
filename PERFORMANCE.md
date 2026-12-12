@@ -73,6 +73,31 @@ in source. Only `segmented-sm` was genuinely unreachable (no caller ever passes
 here because it will come up again: **a class name that appears nowhere in `src` is evidence
 of a string, not of dead code.**
 
+### Unreachable: a filter, not a deletion
+
+The error this answers is "couldn't load this video. the source may be unreachable" — the
+post is still in the library, and the feed keeps dealing it.
+
+The important decision is what "exclude" means. It is **derived, never stored**: a post is
+out of the feeds exactly while the user's switch is on AND the last scan called its media
+unreachable. Nothing is deleted, so a star, a collection or a watched position cannot be lost
+to a filter, and a post whose media comes back returns on the next query with nothing undone.
+Posts the scan never looked at (imported after the last scan, or text-only) are never
+excluded: absence of evidence is not evidence, and a post vanishing on its own looks like
+data loss.
+
+The old Settings checker was removed rather than kept beside the new one. It probed each
+post's **thumbnail** only, so it called every clip "fine" whose poster was still cached — and
+its "Hide all unavailable" button would then hide a working clip because one image 404'd.
+The scan now probes the media the player actually needs, and does it per kind: an `Image()`
+for stills, a `HTMLVideoElement` at `preload="metadata"` for clips. A timeout is recorded as
+*no answer*, never as dead, because marking a slow post unreachable on a bad connection is
+the one failure that looks like the app losing posts.
+
+Cost: the policy and scanner are eager (the feed's filter runs inside every query), the page
+is lazy. `app.health` (5.9K) went away with its button, so first paint is 600.8K against the
+same 604K ceiling.
+
 ## What changed
 
 ### Swipe physics (the feel gap)

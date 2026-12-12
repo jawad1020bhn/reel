@@ -1,8 +1,8 @@
 /* shell.app — boot sequence and global wiring.
    Order matters: storage → prefs → theme → activity → lock → catalog data →
    features → layout → router → outlet. Each step reports to the splash. */
-XR.define("shell.app", ["ui.dom", "ui.keys", "ui.toast", "ui.dialog", "ui.menu", "ui.press", "app.ports.storage", "app.ports.platform", "app.migrations", "app.diagnostics", "app.prefs", "app.activity", "app.lock", "app.importer", "app.catalog", "app.features", "app.nav", "app.startupIntent", "app.playback", "shell.theme", "shell.layout", "shell.outlet", "shell.lockGate", "shell.siteGate", "shell.availability", "shell.splash", "app.ports.offlineCache", "app.ports.installApp", "app.lazyIntent", "core.events", "core.domain.events"],
-  function (dom, keys, toast, dialog, menu, press, storage, platform, migrations, diag, prefs, activity, lock, importer, catalog, features, nav, startupIntent, playback, theme, layout, outlet, lockGate, siteGate, availability, splash, offline, install, lazyIntent, events, EV) {
+XR.define("shell.app", ["ui.dom", "ui.keys", "ui.toast", "ui.dialog", "ui.menu", "ui.press", "app.ports.storage", "app.ports.platform", "app.migrations", "app.diagnostics", "app.prefs", "app.activity", "app.unreachable", "app.lock", "app.importer", "app.catalog", "app.features", "app.nav", "app.startupIntent", "app.playback", "shell.theme", "shell.layout", "shell.outlet", "shell.lockGate", "shell.siteGate", "shell.availability", "shell.splash", "app.ports.offlineCache", "app.ports.installApp", "app.lazyIntent", "core.events", "core.domain.events"],
+  function (dom, keys, toast, dialog, menu, press, storage, platform, migrations, diag, prefs, activity, unreachable, lock, importer, catalog, features, nav, startupIntent, playback, theme, layout, outlet, lockGate, siteGate, availability, splash, offline, install, lazyIntent, events, EV) {
     "use strict";
 
     async function start() {
@@ -27,6 +27,9 @@ XR.define("shell.app", ["ui.dom", "ui.keys", "ui.toast", "ui.dialog", "ui.menu",
         theme.start();
         splash.set("Loading your activity…");
         await activity.load();
+        /* The media-availability verdicts must be here before the first query, or the feed
+           briefly deals posts the user asked to keep out and then re-renders them away. */
+        await unreachable.load();
         await lock.load();
         diag.mark("activity:ready");
         splash.set("Reading posts…");

@@ -27,6 +27,10 @@ window.XREELS_MANIFEST = {
        desktop nav, which is already at its width at 1024px */
     { id: "history", title: "History", icon: "clock", route: "/history", nav: true, order: 105, key: "y", scripts: ["src/features/history/history-math.js", "src/features/history/index.js"], styles: ["styles/features/history.css"] },
     { id: "settings", title: "Settings", icon: "settings", route: "/settings", nav: true, order: 110, key: "s", scripts: ["src/features/settings/index.js"], styles: ["styles/features/settings.css"] },
+    /* next to History in the secondary group. Lazy like the rest: the page is opened on
+       purpose, and the scan it drives is a service that is already eager because the feed
+       asks it which posts to leave out. */
+    { id: "unreachable", title: "Unreachable", icon: "alert", route: "/unreachable", nav: true, order: 108, key: "u", back: true, scripts: ["src/features/unreachable/index.js"], styles: ["styles/features/unreachable.css"] },
     { id: "viewer", title: "Viewer", icon: "maximize", route: null, nav: false, order: 900, scripts: ["src/features/viewer/index.js"], styles: ["styles/features/viewer.css"] },
     /* Reachable only by key (mod+k) or the header button, so it is pure payload until
        asked for: 9.0K of palette + 4.5K of its CSS off every first paint. app.lazyIntent
@@ -62,6 +66,8 @@ window.XREELS_MANIFEST = {
     "src/core/adapters/xreels.js",
     "src/core/adapters/generic.js",
     "src/core/query/search.js",
+    "src/features/unreachable/policy.js",
+    "src/features/unreachable/scan.js",
     "src/core/query/engine.js",
     "src/core/ranking/rails.js",
     "src/application/ports.js",
@@ -69,6 +75,7 @@ window.XREELS_MANIFEST = {
     "src/application/services/diagnostics.js",
     "src/application/services/preferences.js",
     "src/application/services/activity.js",
+    "src/application/services/unreachable.js",
     "src/application/services/catalog.js",
     "src/application/services/importer.js",
     "src/application/services/feed-context.js",
@@ -79,7 +86,6 @@ window.XREELS_MANIFEST = {
     "src/application/services/lock.js",
     "src/application/services/site.js",
     "src/application/services/media.js",
-    "src/application/services/health.js",
     "src/application/services/actions.js",
     "src/application/services/features.js",
     "src/application/services/lazy-intent.js",

@@ -1,0 +1,161 @@
+/* app.unreachable — one place that remembers which posts' media no longer loads.
+
+   The feed needs this answer on every query (it decides what stays out of the main
+   content), and a page needs it on demand. Both read from here, so they can never
+   disagree. Two pieces of state:
+
+     · reachable — the last scan's verdict per post id. Only posts that were actually
+       probed appear; a post the scan never looked at has no verdict and is therefore
+       never hidden (absence of evidence is not evidence).
+     · filter    — the user's switch. It is a preference, because "keep the dead ones out
+       of my feed" is a choice about their library, not a transient view state.
+
+   The verdicts live in the storage port (not app.activity) because they are about the
+   SOURCE, not about the user's behaviour: clearing "unavailable" marks in Settings is a
+   different intention from a scan that found a 404, and one should not silently undo the
+   other. A scan is cancellable and reports through DATASET_PROGRESS with phase
+   "unreachable", the same channel the old health check used, so any screen can show it. */
+/* Deliberately NOT dependent on app.catalog: the catalog depends on this module (every
+   query asks it which posts to leave out), so a dependency back would be a cycle. The two
+   places that need the post list take it as an argument instead. */
+XR.define("app.unreachable", ["app.ports.storage", "app.prefs", "features.unreachable.policy", "features.unreachable.scan", "core.events", "core.domain.events"],
+  function (storage, prefs, policy, scan, events, EV) {
+    "use strict";
+    const KEY = "xreels.unreachable.v1";
+
+    /* id → true|false. Only ids that were probed. */
+    let reachable = {};
+    let lastScan = 0;
+    let loaded = false;
+    let loading = null;
+    let running = null;
+
+    const on = () => prefs.get("hideUnreachable") !== false;
+
+    async function load() {
+      if (loading) return loading;
+      loading = (async () => {
+        try {
+          const stored = await storage.get(KEY);
+          if (stored && typeof stored === "object") {
+            if (stored.reachable && typeof stored.reachable === "object") reachable = { ...stored.reachable };
+            lastScan = Number(stored.at) || 0;
+          }
+        } catch (err) { console.warn("[unreachable] load failed", err); }
+        loaded = true;
+        /* The filter can only be applied once the verdicts are here, or the first paint
+           after a reload would briefly show posts that are about to be filtered. */
+        events.bus.emit(EV.UNREACHABLE_CHANGED, { filtered: on(), lastScan });
+        return { reachable, lastScan };
+      })();
+      return loading;
+    }
+
+    function persist() {
+      storage.set(KEY, { reachable, at: lastScan }).catch(() => {});
+    }
+
+    /** The filter's state object, in the shape app.unreachable.policy expects. */
+    function state() { return { filterOn: on(), reachable: loaded ? reachable : null }; }
+
+    /** True when this post should stay out of the main content right now. */
+    function isExcluded(id) { return policy.isExcluded(state(), id); }
+
+    /** The predicate every query and feed uses. Cheap: one object read per post. */
+    function excluder() { return policy.excluder(state()); }
+
+    /** Ids the last scan called unreachable, worst first. */
+    function unreachableIds() {
+      return policy.summarise(
+        Object.keys(reachable).filter((id) => reachable[id] === false).map((id) => ({ id, reason: "missing", at: lastScan })),
+      ).map((r) => r.id);
+    }
+
+    /** @param {Array} [posts] the library to count over (the caller has the catalog) */
+    const counts = (posts = []) => ({
+      total: policy.scannable(posts).length,
+      unreachable: Object.values(reachable).filter((v) => v === false).length,
+      timeouts: Object.values(reachable).filter((v) => v === null).length,
+      lastScan,
+      scanned: Object.keys(reachable).length,
+    });
+
+    /**
+     * Scan every source. Cancellable; a second call while one is running returns the first.
+     * @param {{posts?: Array, onProgress?: Function}} opts  `posts` is the library to scan
+     *        (the caller passes catalog.posts; passing nothing scans nothing, which is
+     *        better than silently scanning a different library than the page shows).
+     */
+    function run(opts = {}) {
+      if (running) return running.promise;
+      const list = policy.scannable(opts.posts || []);
+      const signal = { cancelled: false };
+      const report = (done, total, dead) => events.bus.emit(EV.DATASET_PROGRESS, {
+        phase: "unreachable",
+        message: `Checked ${done}/${total} · ${dead} unreachable`,
+        progress: total ? done / total : 1,
+      });
+      const promise = scan.scan(list, {
+        concurrency: 6,
+        signal,
+        onProgress: (done, total, dead) => { opts.onProgress?.(done, total, dead); if (done % 5 === 0 || done === total) report(done, total, dead); },
+      }).then((res) => {
+        const next = { ...reachable };
+        for (const r of res.results) {
+          if (r.reachable === null) next[r.id] = null;       // no answer: not a finding
+          else next[r.id] = r.reachable;
+        }
+        reachable = next;
+        lastScan = Date.now();
+        loaded = true;
+        persist();
+        running = null;
+        events.bus.emit(EV.UNREACHABLE_CHANGED, { filtered: on(), lastScan });
+        events.bus.emit(EV.DATASET_CHANGED, { reason: "unreachable-scan" });
+        events.bus.emit(EV.DATASET_PROGRESS, { phase: "unreachable-done", message: `${res.results.filter((r) => r.reachable === false).length} unreachable of ${res.checked}`, progress: 1 });
+        return { checked: res.checked, cancelled: res.cancelled || signal.cancelled, results: res.results, ...counts(opts.posts || []) };
+      }).catch((err) => {
+        running = null;
+        console.warn("[unreachable] scan failed", err);
+        throw err;
+      });
+      running = { promise, cancel: () => { signal.cancelled = true; } };
+      return promise;
+    }
+
+    const cancel = () => running?.cancel();
+    const isRunning = () => !!running;
+
+    /** The user's switch. Turning it off restores everything; nothing was deleted. */
+    function setFilter(onOff) {
+      prefs.set({ hideUnreachable: !!onOff });
+      events.bus.emit(EV.UNREACHABLE_CHANGED, { filtered: !!onOff, lastScan });
+      events.bus.emit(EV.DATASET_CHANGED, { reason: "unreachable-filter" });
+    }
+
+    /** One post loads again: drop its verdict. The smallest useful undo, and the one the
+        Unreachable page offers per row — a single post should not need a whole re-scan. */
+    function forget(id) {
+      if (!(id in reachable)) return;
+      const next = { ...reachable };
+      delete next[id];
+      reachable = next;
+      persist();
+      events.bus.emit(EV.UNREACHABLE_CHANGED, { filtered: on(), lastScan });
+      events.bus.emit(EV.DATASET_CHANGED, { reason: "unreachable-forget" });
+    }
+
+    /** Forget every verdict: the feeds go back to showing everything. */
+    function clear() {
+      reachable = {}; lastScan = 0; persist();
+      events.bus.emit(EV.UNREACHABLE_CHANGED, { filtered: on(), lastScan: 0 });
+      events.bus.emit(EV.DATASET_CHANGED, { reason: "unreachable-clear" });
+    }
+
+    return {
+      load, isExcluded, excluder, unreachableIds, counts, run, cancel, isRunning,
+      setFilter, forget, clear, state, on,
+      get lastScan() { return lastScan; },
+      get loaded() { return loaded; },
+    };
+  });

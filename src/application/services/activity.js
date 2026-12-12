@@ -103,7 +103,12 @@ XR.define("app.activity", ["app.ports.storage", "core.events", "core.domain.even
   }
 
   /* --------------------------------------------------------- unavailable -- */
-  /* posts whose media no longer loads from X (found by app.health or by the player) */
+  /* The poster-only health marks. Still read by the catalog, the search syntax and Insights,
+     but nothing writes them any more: app.health was removed when the Unreachable page took
+     over, because a checker that only loads the thumbnail cannot tell a dead clip from a
+     dead poster — and marking a clip dead on one failed image is worse than not checking.
+     Kept, not deleted, so an existing install's marks and the :unavailable query still mean
+     something; clearUnavailable() is still reachable from the console. */
   const isUnavailable = (id) => !!data.unavailable[id];
   function markUnavailable(ids, on = true) {
     const list = Array.isArray(ids) ? ids : [ids];

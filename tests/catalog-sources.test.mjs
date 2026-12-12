@@ -23,10 +23,17 @@ XR.provide("app.activity", {
   isUnavailable: () => false, progressOf: () => null, progressAt: () => 0, creatorAffinity: () => ({}),
   collections: () => [], recentOpens: () => [], counts: () => ({ seen: 0, starred: 0, hidden: 0, progress: 0, collections: 0 }),
 });
+XR.provide("app.unreachable", {
+  /* the real service owns the scan verdicts; a fixture that never scans has none, so
+     nothing is excluded — exactly the default state of a fresh install */
+  isExcluded: () => false,
+});
+
 const events = XR.resolve("core.events");
 const EV = XR.resolve("core.domain.events");
 const model = XR.resolve("core.domain.model");
 const catalog = XR.resolve("app.catalog");
+const plain = (v) => JSON.parse(JSON.stringify(v));
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 const ids = (list) => Array.from(list, (p) => p.id);
 const setPref = async (patch) => {
@@ -112,4 +119,21 @@ test("\"Images only\" is subordinate to the Reddit switch: Reddit off hides ever
   assert.deepEqual(ids(catalog.posts), ["1", "t3_pic"], "the sub-switch value survived while Reddit was off");
   await setPref({ redditImagesOnly: false });
   assert.deepEqual(ids(catalog.posts), ["1", "t3_pic", "t3_vid"]);
+});
+
+test("unreachable: a scanned-dead post leaves every list, and comes back when asked for", async () => {
+  const reachable = { dead: false, alive: true };
+  Object.assign(values, {});
+  /* drive the catalog's own predicate, which is what every query calls */
+  const ctx = catalog.ctx;
+  assert.equal(ctx.isExcluded("dead"), false, "filter off: nothing is excluded however dead it is");
+  /* the filter is a pref plus a verdict map; emulate both sides of app.unreachable */
+  const engine = XR.resolve("core.query.engine");
+  const posts = [xPost("alive", "a"), xPost("dead", "b"), xPost("unknown", "c")];
+  const withFilter = { ...ctx, isExcluded: (id) => reachable[id] === false };
+  const run = (state) => engine.run(posts, { state }, withFilter).items.map((p) => p.id).sort();
+  assert.deepEqual(plain(run("all")), ["alive", "unknown"], "the dead post is out; the unscanned one stays");
+  assert.deepEqual(plain(run("unreachable")), ["dead"], "the page can still list it by asking for that state");
+  /* turning the filter off brings it straight back — nothing was deleted */
+  assert.deepEqual(plain(engine.run(posts, { state: "all" }, { ...ctx, isExcluded: () => false }).items.map((p) => p.id).sort()), ["alive", "dead", "unknown"]);
 });
