@@ -429,6 +429,8 @@ interface StoragePort {
   set(key: string, value: any): Promise<unknown>;
   remove(key: string): Promise<unknown>;
   keys?(): Promise<string[]>;
+  /** Drop everything this tier holds (the PIN gate erases local data with it). */
+  clear(): Promise<unknown>;
   estimate(): Promise<{ usage: number; quota: number } | null>;
 }
 
@@ -1023,6 +1025,8 @@ interface SiteCheck {
   ok: boolean;
   reason: null | "wrong" | "closed";
   status: SiteStatus | null;
+  /** Consecutive right passcodes entered while closed; 1 on the first. Only present on
+      the "right passcode, wrong time" verdict — an accepted passcode carries neither. */
   streak?: number;
   tries?: number;
   forced?: boolean;
@@ -1047,7 +1051,7 @@ interface SiteModule {
   seed(): string;
   graceMinutes(): number;
   status(now?: Date): SiteStatus;
-  phase(s?: SiteStatus): AvailabilityPhase;
+  phase(s?: SiteStatus | null): AvailabilityPhase;
   forceTries(): number;
   forceMinutes(): number;
   forced(now?: Date): SiteStatus | null;
@@ -1649,9 +1653,9 @@ interface PullToShuffleModule {
 /* --- ui.toast ------------------------------------------------------------------- */
 
 interface ToastOptions {
-  /** Optional only because show() can be called with no argument at all (it then has no
-      text); every real caller passes one. */
-  message?: string;
+  /** A node is accepted so a live countdown can update in place. Optional only because
+      show() can be called with no argument at all; every real caller passes one. */
+  message?: string | HTMLElement;
   kind?: "info" | "success" | "error";
   /** Undo / Retry / Open: a toast with an action never times out and is never evicted. */
   action?: { label: string; run(): void };
@@ -2273,3 +2277,109 @@ interface RailHandle<T> {
 interface RailModule {
   createRail<T>(opts: RailOptions<T>): RailHandle<T>;
 }
+
+/* --- shell.splash ---------------------------------------------------------------- */
+
+interface SplashModule {
+  show(discreet?: boolean): void;
+  set(text: string): void;
+  hide(): void;
+  fail(error: unknown): void;
+  /** Remove the markup-only splash index.html paints before any script runs. */
+  clear(): void;
+  adopt(): void;
+}
+
+/* --- shell.theme ----------------------------------------------------------------- */
+
+interface ThemeModule {
+  start(): void;
+  apply(): void;
+  /** The section name shown in the tab title; omitted = keep the current one. */
+  setTitle(section?: string): void;
+  /** layout = the route feature; only `layout` is read. */
+  setLayout(feature?: FeatureManifest | null): void;
+  resolvedTheme(): "dark";
+  APP_TITLE: string;
+}
+
+/* --- shell.lockGate -------------------------------------------------------------- */
+
+interface LockGateModule {
+  start(): void;
+  show(): void;
+  hide(): void;
+}
+
+/* --- shell.availability ---------------------------------------------------------- */
+
+interface AvailabilityShellModule {
+  start(doc?: Document): boolean;
+  stop(): void;
+  arm(): void;
+  tick(): void;
+  lock(): Promise<void>;
+  nowMs(): number;
+  readonly closesAt: number;
+  readonly graceUntil: number;
+  readonly locking: boolean;
+}
+
+/* --- shell.siteGate -------------------------------------------------------------- */
+
+interface SiteGateOptions { reason?: "closed" | "first" | string; [extra: string]: unknown }
+
+interface SiteGateModule {
+  /** Never resolves while the gate stays up (the caller is meant to stop there). */
+  ensure(opts?: SiteGateOptions): Promise<boolean | void>;
+  show(opts?: SiteGateOptions): void;
+  showClosed(): void;
+  hide(): void;
+  isShown(): boolean;
+}
+
+/* --- shell.outlet ---------------------------------------------------------------- */
+
+interface OutletModule {
+  start(outletEl: HTMLElement): void;
+  readonly current: RegisteredFeature | null;
+  readonly host: HTMLElement | null;
+}
+
+/* --- shell.layout ---------------------------------------------------------------- */
+
+interface LayoutEls {
+  app: HTMLElement;
+  header: HTMLElement;
+  nav: HTMLElement;
+  chips: HTMLElement;
+  pill: HTMLElement;
+  outlet: HTMLElement;
+  main: HTMLElement;
+  mobileNav: HTMLElement;
+  mobilePill: HTMLElement;
+  moreBtn: HTMLElement;
+  context: HTMLElement;
+  scrim: HTMLElement;
+  phoneIds: string[];
+  search: HTMLInputElement;
+  searchBtn: HTMLElement;
+  searchIsOpen(): boolean;
+  openSearch(): void;
+  closeSearch(opts?: { instant?: boolean; restore?: boolean }): void;
+  source: HTMLElement;
+  back: HTMLElement;
+}
+
+interface LayoutModule {
+  build(): LayoutEls;
+  setActive(route: Route): void;
+  /** The `/` shortcut: opens the header search field. */
+  focusSearch(): void;
+  readonly els: LayoutEls | null;
+  readonly outlet: HTMLElement | undefined;
+}
+
+/* --- shell.app ------------------------------------------------------------------- */
+
+interface AppShellModule { start(): Promise<void> }

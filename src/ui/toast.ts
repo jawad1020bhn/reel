@@ -27,7 +27,7 @@ XR.define("ui.toast", ["ui.dom", "ui.icons", "core.events", "core.domain.events"
     const sticky = !!action;
     const el = dom.h("div.toast", { class: "toast-" + kind },
       icons.icon(icon || (kind === "error" ? "alert" : kind === "success" ? "check" : "info"), 18),
-      dom.h("span.toast-msg", typeof message === "string" ? i18n.t(message) : (message as unknown as string | Node)),
+      dom.h("span.toast-msg", typeof message === "string" ? i18n.t(message) : message),
       action ? dom.h("button.btn.btn-ghost.btn-sm.toast-action", { onclick: () => { try { action.run(); } finally { dismiss(); } } }, i18n.t(action.label)) : null,
       dom.h("button.toast-x", { "aria-label": "Dismiss", onclick: () => dismiss() }, icons.icon("x", 14)));
     /* the newest sits closest to the thumb; the stack grows upward from there */
