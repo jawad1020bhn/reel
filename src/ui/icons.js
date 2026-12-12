@@ -93,11 +93,13 @@ XR.define("ui.icons", [], function () {
     const d = P[name] || P.sparkles;
     const svg = document.createElementNS(NS, "svg");
     svg.setAttribute("viewBox", "0 0 24 24");
-    svg.setAttribute("width", size); svg.setAttribute("height", size);
+    svg.setAttribute("width", String(size));
+    svg.setAttribute("height", String(size));
     svg.setAttribute("fill", filled ? "currentColor" : "none");
     svg.setAttribute("stroke", "currentColor");
     svg.setAttribute("stroke-width", filled ? "1.5" : "1.9");
-    svg.setAttribute("stroke-linecap", "round"); svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
     svg.setAttribute("aria-hidden", "true");
     svg.setAttribute("class", "icon icon-" + name + (cls ? " " + cls : ""));
     const path = document.createElementNS(NS, "path");

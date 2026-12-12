@@ -1520,3 +1520,122 @@ interface PrefetchStats {
   queued: number;
   hitRate: number;
 }
+
+/* --- ui math (the pure halves of the gesture and wall modules) ------------------- */
+
+interface ZoomState { scale: number; x: number; y: number }
+interface ZoomSize { w: number; h: number }
+interface ZoomLimits { x: number; y: number }
+/** The object-fit box plus the drawn image inside it, before any zoom. */
+interface ZoomBox { w: number; h: number; drawnW: number; drawnH: number }
+
+interface WallWindow { from: number; to: number; total: number; hasPrev: boolean; hasNext: boolean }
+
+/* --- ui.dom --------------------------------------------------------------------- */
+
+type DomChild = Node | string | number | null | undefined | boolean;
+
+/** The props h() accepts; an unknown key is applied as an attribute. */
+interface DomProps {
+  class?: string;
+  className?: string;
+  id?: string;
+  style?: Record<string, string>;
+  dataset?: Record<string, string>;
+  html?: string;
+  text?: string;
+  ref?: (el: HTMLElement) => void;
+  aria?: Record<string, string>;
+  [key: string]: unknown;
+}
+
+interface DomModule {
+  h(spec: string, props?: DomProps | DomChild | DomChild[] | null, ...children: DomChild[]): HTMLElement;
+  frag(...children: DomChild[]): DocumentFragment;
+  clear<T extends Element>(el: T): T;
+  replace(el: Element, ...children: DomChild[]): Element | DocumentFragment;
+  append(el: Element | DocumentFragment, children: DomChild[]): Element | DocumentFragment;
+  on(target: EventTarget, type: string, fn: EventListener, opts?: AddEventListenerOptions | boolean): () => void;
+  delegate(parent: Element, type: string, selector: string, fn: (e: Event, matched: Element) => void, opts?: AddEventListenerOptions | boolean): () => void;
+  escape(s: unknown): string;
+  compact(n: number | null | undefined): string;
+  duration(sec: number): string;
+  hours(sec: number): string;
+  relative(ts: number | null | undefined, now?: number): string;
+  date(ts: number | null | undefined): string;
+  dateTime(ts: number | null | undefined): string;
+  bytes(n: number): string;
+  greeting(d?: Date): string;
+  richText(text: string, handlers?: { onTag?(tag: string): void; onUser?(user: string): void }): DocumentFragment;
+  rafThrottle<A extends unknown[]>(fn: (...args: A) => void): (...args: A) => void;
+  isEditable(el: Element | null): boolean;
+}
+
+/* --- ui.icons / ui.keys --------------------------------------------------------- */
+
+interface IconsModule {
+  icon(name: string, size?: number, opts?: { filled?: boolean; cls?: string }): SVGSVGElement;
+  names(): string[];
+  PATHS: Record<string, string>;
+}
+
+interface KeyBinding {
+  handler(e: KeyboardEvent): void;
+  desc: string;
+  allowInInput: boolean;
+}
+
+interface KeysModule {
+  bind(scope: string, combo: string, handler: (e: KeyboardEvent) => void, opts?: { desc?: string; allowInInput?: boolean }): () => void;
+  unbindScope(scope: string): void;
+  push(scope: string): void;
+  pop(scope: string): void;
+  start(target?: Document | EventTarget): void;
+  list(): Array<{ scope: string; combo: string; desc: string }>;
+  norm(e: KeyboardEvent): string;
+}
+
+/* --- ui.idle / ui.imageload ----------------------------------------------------- */
+
+interface IdleHandle {
+  cancel(): boolean;
+  _timer: ReturnType<typeof setTimeout>;
+  readonly active: boolean;
+}
+
+interface IdleModule {
+  /** Arms one timer; arming again replaces the pending one. */
+  arm(opts?: { after?: number; onIdle?(): void; shouldIdle?: (() => boolean) | null }): IdleHandle;
+  stop(): boolean;
+  readonly armed: boolean;
+}
+
+interface ImageLoadModule {
+  install(): void;
+  sweep(root: Element | Document | null): void;
+}
+
+/* --- core.i18n ------------------------------------------------------------------ */
+
+interface I18nModule {
+  /** Look up a key, then fill `{name}` placeholders from `params`. */
+  t(key: string | null, params?: Record<string, string | number>): string;
+  /** Plural-aware: tn(n, "one post", "{n} posts"). */
+  tn(n: number, one: string, many: string): string;
+  register(code: string, dict: Record<string, unknown>, meta?: Record<string, unknown>): void;
+  setLocale(code: string): void;
+  readonly locale: string;
+  dir(): "ltr" | "rtl";
+  isRTL(): boolean;
+  locales(): string[];
+  onChange(fn: (code: string) => void): () => void;
+  number(n: number): string;
+  date(ts: number): string;
+  has(code: string): boolean;
+}
+
+/* --- ui.pullToShuffle ------------------------------------------------------------ */
+
+interface PullToShuffleModule {
+  attach(scroller: HTMLElement, shuffle: () => void): () => void;
+}

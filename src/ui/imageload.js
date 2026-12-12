@@ -11,10 +11,10 @@ XR.define("ui.imageload", [], function () {
   "use strict";
   const MARK = "is-loaded";
   let installed = false;
-
   function mark(img) {
     if (img.tagName !== "IMG" || img.classList.contains(MARK)) return;
-    if (img.complete && img.naturalWidth > 0) {
+    const image = img;
+    if (image.complete && image.naturalWidth > 0) {
       img.classList.remove("is-broken");
       img.classList.add(MARK);
     }
@@ -29,15 +29,17 @@ XR.define("ui.imageload", [], function () {
     if (installed || typeof document === "undefined") return;
     installed = true;
     document.addEventListener("load", (e) => {
-      if (e.target && e.target.tagName === "IMG" && !e.target.classList.contains("avatar")) {
-        e.target.classList.remove("is-broken");
-        e.target.classList.add(MARK);
+      const img = e.target;
+      if (img && img.tagName === "IMG" && !img.classList.contains("avatar")) {
+        img.classList.remove("is-broken");
+        img.classList.add(MARK);
       }
     }, true);
     /* a dead URL gets its own flag: consumers can fall back to a poster; the
-       loading animation stops while the slot retains its reserved dimensions */
+           loading animation stops while the slot retains its reserved dimensions */
     document.addEventListener("error", (e) => {
-      if (e.target && e.target.tagName === "IMG") e.target.classList.add("is-broken");
+      const img = e.target;
+      if (img && img.tagName === "IMG") img.classList.add("is-broken");
     }, true);
   }
   return { install, sweep };

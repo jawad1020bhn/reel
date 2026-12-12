@@ -5,12 +5,8 @@
    because the wall is shared: the Viewer opens it, and so does Watch. */
 XR.define("ui.imageWallMath", [], function () {
   "use strict";
-
-  /**
-   * A bounded window around the current post, so opening the wall on a 2,500-post
-   * list never renders 2,500 nodes on a phone.
-   * @returns {{from:number, to:number, total:number, hasPrev:boolean, hasNext:boolean}}
-   */
+  /** A bounded window around the current post, so opening the wall on a 2,500-post
+    list never renders 2,500 nodes on a phone. */
   function window(length, index, size = 60) {
     const total = Math.max(0, Number(length) || 0);
     if (!total) return { from: 0, to: 0, total: 0, hasPrev: false, hasNext: false };
@@ -21,7 +17,6 @@ XR.define("ui.imageWallMath", [], function () {
     from = Math.max(0, Math.min(from, total - span));
     return { from, to: from + span, total, hasPrev: from > 0, hasNext: from + span < total };
   }
-
   /** The column count that keeps tiles between min and max px on this width. */
   function columns(width, min = 92, max = 168) {
     const w = Number(width) || 0;
@@ -34,15 +29,13 @@ XR.define("ui.imageWallMath", [], function () {
     }
     return best;
   }
-
   /** Arrow-key movement inside a grid of `cols` columns. Returns the next index,
-      clamped (never wrapped). The mounted window always straddles the current
-      post, so a legal move stays inside it. */
+    clamped (never wrapped). The mounted window always straddles the current
+    post, so a legal move stays inside it. */
   function move(index, key, cols, total) {
     const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[key];
     if (!step) return index;
     return Math.min(total - 1, Math.max(0, index + step));
   }
-
   return { window, columns, move };
 });
