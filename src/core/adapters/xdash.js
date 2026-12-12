@@ -3,7 +3,6 @@
    This is the primary format (data/posts.js ships in it). `raw` is ignored. */
 XR.define("core.adapters.xdash", ["core.adapters.registry", "core.adapters.common", "core.util"], function (registry, common, util) {
   "use strict";
-
   function score(json) {
     const list = Array.isArray(json) ? json : json?.bookmarks;
     if (!Array.isArray(list) || !list.length) return 0;
@@ -11,7 +10,6 @@ XR.define("core.adapters.xdash", ["core.adapters.registry", "core.adapters.commo
     const hits = sample.filter((p) => p && (p.tweet_id || p.media_items || p.author_username)).length;
     return hits ? 0.5 + 0.5 * (hits / sample.length) : 0;
   }
-
   function mapMedia(item, index) {
     const type = item.type === "animated_gif" ? "gif" : item.type === "video" ? "video" : "photo";
     if (type === "photo") {
@@ -25,7 +23,6 @@ XR.define("core.adapters.xdash", ["core.adapters.registry", "core.adapters.commo
       duration: util.toNumber(item.duration) / 1000, alt: item.alt,
     };
   }
-
   function normalize(json) {
     const list = Array.isArray(json) ? json : json.bookmarks;
     return list.map((p, i) => {
@@ -59,6 +56,5 @@ XR.define("core.adapters.xdash", ["core.adapters.registry", "core.adapters.commo
       };
     });
   }
-
   return registry.register({ id: "xdash", label: "X bookmarks export (bookmarks[] / media_items[])", score, normalize });
 });

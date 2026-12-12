@@ -4,16 +4,13 @@
    Also accepts an array of such pages (paginated dumps). */
 XR.define("core.adapters.apiV2", ["core.adapters.registry", "core.adapters.common", "core.util"], function (registry, common, util) {
   "use strict";
-
   const pages = (json) => (Array.isArray(json) && json.every((p) => p && p.data) ? json : [json]);
-
   function score(json) {
     const first = pages(json)[0];
     if (!first || !Array.isArray(first.data) || !first.data.length) return 0;
     const hits = first.data.slice(0, 5).filter((t) => t && t.id && ("text" in t)).length;
     return hits ? (first.includes ? 0.9 : 0.6) : 0;
   }
-
   function normalize(json) {
     const out = [];
     let order = 0;

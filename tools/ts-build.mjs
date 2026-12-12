@@ -88,7 +88,11 @@ function rejoin(head, body) {
 function verify(rel, code) {
   const defines = (code.match(/XR\.(define|bind)\(/g) || []).length;
   if (defines === 0) throw new Error(`${rel}: no XR.define/bind — it would never register`);
-  if (/\brequire\(|\bmodule\.exports\b|\bexports\./.test(code)) {
+  /* Anchor to statement position. A prose comment ("…large exports. onProgress(…)") is not
+     module syntax, and a guard that fires on English is a guard people turn off. */
+  if (/^\s*(?:const|let|var|function|class)?\s*[\w$.]*\s*=\s*require\(/m.test(code)
+      || /^\s*module\.exports\b/m.test(code)
+      || /^\s*exports\./m.test(code)) {
     throw new Error(`${rel}: module syntax leaked into a classic script`);
   }
   if (/^\s*(import|export)\s/m.test(code)) {

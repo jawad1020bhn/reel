@@ -17,7 +17,7 @@ interface Media {
   thumb: string;
   poster: string;
   /** Video ladder, best-first. Empty for stills. */
-  sources: MediaSource[];
+  sources: MediaVariant[];
   hls: string;
   /** Play the HLS stream before the listed sources (see README §1 on m3u8). */
   hlsFirst: boolean;
@@ -32,7 +32,7 @@ interface Media {
   alt: string;
 }
 
-interface MediaSource {
+interface MediaVariant {
   url: string;
   type: string;
   bitrate?: number;
@@ -122,7 +122,7 @@ interface MediaPartial {
   kind?: MediaKind;
   thumb?: string;
   poster?: string;
-  sources?: MediaSource[];
+  sources?: MediaVariant[];
   hls?: string;
   hlsFirst?: boolean;
   audio?: string;

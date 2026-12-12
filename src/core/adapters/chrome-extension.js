@@ -4,7 +4,6 @@
    flagged `posterOnly` so the UI can say "open on X to play". */
 XR.define("core.adapters.chromeExt", ["core.adapters.registry", "core.adapters.common", "core.util"], function (registry, common, util) {
   "use strict";
-
   function rows(json) {
     if (Array.isArray(json)) return json;
     return json?.tweets || json?.bookmarks || json?.items || null;

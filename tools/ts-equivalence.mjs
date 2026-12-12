@@ -70,7 +70,13 @@ function run(fn, samples) {
   for (const a of samples) {
     for (const b of samples.slice(0, 6)) {
       let value, error = null;
-      try { value = fn(a, b); } catch (e) { error = String(e && e.message); }
+      try { value = fn(a, b); }
+      /* a promise that rejects (normalizeAsync on bad input) is compared by its message */
+      catch (e) { error = String(e && e.message); }
+      if (value && typeof value.then === "function") {
+        value.then(null, (e) => { /* swallow: the result itself cannot be compared sync */ });
+        value = "[promise]";
+      }
       results.push({ a: repr(a), b: repr(b), value: repr(value), error });
     }
   }

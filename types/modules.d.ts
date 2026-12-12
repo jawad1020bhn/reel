@@ -352,3 +352,60 @@ interface CollectionRef { id: string; name: string; ids: string[] }
 
 /** A month bucket with its post count (catalog.months / catalog.savedMonths). */
 interface MonthCount { key: string; count: number; label: string }
+
+/* --- core.adapters.* ----------------------------------------------------------- */
+
+/** A video variant exactly as some export format names it (vendor fields included). */
+interface VendorVariant {
+  url?: string;
+  src?: string;
+  type?: string;
+  contentType?: string;
+  content_type?: string;
+  bitrate?: number | string;
+  bit_rate?: number | string;
+  [vendorField: string]: unknown;
+}
+
+/** One import format. Adding a format = one file that calls registry.register(). */
+interface Adapter {
+  id: string;
+  label: string;
+  /** 0..1 confidence that this JSON is the format the adapter understands. */
+  score(json: unknown): number;
+  /** Posts, already normalised through core.domain.model. */
+  normalize(json: unknown): PostPartial[];
+}
+
+interface NormalizeResult {
+  posts: Post[];
+  /** Id of the adapter that won. */
+  adapter: string;
+  label: string;
+  /** Rows skipped: no id, or a duplicate. */
+  dropped: number;
+  /** Posts with no media at all. */
+  textOnly: number;
+}
+
+interface RegistryModule {
+  register(adapter: Adapter): Adapter;
+  detect(json: unknown): { adapter: Adapter; score: number } | null;
+  normalize(input: unknown, options?: { platform?: Platform; keepTextOnly?: boolean }): NormalizeResult;
+  normalizeAsync(input: unknown, options?: { platform?: Platform; keepTextOnly?: boolean; chunk?: number }, onProgress?: ((done: number, total: number) => void) | null): Promise<NormalizeResult>;
+  parseInput(input: unknown): unknown;
+  list(): Adapter[];
+}
+
+interface CommonAdapterModule {
+  videoSources(input: { mp4?: string; variants?: VendorVariant[]; hls?: string }): { sources: MediaVariant[]; hls: string };
+  guessType(url: string): string;
+  bareImageUrl(url: string | null | undefined): string;
+  isVideoThumb(url: string | null | undefined): boolean;
+  isVideoFile(url: string | null | undefined): boolean;
+  mediaFromUrl(url: string, index: number): MediaPartial;
+  statusUrl(username: string | null | undefined, id: string): string;
+  idFromUrl(url: unknown): string;
+  usernameFromUrl(url: unknown): string;
+  pick(obj: Record<string, any> | null | undefined, ...keys: string[]): any;
+}

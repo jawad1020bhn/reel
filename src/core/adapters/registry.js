@@ -1,15 +1,11 @@
 /* core.adapters.registry — format detection and normalisation.
-
-   An adapter is { id, label, score(json) → 0..1, normalize(json) → Post[] }.
-   `detect` picks the highest score. Adding a new export format = one new file
-   under src/core/adapters/ that calls registry.register(); nothing else changes.
-*/
+   `detect` picks the highest score. A new export format = one new file under
+   src/core/adapters/ that calls registry.register(); nothing else changes.
+   Source: registry.ts (npm run ts:build). */
 XR.define("core.adapters.registry", ["core.domain.model"], function (model) {
   "use strict";
-
   /** @type {Map<string, {id:string,label:string,score:Function,normalize:Function}>} */
   const adapters = new Map();
-
   function register(adapter) {
     if (!adapter?.id || typeof adapter.score !== "function" || typeof adapter.normalize !== "function") {
       throw new Error("adapter needs {id, score(), normalize()}");
@@ -17,7 +13,6 @@ XR.define("core.adapters.registry", ["core.domain.model"], function (model) {
     adapters.set(adapter.id, adapter);
     return adapter;
   }
-
   /** Accepts a parsed object/array or JSON text (optionally wrapped as `window.X = {...};`). */
   function parseInput(input) {
     if (input == null) throw new Error("No data");
@@ -29,24 +24,32 @@ XR.define("core.adapters.registry", ["core.domain.model"], function (model) {
     text = text.replace(/^(?:window\.|globalThis\.|var |let |const )?[\w$]+\s*=\s*/, "");
     text = text.replace(/;\s*$/, "");
     if (!text) throw new Error("The file is empty");
-    try { return JSON.parse(text); }
-    catch (err) { throw new Error("Not valid JSON: " + (err.message || err)); }
+    try {
+      return JSON.parse(text);
+    }
+    catch (err) {
+      throw new Error("Not valid JSON: " + (err.message || String(err)));
+    }
   }
-
+  /** The winning adapter plus its confidence — the shape `normalize` consumes. */
   function detect(json) {
     let best = null, bestScore = 0;
     for (const adapter of adapters.values()) {
       let s = 0;
-      try { s = Number(adapter.score(json)) || 0; } catch { s = 0; }
-      if (s > bestScore) { best = adapter; bestScore = s; }
+      try {
+        s = Number(adapter.score(json)) || 0;
+      }
+      catch {
+        s = 0;
+      }
+      if (s > bestScore) {
+        best = adapter;
+        bestScore = s;
+      }
     }
-    return bestScore > 0 ? { adapter: best, score: bestScore } : null;
+    return bestScore > 0 && best ? { adapter: best, score: bestScore } : null;
   }
-
-  /**
-   * Full pipeline: parse → detect → normalise → dedupe.
-   * @returns {{posts: Post[], adapter: string, label: string, dropped: number, textOnly: number}}
-   */
+  /** Full pipeline: parse → detect → normalise → dedupe. */
   function normalize(input, options = {}) {
     const json = parseInput(input);
     const found = detect(json);
@@ -56,9 +59,15 @@ XR.define("core.adapters.registry", ["core.domain.model"], function (model) {
     const posts = [];
     let dropped = 0, textOnly = 0;
     for (const partial of raw) {
-      if (!partial || !partial.id) { dropped++; continue; }
+      if (!partial || !partial.id) {
+        dropped++;
+        continue;
+      }
       const post = model.createPost({ ...partial, source: found.adapter.id });
-      if (seen.has(post.id)) { dropped++; continue; }
+      if (seen.has(post.id)) {
+        dropped++;
+        continue;
+      }
       seen.add(post.id);
       if (!post.media.length) {
         textOnly++;
@@ -68,11 +77,7 @@ XR.define("core.adapters.registry", ["core.domain.model"], function (model) {
     }
     return { posts, adapter: found.adapter.id, label: found.adapter.label, dropped, textOnly };
   }
-
-  /**
-   * Same pipeline, but builds posts in chunks and yields between them so the UI
-   * (splash/progress) stays responsive on very large exports. onProgress(done, total).
-   */
+  /** Same pipeline, chunked with a yield between chunks so the splash stays responsive. */
   async function normalizeAsync(input, options = {}, onProgress = null) {
     const json = parseInput(input);
     const found = detect(json);
@@ -84,11 +89,20 @@ XR.define("core.adapters.registry", ["core.domain.model"], function (model) {
     let dropped = 0, textOnly = 0;
     for (let i = 0; i < raw.length; i += chunk) {
       for (const partial of raw.slice(i, i + chunk)) {
-        if (!partial || !partial.id) { dropped++; continue; }
+        if (!partial || !partial.id) {
+          dropped++;
+          continue;
+        }
         const post = model.createPost({ ...partial, source: found.adapter.id });
-        if (seen.has(post.id)) { dropped++; continue; }
+        if (seen.has(post.id)) {
+          dropped++;
+          continue;
+        }
         seen.add(post.id);
-        if (!post.media.length) { textOnly++; if (options.keepTextOnly === false) continue; }
+        if (!post.media.length) {
+          textOnly++;
+          if (options.keepTextOnly === false) continue;
+        }
         posts.push(post);
       }
       if (onProgress) onProgress(Math.min(i + chunk, raw.length), raw.length);
@@ -96,6 +110,5 @@ XR.define("core.adapters.registry", ["core.domain.model"], function (model) {
     }
     return { posts, adapter: found.adapter.id, label: found.adapter.label, dropped, textOnly };
   }
-
   return { register, detect, normalize, normalizeAsync, parseInput, list: () => [...adapters.values()] };
 });

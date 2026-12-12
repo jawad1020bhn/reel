@@ -5,7 +5,6 @@
    legacy.extended_entities.media[].video_info.variants — used for real bitrates. */
 XR.define("core.adapters.twe", ["core.adapters.registry", "core.adapters.common", "core.util"], function (registry, common, util) {
   "use strict";
-
   function score(json) {
     const list = Array.isArray(json) ? json : json?.tweets;
     if (!Array.isArray(list) || !list.length) return 0;
@@ -13,7 +12,6 @@ XR.define("core.adapters.twe", ["core.adapters.registry", "core.adapters.common"
     const hits = sample.filter((p) => p && ("full_text" in p || "screen_name" in p) && ("media" in p || "metadata" in p)).length;
     return hits ? 0.4 + 0.5 * (hits / sample.length) : 0;
   }
-
   function fromMetadata(meta) {
     const ents = meta?.legacy?.extended_entities?.media || meta?.legacy?.entities?.media || [];
     return ents.map((m, i) => {
@@ -26,7 +24,6 @@ XR.define("core.adapters.twe", ["core.adapters.registry", "core.adapters.common"
       return { ...base, thumb: common.bareImageUrl(m.media_url_https), poster: common.bareImageUrl(m.media_url_https), sources, hls, aspect: ar, duration: util.toNumber(vi.duration_millis) / 1000 };
     });
   }
-
   function fromRows(media) {
     return (media || []).map((m, i) => {
       const kind = m.type === "animated_gif" ? "gif" : m.type === "video" ? "video" : "photo";
@@ -36,7 +33,6 @@ XR.define("core.adapters.twe", ["core.adapters.registry", "core.adapters.common"
       return { index: i, kind, thumb: still, poster: still, sources, hls, alt: m.ext_alt_text };
     });
   }
-
   function normalize(json) {
     const list = Array.isArray(json) ? json : json.tweets;
     return list.map((p, i) => {
@@ -63,6 +59,5 @@ XR.define("core.adapters.twe", ["core.adapters.registry", "core.adapters.common"
       };
     });
   }
-
   return registry.register({ id: "twe", label: "twitter-web-exporter JSON", score, normalize });
 });
