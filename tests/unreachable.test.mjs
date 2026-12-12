@@ -6,12 +6,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createXR } from './helpers/xr.mjs';
 const { XR, load } = createXR();
-load('src/features/unreachable/policy.js');
-load('src/features/unreachable/scan.js');
-const P = XR.resolve('features.unreachable.policy');
+load('src/core/unreachable/policy.js');
+load('src/core/unreachable/scan.js');
+const P = XR.resolve('core.unreachable.policy');
 /* values cross a VM realm boundary: compare structure, not prototypes */
 const plain = (v) => JSON.parse(JSON.stringify(v));
-const S = XR.resolve('features.unreachable.scan');
+const S = XR.resolve('core.unreachable.scan');
 
 const photo = (url) => ({ kind: 'photo', url });
 const video = (url) => ({ kind: 'video', sources: [{ url }] });

@@ -18,7 +18,7 @@
 /* Deliberately NOT dependent on app.catalog: the catalog depends on this module (every
    query asks it which posts to leave out), so a dependency back would be a cycle. The two
    places that need the post list take it as an argument instead. */
-XR.define("app.unreachable", ["app.ports.storage", "app.prefs", "features.unreachable.policy", "features.unreachable.scan", "core.events", "core.domain.events"],
+XR.define("app.unreachable", ["app.ports.storage", "app.prefs", "core.unreachable.policy", "core.unreachable.scan", "core.events", "core.domain.events"],
   function (storage, prefs, policy, scan, events, EV) {
     "use strict";
     const KEY = "xreels.unreachable.v1";

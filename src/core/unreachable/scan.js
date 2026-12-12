@@ -1,4 +1,4 @@
-/* features.unreachable.scan — "do this post's media files still exist?"
+/* core.unreachable.scan — "do this post's media files still exist?"
 
    Two media kinds, two probes, and confusing them is how a checker lies:
 
@@ -12,7 +12,7 @@
 
    A probe only ever reports; the caller decides what a null (timeout) means. Nothing here
    touches the DOM beyond creating throwaway elements, so it is safe to import anywhere. */
-XR.define("features.unreachable.scan", [], function () {
+XR.define("core.unreachable.scan", [], function () {
   "use strict";
 
   const TIMEOUT = 12000;

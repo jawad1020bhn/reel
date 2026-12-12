@@ -771,7 +771,7 @@ these synthetic tests. Real iOS/Android feel and cellular validation remain open
 
 ## 9. Android-first pass (2026-12-11)
 
-Plan: `docs/superpowers/plans/2026-12-11-android-max.md`. Executed natively; each
+Executed natively; each
 item is pinned by a static guard in `tools/lint-mobile.mjs` and, where it is
 behaviour rather than CSS, by a unit test.
 

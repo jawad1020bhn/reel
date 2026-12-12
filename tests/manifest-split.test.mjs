@@ -41,11 +41,7 @@ const EAGER_STYLE_KB = 130;
 
 test("manifest: a feature's script does not appear in the eager chain", () => {
   const eagerFeatures = M.scripts.filter((f) => f.startsWith("src/features/"));
-  /* The Unreachable policy and scanner are eager although they live under src/features/:
-     they are the feed's filter and the scan behind it, not a screen. The screen itself
-     (src/features/unreachable/index.js) is in lazyFeatures like every other page. */
-  const known = ["src/features/watch/gesture.js", "src/features/watch/cell.js", "src/features/watch/index.js",
-    "src/features/unreachable/policy.js", "src/features/unreachable/scan.js"];
+  const known = ["src/features/watch/gesture.js", "src/features/watch/cell.js", "src/features/watch/index.js"];
   const unexpected = eagerFeatures.filter((f) => !known.includes(f));
   /* compare joined strings: these arrays come from the VM context and have a different
      prototype, so deepEqual rejects them even when the values match. */

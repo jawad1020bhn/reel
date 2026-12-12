@@ -1,6 +1,6 @@
-# Development-only agent guidance and tooling (see plug-ins/superpowers/SOURCE.md,
-# DEPLOY.md). None of it is loaded by the app at runtime; keeping it out of the
-# deployment means the static host never serves skill/plan documents.
+# Development-only agent guidance and tooling (see DEPLOY.md). None of it is loaded
+# by the app at runtime; keeping it out of the deployment means the static host never
+# serves skill documents or plans.
 plug-ins/
 .claude/
 .impeccable/

@@ -1,17 +1,1 @@
-{
-  "hooks": {
-    "SessionStart": [
-      {
-        "matcher": "startup|clear|compact",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash plug-ins/superpowers/hooks/run-hook.cmd session-start",
-            "shell": "bash",
-            "async": false
-          }
-        ]
-      }
-    ]
-  }
-}
+{}

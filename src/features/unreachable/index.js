@@ -6,7 +6,7 @@
    are or what they are.
 
    So this page does three things and nothing else:
-     · scans every source (both media kinds, see features.unreachable.scan),
+     · scans every source (both media kinds, see core.unreachable.scan),
      · lets the user keep those posts out of the main content with one switch — as a
        filter, never a deletion, so stars and collections survive,
      · shows them anyway, and opens them: a post you cannot play is still a post you may
@@ -14,7 +14,7 @@
 
    The row layout copies History on purpose: this is the same kind of page (a list of
    posts with one fact each), and a second visual language for it would be noise. */
-XR.define("features.unreachable", ["features.unreachable.policy", "ui.dom", "ui.icons", "ui.widgets", "ui.dialog", "ui.postMenu", "ui.keys", "app.catalog", "app.unreachable", "app.activity", "app.actions", "app.media", "app.prefs", "app.nav", "core.events", "core.domain.events", "core.util"],
+XR.define("features.unreachable", ["core.unreachable.policy", "ui.dom", "ui.icons", "ui.widgets", "ui.dialog", "ui.postMenu", "ui.keys", "app.catalog", "app.unreachable", "app.activity", "app.actions", "app.media", "app.prefs", "app.nav", "core.events", "core.domain.events", "core.util"],
   function (policy, dom, icons, W, dialog, postMenu, keys, catalog, unreachable, activity, actions, media, prefs, nav, events, EV, util) {
     "use strict";
     const h = dom.h;

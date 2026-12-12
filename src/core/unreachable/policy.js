@@ -1,4 +1,4 @@
-/* features.unreachable.policy — what "unreachable" means, decided in one place and
+/* core.unreachable.policy — what "unreachable" means, decided in one place and
    without a DOM so it can be tested.
 
    Two different things are being asked of this page, and mixing them would be the bug:
@@ -12,7 +12,7 @@
    So the filter is derived, never stored: a post is excluded from the feeds exactly when
    the user asked to exclude unreachable posts AND the scan's evidence still says it is
    unreachable. Turning the answer back on restores everything that was never deleted. */
-XR.define("features.unreachable.policy", [], function () {
+XR.define("core.unreachable.policy", [], function () {
   "use strict";
 
   /* Lower rank = worse = nearer the top of the list. A 404 (`missing`) is proof; a
