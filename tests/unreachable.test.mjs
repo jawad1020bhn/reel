@@ -89,11 +89,45 @@ test('scan: a timeout is "no answer", never "dead"', async () => {
   assert.deepEqual(plain(r), { id: 'v', reachable: null, reason: 'timeout' });
 });
 
-test('scan: hls sources and missing urls do not crash the scan', async () => {
-  const hls = await S.probePost(post('h', [{ kind: 'video', sources: [{ url: 'https://cdn/a.m3u8' }] }]), { video: async () => true });
-  assert.equal(hls.reachable, true);
+test('scan: an .m3u8 is never handed to a <video> element', async () => {
+  /* Chromium fires `error` for HLS on a plain media element, while the real player plays
+     it through hls.js. Probing the playlist therefore reported a perfectly good clip as
+     dead. The playlist is not a probe target: with no poster it is "no answer". */
+  let probed = null;
+  const hls = await S.probePost(
+    post('h', [{ kind: 'video', sources: [{ url: 'https://cdn/a.m3u8' }] }]),
+    { video: async () => { probed = 'video'; return true; }, image: async () => { probed = 'image'; return true; } },
+  );
+  assert.equal(probed, null, 'neither probe ran: a playlist proves nothing either way');
+  assert.equal(S.sourceUrl({ sources: [{ url: 'https://cdn/a.m3u8' }] }), '', 'sourceUrl refuses a playlist');
+  assert.equal(hls.reachable, null, 'no evidence is not evidence of death');
+  assert.equal(hls.reason, 'timeout');
+
   const none = await S.probePost(post('n', [{ kind: 'photo' }]), { image: async () => true });
   assert.deepEqual(plain(none), { id: 'n', reachable: false, reason: 'empty' });
+});
+
+test('scan: a Reddit v2 clip with an mp4 ladder and hlsFirst is not declared missing', async () => {
+  /* The case that hid real posts: sources are a GUESS built from a base URL, hlsFirst is
+     on, so the real player uses the playlist. Judging the guessed mp4 hid a post that
+     plays. The poster decides instead. */
+  const media = {
+    kind: 'video', hlsFirst: true, hls: 'https://v.redd.it/x/HLSPlaylist.m3u8',
+    poster: 'https://preview.redd.it/p.jpg',
+    sources: [{ url: 'https://v.redd.it/x/DASH_480.mp4' }, { url: 'https://v.redd.it/x/DASH_720.mp4' }],
+  };
+  const alive = await S.probePost(post('a', [media]), { video: async () => false, image: async () => true });
+  assert.equal(alive.reachable, true, 'hlsFirst: a dead guessed mp4 must not condemn the post');
+  const gone = await S.probePost(post('b', [media]), { image: async () => false });
+  assert.equal(gone.reachable, false, 'but a dead poster is a real finding');
+  const silent = await S.probePost(post('c', [media]), { image: async () => null });
+  assert.equal(silent.reachable, null, 'and a timeout stays a timeout');
+});
+
+test('scan: a clip with no playable url and no poster is no answer, never "missing"', async () => {
+  const r = await S.probePost(post('v', [{ kind: 'video', sources: [], hls: 'https://v.redd.it/x/HLSPlaylist.m3u8' }]), {});
+  assert.equal(r.reachable, null, 'nothing was probed, so nothing was proven');
+  assert.equal(r.reason, 'timeout');
 });
 
 test('scan: a throwing probe is reported as an error, and the scan continues', async () => {
@@ -119,4 +153,64 @@ test('scan: concurrency is bounded and cancellation stops early', async () => {
   });
   assert.equal(res.cancelled, true);
   assert.ok(res.checked < posts.length, 'cancelled: the rest is not probed');
+});
+
+/* ---- the service: what a re-scan is allowed to do to a verdict it already holds ---- */
+
+function service(stored = {}, scanResults = [], { cancelled = false } = {}) {
+  const { XR: X, load: ld } = createXR();
+  ld('src/core/events.js');
+  ld('src/core/domain/events.js');
+  ld('src/core/unreachable/policy.js');
+  ld('src/application/services/unreachable.js');
+  const prefs = { hideUnreachable: true };
+  /* the real port is Promise-based in both directions; `persist()` calls .catch() */
+  X.provide('app.ports.storage', {
+    get: async (k) => stored[k],
+    set: async (k, v) => { stored[k] = v; },
+    remove: async () => {},
+  });
+  X.provide('app.prefs', {
+    get: (k) => prefs[k],
+    set: (p) => Object.assign(prefs, p),
+    on: () => () => {},
+  });
+  /* the scan module is a pure core; feed it the results the test wants to happen */
+  X.provide('core.unreachable.scan', {
+    scan: async () => ({ checked: scanResults.length, results: scanResults, cancelled }),
+  });
+  ld('src/application/services/unreachable.js');
+  const svc = X.resolve('app.unreachable');
+  return svc.load().then(() => svc);
+}
+
+test('service: a re-scan timeout does not undo a proven 404', async () => {
+  /* The policy module states the rule for one scan; the persistent map must obey it too,
+     or pressing "Scan again" quietly lets a dead post back into the feed. */
+  const svc = await service({ 'xreels.unreachable.v1': { reachable: { dead: false, alive: true }, lastScan: 1 } }, [
+    { id: 'dead', reachable: null, reason: 'timeout' },   // no answer this time
+    { id: 'alive', reachable: true, reason: 'ok' },
+  ]);
+  await svc.run({ posts: [] });
+  assert.equal(svc.isExcluded('dead'), true, 'silence is not a reprieve');
+  assert.equal(svc.isExcluded('alive'), false);
+});
+
+test('service: a later 404 does replace a stored "alive"', async () => {
+  const svc = await service({ 'xreels.unreachable.v1': { reachable: { again: true } } }, [
+    { id: 'again', reachable: false, reason: 'missing' },
+  ]);
+  await svc.run({ posts: [] });
+  assert.equal(svc.isExcluded('again'), true, 'positive evidence in both directions still wins');
+});
+
+test('service: a cancelled scan does not claim to be a scan', async () => {
+  const svc = await service({ 'xreels.unreachable.v1': { reachable: {}, lastScan: 0 } }, [
+    { id: 'a', reachable: false, reason: 'missing' },
+  ], { cancelled: true });
+  const res = await svc.run({ posts: [] });
+  assert.equal(svc.lastScan, 0, 'a partial pass must not date-stamp the library as scanned');
+  assert.equal(res.cancelled, true, 'and it says so, rather than reporting a finished scan');
+  /* the verdicts it did establish are still real and still stored */
+  assert.equal(svc.isExcluded('a'), true);
 });

@@ -68,6 +68,12 @@ features.    screens; may not import each other     (15)
   everywhere, `loading="lazy"` for grids, `fetchpriority` low→high on the cell
   that becomes active. Never `lazy` for the next post's poster: that defers it to
   exactly the moment of the swipe.
+- **A scan may only call a post dead after probing it.** Two rules, both learned from
+  real hidden posts: a `.m3u8` is never handed to a `<video>` (Chromium errors on a
+  format hls.js plays), and when `hlsFirst` says the player uses the playlist, the
+  guessed mp4 ladder is not evidence — the poster decides, and no poster at all is
+  "no answer", never "dead". A stored 404 is also never undone by a later timeout; the
+  merge rule in `policy.summarise` applies across scans, not just within one.
 - **Unreachable is a filter, never a deletion.** A post is out of the feeds while
   the switch is on and the last scan called its media dead; stars, collections and
   progress survive and the post is still openable. Posts never scanned are never

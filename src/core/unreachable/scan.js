@@ -60,10 +60,17 @@ XR.define("core.unreachable.scan", [], function () {
     });
   }
 
+  /* A playlist is not something a plain <video> can prove in Chromium: the element
+     errors on a format the real player handles through hls.js. Never a probe target.
+     `media.hls` is deliberately absent from sourceUrl for the same reason - see
+     tests/unreachable.test.mjs, "a Reddit v2 clip ... is not declared missing". */
+  const isHls = (url) => /\.m3u8(\?|$)/i.test(String(url || ""));
+
   function sourceUrl(media) {
     const list = media?.sources || [];
-    const pick = list.find((s) => s && s.url && !/\.m3u8(\?|$)/i.test(s.url)) || list[0];
-    return pick?.url || media?.url || "";
+    const pick = list.find((s) => s && s.url && !isHls(s.url)) || list[0];
+    const url = pick?.url || media?.url || "";
+    return isHls(url) ? "" : url;
   }
 
   /**
@@ -87,7 +94,18 @@ XR.define("core.unreachable.scan", [], function () {
        needs. Checking only the poster is the bug that marks every clip "fine". */
     if (m.kind === "video" || m.kind === "gif" || (m.sources && m.sources.length && m.kind !== "photo")) {
       const url = sourceUrl(m);
-      if (!url) return { id, reachable: false, reason: "missing" };
+      /* hlsFirst: the player uses the playlist, so the mp4 ladder is a guess and a dead
+         mp4 proves nothing. The poster is then the only witness; no poster is "no
+         answer", never "dead". (Why: tests/unreachable.test.mjs.) */
+      const playlistFirst = !!m.hls && (m.hlsFirst === true || !url);
+      if (!url || playlistFirst) {
+        const witness = m.poster || m.thumb || "";
+        if (!witness) return { id, reachable: null, reason: "timeout" };
+        const shot = await probeImg(witness, timeout);
+        if (shot === true) return { id, reachable: true, reason: "ok" };
+        if (shot === null) return { id, reachable: null, reason: "timeout" };
+        return { id, reachable: false, reason: "missing" };
+      }
       const ok = await probeVid(url, timeout);
       if (ok === true) return { id, reachable: true, reason: "ok" };
       if (ok === null) return { id, reachable: null, reason: "timeout" };
@@ -113,6 +131,7 @@ XR.define("core.unreachable.scan", [], function () {
     const results = [];
     let cursor = 0;
     let done = 0;
+    let dead = 0;   /* a counter, not results.filter() per tick: that was O(n²) */
     const cancelled = () => !!opts.signal && opts.signal.cancelled === true;
     async function worker() {
       while (!cancelled() && cursor < list.length) {
@@ -125,7 +144,8 @@ XR.define("core.unreachable.scan", [], function () {
         }
         results.push(r);
         done++;
-        opts.onProgress?.(done, list.length, results.filter((x) => x.reachable === false).length);
+        if (r.reachable === false) dead++;
+        opts.onProgress?.(done, list.length, dead);
       }
     }
     await Promise.all(Array.from({ length: Math.min(concurrency, list.length) }, worker));
