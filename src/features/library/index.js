@@ -76,7 +76,7 @@ XR.define("features.library", ["ui.dom", "ui.icons", "ui.widgets", "ui.masonry",
       });
       runQuery(true, returning ? resume.ids : null);
       S.offs = [
-        pullToShuffle.attach(outlet, () => { platform.vibrate?.(10); shuffle(); actions.toast("Library reshuffled"); }),
+        pullToShuffle.attach(outlet, () => { shuffle(); actions.toast("Library reshuffled"); }),
         events.bus.on(EV.ACTIVITY_CHANGED, onActivity),
         events.bus.on(EV.DATASET_CHANGED, () => runQuery()),
         events.bus.on(EV.PREFS_CHANGED, ({ patch }) => { if (["tileShape", "tileInfo", "blur", "seenDim", "density", "hoverPreview"].some((k) => k in patch)) { S.grid.setItems([]); S.grid = recreateGrid(); runQuery(false); } if ("shortMaxSeconds" in patch || "hideSensitive" in patch) runQuery(false); }),

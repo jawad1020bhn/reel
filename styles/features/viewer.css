@@ -113,8 +113,10 @@
   opacity: 0.78;
   transform: scale(1.08);
 }
+/* Pressed, on artwork: colour. The glyph does not shrink — a control that moves
+   under a finger on top of a photograph pulls the eye to the chrome. */
 .viewer-vnav-btn:active {
-  transform: scale(0.96);
+  background: rgb(255 255 255 / 0.2);
 }
 .viewer-vnav-btn:disabled {
   opacity: 0.15;
@@ -459,7 +461,7 @@
   transform: scale(1.08);
 }
 .viewer-rail-btn:active {
-  transform: scale(0.94);
+  opacity: 0.72;
 }
 .viewer-rail-btn .icon {
   width: 46px;

@@ -18,7 +18,7 @@ XR.define("features.discover", ["ui.dom", "ui.icons", "ui.widgets", "ui.rail", "
     function sessionSeed() { return loadSeed; }
     function reseed() { loadSeed = newSeed(); return loadSeed; }
     function shuffle() {
-      platform.vibrate?.(10);
+      platform.vibrate?.(6);
       reseed();
       render();
       if (host) host.scrollTo?.({ top: 0, behavior: "smooth" });

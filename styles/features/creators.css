@@ -13,8 +13,7 @@
   border: 1px solid var(--line);
   transition: transform var(--dur) var(--ease), border-color var(--dur) var(--ease-soft), background var(--dur) var(--ease-soft), box-shadow var(--dur) var(--ease-soft);
 }
-.creator-card:hover { transform: translateY(-3px); border-color: var(--line-strong); box-shadow: var(--shadow-2); }
-.creator-card:active { transform: translateY(-1px) scale(0.996); }
+[data-hover="on"] .creator-card:hover { transform: translateY(-3px); border-color: var(--line-strong); box-shadow: var(--shadow-2); }
 .creator-thumbs {
   position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px;
   height: 138px; overflow: hidden; background: var(--bg-1);

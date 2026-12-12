@@ -161,12 +161,20 @@ check(/\.mobile-nav \{[^}]*bottom: var\(--edge-b\)/s.test(shellCss),
 check(/\.cell-bar \{[^}]*var\(--inset-b\)/s.test(read("styles/features/watch.css")),
   "watch.css: the phone bar must pad for the home indicator");
 
-/* 13 — every tap gets an answer (README.md §6 protection rules). One press layer, one
-   selector list, CSS that survives a busy main thread. */
-check(/\.press-ink \{[^}]*animation: press-ink/s.test(componentsCss),
-  "components.css: .press-ink must animate (a tap with no answer feels dead)");
-check(/prefers-reduced-motion: reduce[^{]*\{[^}]*\.press-ink \{ display: none; \}/s.test(componentsCss),
-  "components.css: reduced motion must drop the ink, not just slow it");
+/* 13 — every tap gets an answer, and it is a quiet one (README.md §5). The app
+   has ONE press state: a colour lift, no ripple and no squeeze. A ripple ink or a
+   :active scale is the failure mode this guard exists to prevent — the first is a
+   toy on a 3% surface, the second wobbles the video underneath the player rail. */
+check(/\.btn:active[^{]*\{[^}]*background-color/s.test(componentsCss),
+  "components.css: .btn needs a :active state (a tap with no answer feels dead)");
+check(/\.side-btn:active \{[^}]*opacity/s.test(watchCss),
+  "watch.css: the player rail answers with colour, never movement (it sits on video)");
+check(/\[data-touch="on"\] \.tile:active \.tile-media \{[^}]*opacity/s.test(componentsCss),
+  "components.css: a tile needs a press answer that is not a scale (the ink is gone)");
+for (const sheet of ["styles/components.css", "styles/shell.css", "styles/features/watch.css", "styles/features/viewer.css"]) {
+  check(!/:active[^{}]*\{[^}]*transform:\s*scale/.test(read(sheet)),
+    `${sheet}: no scale on :active — press is a colour, not a squeeze`);
+}
 
 /* 14 — Material motion: an emphasized curve for arrivals, and a reduce path. */
 check(/--ease-emph:\s*cubic-bezier\(0\.2, 0, 0, 1\)/.test(tokensCss),

@@ -114,7 +114,6 @@
 }
 [data-hover="on"] .hdr-icon:hover { background: rgb(255 255 255 / 0.07); color: var(--fg); }
 .hdr-icon.is-active { background: rgb(255 255 255 / 0.12); }
-.hdr-icon:active { transform: scale(0.95); }
 
 /* data source chip */
 .src-chip {
@@ -291,9 +290,8 @@
     transition: color 160ms ease;
   }
   .mobile-nav-link > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .mobile-nav-link .icon { flex: none; transition: transform 200ms var(--ease), color 160ms ease; }
+  .mobile-nav-link .icon { flex: none; transition: color 160ms ease; }
   .mobile-nav-link:hover, .mobile-nav-link.is-active { color: var(--fg); }
-  .mobile-nav-link:active .icon { transform: scale(0.9); }
   .outlet:not([data-feature="watch"]) > :not(.discover) { padding-bottom: calc(28px + var(--bottom-nav-h)); }
   .outlet > .discover { padding-bottom: var(--bottom-nav-h); }
   .app-immersive .mobile-nav { display: none; }
@@ -336,9 +334,9 @@
 .pin-pad { display: grid; grid-template-columns: repeat(3, 70px); gap: 10px; margin-top: 8px; }
 .pin-pad.shake { animation: shake 0.4s var(--ease); }
 @keyframes shake { 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(5px); } }
-.pin-key { height: 62px; border-radius: 50%; background: rgb(255 255 255 / 0.07); border: 1px solid var(--line); font-size: 21px; font-weight: 500; display: grid; place-items: center; transition: background 120ms var(--ease), transform 120ms var(--ease); }
+.pin-key { height: 62px; border-radius: 50%; background: rgb(255 255 255 / 0.07); border: 1px solid var(--line); font-size: 21px; font-weight: 500; display: grid; place-items: center; transition: background 120ms var(--ease-soft); }
 .pin-key:hover { background: rgb(255 255 255 / 0.14); }
-.pin-key:active { transform: scale(0.93); }
+.pin-key:active { background: rgb(255 255 255 / 0.18); }
 .pin-ok { background: var(--accent); color: var(--on-accent); font-size: 15px; border-color: transparent; }
 .pin-del { font-size: 18px; }
 .lock-forgot { color: var(--fg-3); }
@@ -409,9 +407,9 @@
 .navigation-menu .menu-item.checked > .icon { color: var(--accent-text); }
 .navigation-menu .menu-item:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
 @media (prefers-reduced-motion: reduce) {
-  .hdr-pill, .mobile-nav-pill, .mobile-nav-link .icon { transition: none !important; }
+  .hdr-pill, .mobile-nav-pill { transition: none !important; }
 }
-[data-motion="reduce"] .hdr-pill, [data-motion="reduce"] .mobile-nav-pill, [data-motion="reduce"] .mobile-nav-link .icon { transition: none !important; }
+[data-motion="reduce"] .hdr-pill, [data-motion="reduce"] .mobile-nav-pill { transition: none !important; }
 
 
 /* 320px phones: five dock cells leave ~58px each; 11px "Collections" does not

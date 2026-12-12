@@ -10,8 +10,7 @@
   border: 1px solid var(--line); border-radius: var(--r-xl); text-align: left; overflow: hidden;
   transition: transform var(--dur) var(--ease), border-color var(--dur) var(--ease-soft), box-shadow var(--dur) var(--ease-soft);
 }
-.coll-card:hover { transform: translateY(-3px); border-color: var(--line-strong); box-shadow: var(--shadow-2); }
-.coll-card:active { transform: translateY(-1px) scale(0.997); }
+[data-hover="on"] .coll-card:hover { transform: translateY(-3px); border-color: var(--line-strong); box-shadow: var(--shadow-2); }
 .coll-cover {
   position: relative; display: grid; gap: 3px; aspect-ratio: 1.12; border-radius: var(--r-lg); overflow: hidden;
   background: radial-gradient(120% 100% at 30% 0%, rgb(255 255 255 / 0.08), transparent 60%), var(--bg-1);

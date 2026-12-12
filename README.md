@@ -133,6 +133,17 @@ are not app dependencies. Nothing is bundled; nothing ships from `node_modules`.
   identical icon-card grids, modal-first thinking.
 - **The media is the interface.** If a screenshot's brightest zone is not the
   artwork, the chrome is wrong.
+- **One press state, and it is quiet.** A tap answers with a colour lift
+  (`background-color`), never a ripple, never a squeeze. No `:active` scale
+  anywhere — `tools/lint-mobile.mjs` fails a build that reintroduces one. On top
+  of artwork (the player rail, the viewer rail) the answer is colour or opacity
+  only, because a 5% shrink over playing video is visible as a wobble in the
+  clip. Hover lift is pointer-only: `[data-hover="on"]` gates every
+  `translateY`, or a tapped card stays lifted until something else is pressed.
+  A tile answers with a 10% dim of its artwork, which costs no layout.
+- **Haptics are punctuation, not punctuation-per-tap.** Only a committed,
+  deliberate action buzzes: a saved post (15ms), a landed swipe (8ms), the pill
+  arming (8ms). Never the *release* of a gesture that already buzzed on arming.
 - Accessibility is not optional: `prefers-reduced-motion`, keyboard operation,
   WCAG AA on text over media (scrims are part of the system), `aria-label` on
   every icon-only control, visible focus ring (one focus language).
