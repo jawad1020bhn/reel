@@ -98,6 +98,11 @@ XR.define("ui.imageWall", ["ui.dom", "ui.icons", "ui.imageWallMath"], function (
         jumpTo(e.key === "Home" ? 0 : ids.length - 1);
         return;
       }
+      if (e.key === "PageDown" || e.key === "PageUp") {
+        e.preventDefault(); e.stopPropagation();
+        jumpTo(cursor + (e.key === "PageDown" ? 1 : -1) * SIZE * COLUMNS);
+        return;
+      }
       if (step === undefined) return;
       e.preventDefault(); e.stopPropagation();
       const next = Wall.move(cursor, e.key, COLUMNS, ids.length);
