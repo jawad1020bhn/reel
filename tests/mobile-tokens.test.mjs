@@ -69,3 +69,17 @@ test("motion: an emphasized curve exists for surfaces that enter", () => {
   assert.match(css, /--dur-enter: 300ms/);
   assert.match(css, /--dur-exit: 160ms/);
 });
+
+test("M-20: no surface is sized in bare vh — the URL bar moves", () => {
+  const css = read("styles/components.css");
+  /* every vh height needs a dvh partner on the next declaration */
+  for (const m of css.matchAll(/([^\n{}]+)\{([^}]*)\}/g)) {
+    const [sel, decls] = [m[1].split("{").pop().trim(), m[2]];
+    for (const d of decls.split(";")) {
+      const decl = d.trim();
+      const hit = decl.match(/^((?:max-|min-)?height):\s*[\d.]+vh$/);
+      if (!hit) continue;
+      assert.match(decls, new RegExp(`${hit[1]}:\\s*[^;]*dvh`), `${sel.slice(0, 50)} sizes ${hit[1]} in vh with no dvh fallback`);
+    }
+  }
+});

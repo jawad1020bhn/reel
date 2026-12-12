@@ -150,6 +150,18 @@ check(has(rule(watchCss, ".carousel")?.decls, "touch-action", "pan-x"),
 check(has(rule(watchCss, ".watch-info-card")?.decls, "touch-action", "pan-y"),
   "watch.css: the caption card must be pannable (M-01)");
 
+/* 17 — MOBILE.md M-20: a height in bare vh overflows on a phone whose URL bar is
+   showing. Every vh height needs its dvh partner. */
+const bareVh = [];
+for (const m of componentsCss.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^\n{}]+)\{([^}]*)\}/g)) {
+  const sel = m[1].split("{").pop().trim();
+  for (const d of m[2].split(";")) {
+    const hit = d.trim().match(/^((?:max-|min-)?height):\s*[\d.]+vh$/);
+    if (hit && !new RegExp(`${hit[1]}:\\s*[^;]*dvh`).test(m[2])) bareVh.push(`${sel.slice(0, 40)} → ${hit[1]}`);
+  }
+}
+check(bareVh.length === 0, `these rules size a height in vh with no dvh fallback (M-20): ${bareVh.join(", ")}`);
+
 if (problems.length) {
   console.error("lint-mobile: " + problems.length + " problem(s)\n");
   for (const p of problems) console.error("  ✗ " + p);

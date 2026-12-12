@@ -199,7 +199,10 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
 .dialog-text { color: var(--fg-1); line-height: 1.55; }
 .dialog-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px 16px; border-top: 1px solid var(--line); }
 @media (max-width: 600px) { .dialog-backdrop { align-items: end; padding: 0; padding-bottom: var(--kb-inset, 0px); } .dialog { border-radius: var(--r-xl) var(--r-xl) 0 0; max-height: 92vh; max-height: 92dvh; } }
-.choice-list { display: flex; flex-direction: column; gap: 4px; max-height: 50vh; overflow: auto; }
+/* MOBILE.md M-20: vh measures the largest viewport, so a phone with its URL bar
+   showing gets a list that runs past the screen. dvh follows the bar; the vh line
+   stays as the fallback for an engine without dvh. */
+.choice-list { display: flex; flex-direction: column; gap: 4px; max-height: 50vh; max-height: 50dvh; overflow: auto; }
 .choice { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r-sm); width: 100%; transition: background var(--dur) var(--ease-soft); }
 [data-hover="on"] .choice:hover { background: rgb(255 255 255 / 0.07); }
 .choice-label { flex: 1; font-weight: 500; }
@@ -208,7 +211,7 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
 .choice.checked .choice-check { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 
 /* ------------------------------------------------------------------- menu -- */
-.menu { position: fixed; z-index: var(--z-menu); min-width: 224px; max-width: 320px; padding: 6px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r); box-shadow: var(--shadow-2); opacity: 0; transform: translateY(-4px) scale(0.98); transition: opacity 130ms var(--ease-soft), transform 130ms var(--ease); max-height: 80vh; overflow: auto; }
+.menu { position: fixed; z-index: var(--z-menu); min-width: 224px; max-width: 320px; padding: 6px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r); box-shadow: var(--shadow-2); opacity: 0; transform: translateY(-4px) scale(0.98); transition: opacity 130ms var(--ease-soft), transform 130ms var(--ease); max-height: 80vh; max-height: 80dvh; overflow: auto; }
 .menu.in { opacity: 1; transform: none; }
 .menu-title { padding: 7px 10px 6px; font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--fg-2); text-transform: uppercase; letter-spacing: 0.14em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .menu-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border-radius: var(--r-xs); color: var(--fg); font-size: 13.5px; }
