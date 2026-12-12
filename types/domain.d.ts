@@ -170,3 +170,48 @@ interface EventPayloads {
   "collection:pick": { postId: string };
   "ui:resize": { width: number; height: number };
 }
+
+/* --- the user's activity document (app.activity) -------------------------------- */
+
+interface ProgressEntry { t: number; d: number; at: number }
+interface DwellEntry { t: number; n: number; s: number; at: number }
+interface HistoryEntry { id: string; at: number; ms: number; ratio: number }
+interface DeckRecord { ids: string[]; seed: number; at: number; size?: number; reached?: number }
+
+interface Collection {
+  id: string;
+  name: string;
+  createdAt: number;
+  ids: string[];
+}
+
+interface SavedView { name: string; spec: QuerySpec; createdAt: number }
+
+interface ActivityData {
+  seen: Record<string, number>;
+  starred: Record<string, number>;
+  hidden: Record<string, number>;
+  progress: Record<string, ProgressEntry>;
+  collections: Collection[];
+  views: SavedView[];
+  opens: Record<string, number>;
+  creators: Record<string, number>;
+  unavailable: Record<string, number>;
+  notes: Record<string, unknown>;
+  dwell: Record<string, DwellEntry>;
+  creatorDwell: Record<string, DwellEntry>;
+  creatorsAt: Record<string, number>;
+  history: HistoryEntry[];
+  deck: DeckRecord | null;
+  /** Migration marker: the version of the Reddit dead-mark reset already applied. */
+  redditMarksReset?: string;
+}
+
+interface QualityStats {
+  firstTen: number | null;
+  meanAttention: number | null;
+  skipRate: number;
+  visits: number;
+  reached: number | null;
+  deckAt: number;
+}

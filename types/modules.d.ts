@@ -200,6 +200,8 @@ interface DatasetSource {
   count?: number;
   loadedAt?: number;
   error?: string;
+  /** Cheap identity for the loaded file, used to skip a redundant reload. */
+  fingerprint?: string;
 }
 
 type EventName =
@@ -539,4 +541,169 @@ interface NavModule {
   direction(): 1 | -1;
   readonly current: Route | null;
   routes(): CompiledRoute[];
+}
+
+/* --- app.activity -------------------------------------------------------------- */
+
+interface ActivityModule {
+  load(): Promise<ActivityData>;
+  KEY: string;
+  isSeen(id: string): boolean;
+  markSeen(id: string, on?: boolean): void;
+  noteOpen(post: Post): void;
+  creatorAffinity(): Map<string, number>;
+  recentOpens(n?: number): string[];
+  isStarred(id: string): boolean;
+  toggleStar(id: string, on?: boolean): boolean;
+  starredAt(id: string): number;
+  isHidden(id: string): boolean;
+  toggleHidden(id: string, on?: boolean): boolean;
+  isUnavailable(id: string): boolean;
+  markUnavailable(ids: string[], on?: boolean): void;
+  unavailableIds(): string[];
+  clearUnavailable(): void;
+  saveProgress(mediaId: string, t: number, d: number): void;
+  progressEntry(mediaId: string): ProgressEntry | null;
+  clearProgress(mediaId: string): void;
+  progressOf(post: Post): number;
+  progressAt(post: Post): number;
+  noteDwell(id: string, ms: number, opts?: { ratio?: number; creator?: string }): void;
+  dwellOf(id: string): DwellEntry | null;
+  dwellStats(id: string): { mean: number; visits: number; skips: number; skipRate: number; at: number } | null;
+  attentionOf(id: string, target?: number): number;
+  /** Signed, time-decayed creator pull (roughly −3…+15); the engine maps it to a multiplier. */
+  creatorSignalOf(user: string, now?: number): number;
+  creatorSignals(limit?: number): Array<{ user: string; score: number; opens: number } & Partial<DwellEntry>>;
+  history(n?: number): HistoryEntry[];
+  recentWatches(n?: number): HistoryEntry[];
+  historyOf(id: string): HistoryEntry[];
+  clearHistory(): HistoryEntry[] | null;
+  restoreHistory(list: HistoryEntry[]): boolean;
+  HISTORY_MAX: number;
+  rememberDeck(seed: number, ids: string[], opts?: { reached?: number }): void;
+  noteDeckProgress(index: number): void;
+  lastDeck(): DeckRecord | null;
+  clearDeck(): void;
+  clearSignals(): void;
+  quality(): QualityStats;
+  learnedCount(): number;
+  collections(): Collection[];
+  collection(id: string): Collection | null;
+  createCollection(name: string): Collection;
+  renameCollection(id: string, name: string): void;
+  deleteCollection(id: string): void;
+  addToCollection(id: string, postIds: string | string[]): boolean;
+  removeFromCollection(id: string, postIds: string | string[]): void;
+  inCollection(id: string, postId: string): boolean;
+  collectionsOf(postId: string): Collection[];
+  views(): SavedView[];
+  saveView(name: string, spec: QuerySpec): void;
+  deleteView(name: string): void;
+  bulk(fn: () => void): void;
+  counts(): { seen: number; starred: number; hidden: number; progress: number; collections: number; watched: number; opened: number };
+  exportState(): ActivityData & { version: number; exportedAt: string };
+  importState(obj: Partial<ActivityData> & Record<string, unknown>, opts?: { merge?: boolean }): void;
+  resetAll(): Promise<void>;
+  flush(): Promise<unknown>;
+}
+
+/* --- app.unreachable ----------------------------------------------------------- */
+
+interface UnreachableModule {
+  isExcluded(id: string): boolean;
+  [extra: string]: any;
+}
+
+/* --- app.catalog --------------------------------------------------------------- */
+
+interface Creator {
+  username: string;
+  name: string;
+  avatar: string;
+  id: string;
+  platform: Platform;
+  count: number;
+  videos: number;
+  photos: number;
+  lastSavedAt: number;
+  likes: number;
+  ids: string[];
+}
+
+interface CatalogState {
+  all: Post[];
+  posts: Post[];
+  byId: Map<string, Post>;
+  mediaById: Map<string, Media>;
+  creators: Map<string, Creator>;
+  months: MonthCount[];
+  savedMonths: MonthCount[];
+  hashtags: Map<string, number>;
+  dupOf: Map<string, string[]>;
+  dupGroups: string[][];
+  source: DatasetSource;
+  ready: boolean;
+}
+
+/** The context the catalog hands core.query: user state resolved through app.activity. */
+interface CatalogContext extends SmartContext {
+  duration(post: Post): number;
+  creatorAffinity(): Map<string, number>;
+  collections(): Collection[];
+  hashtags(n: number): Array<[string, number]>;
+  months(): MonthCount[];
+  savedMonths(): MonthCount[];
+  recentlyOpened(n?: number): Post[];
+  related(id: string, n?: number): Post[];
+}
+
+interface CatalogStats {
+  posts: number;
+  withMedia: number;
+  textOnly: number;
+  videos: number;
+  photos: number;
+  gifs: number;
+  carousels: number;
+  shorts: number;
+  longs: number;
+  seconds: number;
+  likes: number;
+  creators: number;
+  seen: number;
+  starred: number;
+  hidden: number;
+  progress: number;
+  collections: number;
+}
+
+interface CatalogModule {
+  load(input: Post[], source: DatasetSource): Promise<DatasetSource | null>;
+  query(spec: QuerySpec, ctx?: CatalogContext): QueryResult;
+  facets(): FacetCounts;
+  describe(spec: QuerySpec): string;
+  post(id: string): Post | null;
+  media(id: string): Media | null;
+  postsByIds(ids: string[]): Post[];
+  creator(username: string): Creator | null;
+  creators(sort?: "count" | "recent" | "name"): Creator[];
+  topHashtags(n?: number): Array<[string, number]>;
+  buildRails(opts?: { now?: number; seed?: number; limit?: number; count?: number }): Rail[];
+  spotlight(opts?: { seed?: number }): Post | null;
+  stats(): CatalogStats;
+  related(postId: string, limit?: number): Post[];
+  ctx: CatalogContext;
+  withSessionSeen(ids: string[] | null): CatalogContext;
+  duplicatesOf(id: string): string[];
+  shuffle(posts: Post[], opts?: { seed?: number; limit?: number }): Post[];
+  resumeSeed(seed: number): number;
+  countByPlatform(): { x: number; reddit: number };
+  readonly dupGroups: string[][];
+  readonly posts: Post[];
+  readonly all: Post[];
+  readonly months: MonthCount[];
+  readonly savedMonths: MonthCount[];
+  readonly source: DatasetSource;
+  readonly ready: boolean;
+  readonly size: number;
 }

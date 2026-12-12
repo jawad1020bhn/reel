@@ -30,3 +30,6 @@ Thumbs.db
 # Agent runtime state and worktrees: local, never source
 .superpowers/
 .worktrees/
+
+# intermediate tsc output (tools/ts-build.mjs)
+.ts-out/
