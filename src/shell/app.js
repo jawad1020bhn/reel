@@ -1,8 +1,8 @@
 /* shell.app — boot sequence and global wiring.
    Order matters: storage → prefs → theme → activity → lock → catalog data →
    features → layout → router → outlet. Each step reports to the splash. */
-XR.define("shell.app", ["ui.dom", "ui.keys", "ui.toast", "ui.dialog", "ui.menu", "ui.press", "app.ports.storage", "app.ports.platform", "app.migrations", "app.diagnostics", "app.prefs", "app.activity", "app.lock", "app.importer", "app.catalog", "app.features", "app.nav", "app.startupIntent", "app.playback", "shell.theme", "shell.layout", "shell.outlet", "shell.lockGate", "shell.siteGate", "shell.availability", "shell.splash", "app.ports.offlineCache", "app.ports.installApp", "core.events", "core.domain.events"],
-  function (dom, keys, toast, dialog, menu, press, storage, platform, migrations, diag, prefs, activity, lock, importer, catalog, features, nav, startupIntent, playback, theme, layout, outlet, lockGate, siteGate, availability, splash, offline, install, events, EV) {
+XR.define("shell.app", ["ui.dom", "ui.keys", "ui.toast", "ui.dialog", "ui.menu", "ui.press", "app.ports.storage", "app.ports.platform", "app.migrations", "app.diagnostics", "app.prefs", "app.activity", "app.lock", "app.importer", "app.catalog", "app.features", "app.nav", "app.startupIntent", "app.playback", "shell.theme", "shell.layout", "shell.outlet", "shell.lockGate", "shell.siteGate", "shell.availability", "shell.splash", "app.ports.offlineCache", "app.ports.installApp", "app.lazyIntent", "core.events", "core.domain.events"],
+  function (dom, keys, toast, dialog, menu, press, storage, platform, migrations, diag, prefs, activity, lock, importer, catalog, features, nav, startupIntent, playback, theme, layout, outlet, lockGate, siteGate, availability, splash, offline, install, lazyIntent, events, EV) {
     "use strict";
 
     async function start() {
@@ -147,7 +147,9 @@ XR.define("shell.app", ["ui.dom", "ui.keys", "ui.toast", "ui.dialog", "ui.menu",
       const g = (combo, run, desc) => keys.bind("global", combo, run, { desc });
       for (const f of features.all()) if (f.nav && f.key) g("g " + f.key, () => nav.go(f.id), `Go to ${f.title}`);
       g("/", () => layout.focusSearch(), "Focus search");
-      g("mod+k", () => events.bus.emit(EV.PALETTE_OPEN, {}), "Command palette");
+      /* features.palette is lazy: emitting at a listener that does not exist yet is a
+         dead keystroke, so the intent loads it first and then re-emits. */
+      g("mod+k", () => lazyIntent.open("palette", EV.PALETTE_OPEN, {}), "Command palette");
       g("m", () => playback.toggleMuted(), "Mute / unmute");
       g("shift+l", () => { if (lock.isEnabled()) lock.lock(); else toast.toast("Set a PIN in Settings → Privacy first"); }, "Lock");
       g("shift+b", () => prefs.set({ blur: !prefs.get("blur") }), "Toggle privacy blur");
