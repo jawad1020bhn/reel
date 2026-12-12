@@ -8,11 +8,17 @@
 /* cells */
 .cell { position: absolute; inset: 0; will-change: transform; transition: transform var(--watch-settle, 300ms) cubic-bezier(.22, 1, .36, 1); background: #000; overflow: hidden; }
 .cell.no-anim, .watch-track.is-dragging .cell { transition: none; }
-/* A feed keeps three cells mounted and shows one. The neighbours still need
-   their transform (they are one swipe away), but their subtree does not need
-   laying out every frame. Never the active cell: its geometry has to be exact
-   for the pan/zoom maths, and `contain-intrinsic-size` would make it a guess. */
-.cell:not(.is-active) { content-visibility: auto; contain-intrinsic-size: auto 100dvh; }
+/* A feed keeps three cells mounted and shows one, and every cell is
+   position:absolute + inset:0 — so a cell's size never depends on its contents
+   and there is nothing for a size guess to save. `contain-intrinsic-size` here
+   was a mistake of mine: a cell that is off-screen but still measured became a
+   100dvh box with its own paint, so a neighbour's bar and top chrome showed
+   through the clip that was playing. The real win is not painting them at all,
+   and it needs no containment: */
+.cell:not(.is-active) { visibility: hidden; }
+/* The active cell wins the stack outright, so no neighbour can ever cover it
+   mid-swipe (the cells are absolutely positioned siblings). */
+.cell.is-active { z-index: 1; visibility: visible; }
 .cell-stage { position: absolute; inset: 0; display: grid; place-items: center; touch-action: none; }
 .cell-bg { position: absolute; inset: -30px; background-size: cover; background-position: center; filter: blur(40px) brightness(0.45) saturate(1.3); transform: scale(1.1); opacity: 0; transition: opacity 400ms var(--ease); }
 .cell[data-fit="contain"] .cell-bg { opacity: 1; }
@@ -196,6 +202,11 @@
   /* edge-to-edge: the bar draws under the home indicator and pads itself out
      of it, rather than sitting above it and leaving a black band */
   .cell-bar { bottom: 0; padding: 8px 12px calc(6px + var(--inset-b)); }
+  /* An album's dots and counter are positioned against the cell, so at top:14px
+     they land inside the header row — on top of the deck name and the counter.
+     On a phone they belong below the header band (60px + the notch). */
+  .carousel-dots { top: calc(60px + var(--inset-t)); }
+  .carousel-counter { top: calc(60px + var(--inset-t)); }
   .watch-side { bottom: calc(58px + var(--inset-b)); gap: 10px; }
   .watch-top { padding: calc(10px + var(--inset-t)) 10px 10px; gap: 8px; }
   .watch-label { font-size: 13px; }

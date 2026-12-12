@@ -162,14 +162,29 @@ for (const m of componentsCss.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^\n{}
 }
 check(bareVh.length === 0, `these rules size a height in vh with no dvh fallback (M-20): ${bareVh.join(", ")}`);
 
-/* 18 — paint budget: the feed and the wall skip what is off screen, but never
-   the active cell (its geometry has to be exact for pan/zoom). */
-check(/\.cell:not\(\.is-active\) \{[^}]*content-visibility: auto/s.test(watchCss),
-  "watch.css: off-screen cells must skip layout (content-visibility)");
-check(!/\.cell \{[^}]*content-visibility/s.test(watchCss),
-  "watch.css: containment must never apply to the active cell");
+/* 18 — paint budget. The feed's cells are absolutely positioned at inset:0, so
+   their size is independent of their contents and content-visibility buys
+   nothing there — worse, `contain-intrinsic-size` made a measured neighbour a
+   100dvh painted box whose controls showed through the active cell. The feed
+   hides its neighbours instead; the wall (which DOES size to content) keeps
+   containment. */
+check(/\.cell:not\(\.is-active\) \{[^}]*visibility: hidden/s.test(watchCss),
+  "watch.css: an off-screen cell must not paint its chrome over the active one");
+check(/\.cell\.is-active \{[^}]*z-index:/s.test(watchCss),
+  "watch.css: the active cell must win the stack");
+check(!/contain-intrinsic-size:\s*auto\s+100dvh/.test(watchCss),
+  "watch.css: do not guess the height of an inset:0 cell");
 check(/\.tile \{[^}]*content-visibility: auto/s.test(componentsCss),
   "components.css: the tile wall must skip what is scrolled away");
+
+/* 19 — on a phone, an album's dots and counter must clear the header band.
+   They are positioned against the cell, so a bare `top: 14px` lands them on the
+   deck name. */
+const phoneSheet = watchCss.slice(watchCss.indexOf("@media (max-width: 899px)"));
+check(/\.carousel-dots \{[^}]*top: calc\([^)]*--inset-t/s.test(phoneSheet),
+  "watch.css: the carousel dots must sit below the phone header (notch included)");
+check(/\.carousel-counter \{[^}]*top: calc\([^)]*--inset-t/s.test(phoneSheet),
+  "watch.css: the carousel counter must sit below the phone header");
 
 if (problems.length) {
   console.error("lint-mobile: " + problems.length + " problem(s)\n");
