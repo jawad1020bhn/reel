@@ -36,7 +36,7 @@ function boot({ hadController = true, failRegister = false } = {}) {
     console: { warn: () => {}, error: () => {}, log: () => {} },
     setTimeout,
   });
-  return { api: XR.resolve("media.swUpdate"), calls, container };
+  return { api: XR.resolve("infra.media.swUpdate"), calls, container };
 }
 
 test("sw-update: a new controller reloads the page exactly once", () => {

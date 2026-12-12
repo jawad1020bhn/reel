@@ -67,6 +67,7 @@ window.XREELS_MANIFEST = {
     "src/application/services/feed-context.js",
     "src/application/services/shuffle.js",
     "src/application/services/navigation.js",
+    "src/application/services/startup-intent.js",
     "src/application/services/playback.js",
     "src/application/services/lock.js",
     "src/application/services/site.js",

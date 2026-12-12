@@ -1,4 +1,4 @@
-/* media.swUpdate — make a deploy actually arrive.
+/* infra.media.swUpdate — make a deploy actually arrive.
 
    The shell is served stale-while-revalidate: the first load after a deploy gets
    the PREVIOUS stylesheet and scripts, with a fresh copy fetched behind the user.
@@ -12,7 +12,7 @@
      • never reload twice (a second controllerchange is a loop, not an update);
      • never block first paint waiting on any of it.
    The caller decides whether the feature is on; infrastructure owns the mechanics. */
-XR.define("media.swUpdate", [], function () {
+XR.define("infra.media.swUpdate", [], function () {
   "use strict";
 
   let watched = false;

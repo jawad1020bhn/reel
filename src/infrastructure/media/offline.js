@@ -20,7 +20,7 @@
    The worker script itself lives at /sw.js because a service worker's scope is limited to
    its own directory: it must be served from the site root to control the whole app. */
 
-XR.define("infra.media.offline", ["media.swUpdate"], function (swUpdate) {
+XR.define("infra.media.offline", ["infra.media.swUpdate"], function (swUpdate) {
   "use strict";
 
   const VERSION = "v1";
@@ -99,7 +99,7 @@ XR.define("infra.media.offline", ["media.swUpdate"], function (swUpdate) {
     if (state.ready) return state.ready;
     state.ready = (async () => {
       try {
-        /* One registration path for the whole app (media.swUpdate): it registers
+        /* One registration path for the whole app (infra.media.swUpdate): it registers
            with updateViaCache:"none", asks for an update, and — the part that
            matters — reloads once when a new worker takes over, so a deploy is
            never served as the previous stylesheet for a whole session. */

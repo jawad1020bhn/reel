@@ -96,6 +96,23 @@ check(viewerCss.includes("height: 100vh !important") && !viewerCss.includes("wid
 const wm = JSON.parse(read("manifest.webmanifest"));
 check(wm.display === "standalone", "manifest.webmanifest: display must be standalone");
 check(Array.isArray(wm.icons) && wm.icons.length >= 3, "manifest.webmanifest: needs 192/512/maskable icons");
+/* Installable *and* re-installable: without an explicit `id`, changing the scope
+   or start_url orphans the existing install and its storage. */
+check(typeof wm.id === "string" && wm.id.length > 0, "manifest.webmanifest: an explicit id is required");
+check(Array.isArray(wm.display_override) && wm.display_override[0] === "standalone",
+  "manifest.webmanifest: display_override must start with standalone");
+check(Array.isArray(wm.categories) && wm.categories.length > 0, "manifest.webmanifest: categories help the launcher");
+check(typeof wm.lang === "string" && typeof wm.dir === "string", "manifest.webmanifest: lang and dir are required");
+/* Launcher shortcuts: each url must be one app.startupIntent actually accepts. */
+const intentSrc = read("src/application/services/startup-intent.js");
+const accepted = [...intentSrc.matchAll(/^\s+(\w+): "\/[\w/-]*"/gm)].map((m) => m[1]);
+check(Array.isArray(wm.shortcuts) && wm.shortcuts.length > 0, "manifest.webmanifest: ship launcher shortcuts");
+for (const sc of wm.shortcuts || []) {
+  const q = String(sc.url || "").split("?")[1] || "";
+  const view = new URLSearchParams(q).get("view");
+  const ok = q.includes("shuffle=1") || (view && accepted.includes(view));
+  check(!!ok, `manifest.webmanifest: shortcut "${sc.short_name}" points at a screen startup-intent cannot open (${sc.url})`);
+}
 for (const icon of wm.icons || []) check(existsSync(join(ROOT, icon.src)), `manifest.webmanifest: missing ${icon.src}`);
 
 /* 7 — Back closes overlays (M-04). */
