@@ -31,24 +31,31 @@ test("fit: the Fit button cycles auto → fill → fit → auto", () => {
   assert.equal(F.cycle("nonsense"), "cover", "an unknown mode cycles from the safe default");
 });
 
-test("fit: auto never crops vertical media, fills landscape media", () => {
+test("fit: auto fills the frame with portrait media and letterboxes everything else", () => {
   const F = load();
   const portrait = { width: 1080, height: 1920 };
   const landscape = { width: 1920, height: 1080 };
   const square = { width: 1000, height: 1000 };
-  assert.equal(F.resolve("auto", portrait), "contain", "a reels-format clip is already framed");
-  assert.equal(F.resolve("auto", landscape), "cover");
-  assert.equal(F.resolve("auto", square), "cover");
+  assert.equal(F.resolve("auto", portrait), "contain", "portrait keeps its current look, untouched");
+  assert.equal(F.resolve("auto", landscape), "contain",
+    "a wide clip can only fit a vertical frame by being contained; cropping it is the zoom the user reported");
+  assert.equal(F.resolve("auto", square), "contain", "a square cannot fill 9:16 without cropping a third of it");
   assert.equal(F.resolve("auto", 0.5), "contain");
-  assert.equal(F.resolve("auto", 1.5), "cover");
+  assert.equal(F.resolve("auto", 1.5), "contain");
+  assert.equal(F.resolve("auto", 16 / 9), "contain", "16:9 is not a special case, it is just wide");
+  assert.equal(F.resolve("auto", 4 / 3), "contain", "4:3 is wide too");
   assert.equal(F.resolve("auto", null), "contain", "unknown media letterboxes rather than cropping");
+  assert.equal(F.resolve("auto", { width: 0, height: 0 }), "contain", "unmeasured media is never cropped blind");
+  assert.equal(F.resolve("auto", { width: 1080, height: 1080, kind: "photo" }), "contain", "the rule is shape, not kind");
 });
 
-test("fit: an explicit choice wins for every shape", () => {
+test("fit: the explicit Fill choice still crops wide media, and never crops portrait", () => {
   const F = load();
   const portrait = { width: 1080, height: 1920 };
+  const landscape = { width: 1920, height: 1080 };
   assert.equal(F.resolve("cover", portrait), "contain", "portrait is never cropped, even on Fill");
-  assert.equal(F.resolve("contain", { width: 1920, height: 1080 }), "contain");
+  assert.equal(F.resolve("cover", landscape), "cover", "Fill is the opt-in crop, so auto can be the safe one");
+  assert.equal(F.resolve("contain", landscape), "contain");
   assert.equal(F.resolve("contain", portrait), "contain");
 });
 

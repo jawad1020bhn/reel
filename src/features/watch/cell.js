@@ -126,6 +126,17 @@ XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu",
         poster.hidden = true;
       }
       poster.addEventListener("error", () => { poster.hidden = true; });
+      /* The decoder's own dimensions, which is the only source that cannot be stale.
+         `loadedmetadata` fires as soon as the header is parsed — before the first frame is
+         presented — and `resize` again if the stream switches rendition. Neither reflows
+         anything: they only re-decide object-fit on a box whose size is fixed. */
+      const onShape = () => { if (handle === hd) noteShape(video, m); };
+      video.addEventListener("loadedmetadata", onShape);
+      video.addEventListener("resize", onShape);
+      frameCleanups.push(() => {
+        video.removeEventListener("loadedmetadata", onShape);
+        video.removeEventListener("resize", onShape);
+      });
       video.addEventListener("playing", () => {
         if (!active || handle !== hd) return;
         cancelFrame();
@@ -266,10 +277,49 @@ XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu",
     const updateProgress = (t, d) => { if (!destroyed) bar.setTime(t, d); };
 
     /* -------------------------------------------------------------- fit -- */
+    /* The shape actually delivered by the decoder, which is not always the shape the
+       metadata claimed. Curated JSON routinely omits width/height or carries a stale
+       aspect, and a wrong ratio is exactly what produced the crop/letterbox bug in the
+       other direction. A `<video>` reports videoWidth/videoHeight once metadata arrives
+       (before first paint, so the first frame is already fitted correctly), and again if
+       the stream swaps to another rendition mid-playback.
+       A ratio is only trusted when the file is meaningfully wider or taller than the
+       stored one; a one-pixel rounding difference is not news. */
+    const measured = new Map();          // media id → aspect read from the stream
+    function measuredAspect(video) {
+      const w = Number(video?.videoWidth) || 0, h = Number(video?.videoHeight) || 0;
+      return w > 0 && h > 0 ? w / h : 0;
+    }
+    function noteShape(v, m) {
+      if (!m?.id) return;
+      const aspect = measuredAspect(v);
+      if (!aspect) return;
+      /* Compare against the shape in force, not the stored one. Comparing with the stored
+         value would latch: after one override, a later rendition that agrees with the
+         original metadata could never clear it. */
+      if (Math.abs(aspect - Fit.aspectOf(shapeOf(m))) < 0.02) return;
+      measured.set(m.id, aspect);
+      /* Re-resolve now that we know: the cell may be on screen, so this is the only
+         moment the correction can reach the user's eyes. */
+      fit(env.fitMode());
+    }
+    function shapeOf(m) {
+      const mine = m?.id ? measured.get(m.id) : 0;
+      return mine ? { ...m, width: 0, height: 0, aspect: mine } : m;
+    }
     function fit(mode) {
       const m = isCarousel ? slides[slideIndex].media : m0;
+      const shape = shapeOf(m);
       /* what the preference means for *this* item — one rule, shared with the Viewer */
-      el.dataset.fit = Fit.resolve(mode, m);
+      el.dataset.fit = Fit.resolve(mode, shape);
+      /* The exposed shape, the same two signals the Viewer publishes: a category for CSS
+         and the numeric ratio for anything that wants to size against it. Without this the
+         measured ratio would be unobservable — and under `auto` every shape except portrait
+         resolves to the same object-fit, so `data-fit` alone cannot report it. */
+      const aspect = Fit.aspectOf(shape);
+      /* same thresholds as the Viewer, so one clip is categorised the same in both */
+      el.dataset.aspect = !(aspect > 0) ? "unknown" : aspect < 0.85 ? "portrait" : aspect > 1.15 ? "landscape" : "square";
+      el.style.setProperty("--ar", aspect.toFixed(4));
     }
 
     /* ---------------------------------------------------------- lifecycle -- */
