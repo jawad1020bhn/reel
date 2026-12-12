@@ -47,6 +47,7 @@ XR.define("app.nav", ["app.ports.router", "core.events", "core.domain.events"], 
   function goPath(path, { replace = false } = {}) { router.navigate(path, { replace }); }
   function setQuery(query, { replace = true } = {}) { if (current) go(current.name, current.params, query, { replace }); }
   function back(fallbackName = "discover") { if (history.length > 1) router.back(); else go(fallbackName); }
+  const direction = () => (router.direction < 0 ? -1 : 1);   /* 1 forward, -1 back */
 
   function handle(raw) {
     const prev = current;
@@ -62,5 +63,5 @@ XR.define("app.nav", ["app.ports.router", "core.events", "core.domain.events"], 
     else handle(raw);
     return current;
   }
-  return { register, start, go, goPath, setQuery, back, build, parse, get current() { return current; }, routes: () => routes.slice() };
+  return { register, start, go, goPath, setQuery, back, build, parse, direction, get current() { return current; }, routes: () => routes.slice() };
 });

@@ -147,6 +147,12 @@ are not app dependencies. Nothing is bundled; nothing ships from `node_modules`.
   clip. Hover lift is pointer-only: `[data-hover="on"]` gates every
   `translateY`, or a tapped card stays lifted until something else is pressed.
   A tile answers with a 10% dim of its artwork, which costs no layout.
+- **Navigation has a direction.** `data-nav-dir` (`forward`/`back`) and `data-nav-kind`
+  (`push`/`tab`) are set on `<html>` before `startViewTransition`. A push slides the new
+  page in over the old one (which only dims); Back is the mirror image; a move between
+  two dock tabs fades through with no overlap. Never a cross-fade — two semi-transparent
+  pages is a double-exposure dip and the single clearest "this is a website" tell. The
+  router owns the direction (`hashchange` cannot tell a Back from a tap; `popstate` can).
 - **A page enters already painted.** `page-in` and `page-vt-in` never start at
   `opacity: 0`: a blank frame is what a page *refresh* looks like, and that is the
   difference between an app switch and a website. The entrance is an 8px settle.
