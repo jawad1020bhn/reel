@@ -318,6 +318,8 @@ interface Rail {
   title: string;
   hint: string;
   params?: Record<string, string | number>;
+  /** The hint's own placeholders (e.g. a month name); hintParams ?? params. */
+  hintParams?: Record<string, string | number>;
   items: Post[];
   /** What "Explore all" opens in Library, so rail and full list cannot disagree. */
   spec: QuerySpec | null;
@@ -431,7 +433,8 @@ interface StoragePort {
   keys?(): Promise<string[]>;
   /** Drop everything this tier holds (the PIN gate erases local data with it). */
   clear(): Promise<unknown>;
-  estimate(): Promise<{ usage: number; quota: number } | null>;
+  /** Bytes in use and the quota, as the storage tiers report it. */
+  estimate(): Promise<{ used: number; quota: number } | null>;
 }
 
 /* --- app.prefs ----------------------------------------------------------------- */
@@ -772,6 +775,12 @@ interface ShuffleDeck {
   explain: Map<string, unknown> | null;
 }
 
+interface ShuffleModule {
+  explain(opts?: { limit?: number; spec?: QuerySpec; seed?: number; remember?: boolean }): ShuffleDeck;
+  describeRow(row: ShuffleRow): string;
+  newSeed(): number;
+}
+
 /* --- app.media ------------------------------------------------------------------ */
 
 interface MediaResolverPort {
@@ -998,6 +1007,16 @@ interface BootBudget {
   steps: Array<{ name: string; at: number }>;
 }
 
+interface DiagnosticsSnapshot {
+  when: string;
+  env: DiagnosticsEnv;
+  marks: Array<{ name: string; at: number }>;
+  timings: Array<{ name: string; durationMs: number }>;
+  events: Array<{ at: number; name: string; info: string }>;
+  storageEstimate: { used: number; quota: number } | null;
+  [extra: string]: unknown;
+}
+
 interface DiagnosticsEnv {
   version: string;
   protocol: string;
@@ -1018,7 +1037,7 @@ interface DiagnosticsModule {
   marks(): Array<{ name: string; at: number }>;
   log(): Array<{ at: number; name: string; info: string }>;
   env(): DiagnosticsEnv;
-  snapshot(extra?: Record<string, unknown>): Promise<Record<string, unknown>>;
+  snapshot(extra?: Record<string, unknown>): Promise<DiagnosticsSnapshot>;
   timingSummary(): Array<{ name: string; durationMs: number }>;
   bootBudget(opts?: { budgetMs?: number; navigation?: NavigationTiming | null }): BootBudget;
   navigationTiming(): NavigationTiming | null;
@@ -1618,10 +1637,18 @@ interface IconsModule {
   PATHS: Record<string, string>;
 }
 
+/** The binding as registered: the handler plus what the help table reads. */
 interface KeyBinding {
   handler(e: KeyboardEvent): void;
   desc: string;
   allowInInput: boolean;
+}
+
+/** A row of the shortcut table in Settings. */
+interface KeyHelpEntry {
+  scope: string;
+  combo: string;
+  desc: string;
 }
 
 interface KeysModule {
@@ -1630,7 +1657,7 @@ interface KeysModule {
   push(scope: string): void;
   pop(scope: string): void;
   start(target?: Document | EventTarget): void;
-  list(): Array<{ scope: string; combo: string; desc: string }>;
+  list(): KeyHelpEntry[];
   norm(e: KeyboardEvent): string;
 }
 
@@ -1741,7 +1768,8 @@ interface EmptyOptions {
 
 interface BtnOptions {
   icon?: string;
-  kind?: "primary" | "ghost" | "danger" | "plain" | "";
+  /** Any string: it becomes the `btn-<kind>` class, and the editorial pages use their own. */
+  kind?: string;
   size?: "sm" | "lg" | "";
   onClick?(e: Event): void;
   title?: string;
@@ -2301,7 +2329,8 @@ interface RailOptions<T> {
   icon?: string;
   actions?: RailAction[];
   items?: T[];
-  size?: "sm" | "md" | "lg" | "";
+  /** Becomes the `rail-<size>` class: the shelves also pass "wide" and the rank row "rank". */
+  size?: string;
   rank?: number;
   /** Paint shaped ghosts and build the real cards only as the shelf approaches. */
   lazy?: boolean;
