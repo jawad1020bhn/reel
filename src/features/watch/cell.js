@@ -364,7 +364,10 @@ XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu",
       if (handle && !pooled) handle.destroy();
       else if (handle) handle.poolDetach?.();
       for (const s of slides) {
-        if (!s.hd) continue;
+        /* On a carousel `handle` IS the visible slide's `hd`; it is already settled above,
+           and touching it again would be a second poolDetach() on a handle whose
+           `destroyed` flag is set. Correct, but pointless. */
+        if (!s.hd || s.hd === handle) continue;
         if (keepWarm(s.hd.video)) s.hd.poolDetach?.();
         else s.hd.destroy();
       }
