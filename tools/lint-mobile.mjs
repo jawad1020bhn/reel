@@ -162,6 +162,15 @@ for (const m of componentsCss.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^\n{}
 }
 check(bareVh.length === 0, `these rules size a height in vh with no dvh fallback (M-20): ${bareVh.join(", ")}`);
 
+/* 18 — paint budget: the feed and the wall skip what is off screen, but never
+   the active cell (its geometry has to be exact for pan/zoom). */
+check(/\.cell:not\(\.is-active\) \{[^}]*content-visibility: auto/s.test(watchCss),
+  "watch.css: off-screen cells must skip layout (content-visibility)");
+check(!/\.cell \{[^}]*content-visibility/s.test(watchCss),
+  "watch.css: containment must never apply to the active cell");
+check(/\.tile \{[^}]*content-visibility: auto/s.test(componentsCss),
+  "components.css: the tile wall must skip what is scrolled away");
+
 if (problems.length) {
   console.error("lint-mobile: " + problems.length + " problem(s)\n");
   for (const p of problems) console.error("  ✗ " + p);

@@ -253,7 +253,10 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
 }
 
 /* ------------------------------------------------------------------- tile -- */
-.tile { position: relative; display: block; width: 100%; cursor: pointer; outline-offset: 3px; -webkit-tap-highlight-color: transparent; }
+/* A wall can hold 200 tiles; a phone can paint perhaps 20. content-visibility
+   lets the browser skip the rest, and the intrinsic size keeps the scroll
+   position honest while it does. */
+.tile { position: relative; display: block; width: 100%; cursor: pointer; outline-offset: 3px; -webkit-tap-highlight-color: transparent; content-visibility: auto; contain-intrinsic-size: auto var(--tile-min, 180px); }
 .tile-media {
   position: relative; aspect-ratio: var(--aspect, 1); border-radius: var(--r-lg); overflow: hidden;
   background: var(--bg-1); isolation: isolate;
