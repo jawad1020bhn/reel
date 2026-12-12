@@ -145,3 +145,28 @@ type SortName =
   | "longest" | "shortest" | "random" | "smart" | "creator";
 
 type Orientation = "vertical" | "square" | "landscape";
+
+/* The payload each event carries to its listeners. Kept next to the names so the two
+   cannot drift; a listener annotates its argument with the matching payload type. */
+interface EventPayloads {
+  "dataset:changed": { source: DatasetSource; count: number };
+  "unreachable:changed": Record<string, never>;
+  "post:deleted": { id: string };
+  "dataset:progress": { phase: string; message: string; progress?: number };
+  "dataset:error": { error: string };
+  "activity:changed": {
+    kind: "seen" | "star" | "hide" | "progress" | "collection" | "view" | "bulk";
+    ids: string[];
+  };
+  "prefs:changed": { prefs: Record<string, unknown>; patch: Record<string, unknown> };
+  "route:changed": { path: string; params: Record<string, string>; prev: string };
+  "viewer:open": { ids: string[]; index: number; label?: string };
+  "viewer:closed": Record<string, never>;
+  "ui:toast": { message: string; kind?: "info" | "ok" | "warn" | "error"; action?: { label: string; onClick: () => void } };
+  "palette:open": Record<string, never>;
+  "playback:changed": { muted: boolean; speed: number; active: string };
+  "lock:locked": Record<string, never>;
+  "lock:unlocked": Record<string, never>;
+  "collection:pick": { postId: string };
+  "ui:resize": { width: number; height: number };
+}

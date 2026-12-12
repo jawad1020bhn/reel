@@ -190,3 +190,40 @@ interface EngineModule {
   SORTS: string[];
   DEFAULT: Readonly<NormalizedSpec>;
 }
+
+/* --- core.domain.events -------------------------------------------------------- */
+
+/** Where the loaded library came from (a file in data/, or a restore). */
+interface DatasetSource {
+  id: string;
+  label: string;
+  count?: number;
+  loadedAt?: number;
+  error?: string;
+}
+
+type EventName =
+  | "dataset:changed" | "unreachable:changed" | "post:deleted" | "dataset:progress"
+  | "dataset:error" | "activity:changed" | "prefs:changed" | "route:changed"
+  | "viewer:open" | "viewer:closed" | "ui:toast" | "palette:open"
+  | "playback:changed" | "lock:locked" | "lock:unlocked" | "collection:pick" | "ui:resize";
+
+interface EventsModule {
+  readonly DATASET_CHANGED: "dataset:changed";
+  readonly UNREACHABLE_CHANGED: "unreachable:changed";
+  readonly POST_DELETED: "post:deleted";
+  readonly DATASET_PROGRESS: "dataset:progress";
+  readonly DATASET_ERROR: "dataset:error";
+  readonly ACTIVITY_CHANGED: "activity:changed";
+  readonly PREFS_CHANGED: "prefs:changed";
+  readonly ROUTE_CHANGED: "route:changed";
+  readonly VIEWER_OPEN: "viewer:open";
+  readonly VIEWER_CLOSED: "viewer:closed";
+  readonly TOAST: "ui:toast";
+  readonly PALETTE_OPEN: "palette:open";
+  readonly PLAYBACK_CHANGED: "playback:changed";
+  readonly LOCKED: "lock:locked";
+  readonly UNLOCKED: "lock:unlocked";
+  readonly COLLECTION_PICK: "collection:pick";
+  readonly RESIZE: "ui:resize";
+}
