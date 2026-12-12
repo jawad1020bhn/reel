@@ -81,7 +81,9 @@
   background: rgb(255 255 255 / 0.055); cursor: default; transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease-soft); }
 .cal-cell:disabled { cursor: default; }
 [data-hover="on"] .cal-cell:not(:disabled):hover { transform: scale(1.3); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.35); z-index: 1; }
-.cal-empty { opacity: 1 !important; }
+/* No !important: charts.js stopped writing an inline opacity for empty cells, so
+   there is nothing left to out-rank. */
+.cal-empty { opacity: 1; }
 .cal-today { box-shadow: 0 0 0 1px rgb(255 255 255 / 0.45); }
 @media (prefers-reduced-motion: reduce), [data-motion="reduce"] { .cal-cell:not(:disabled):hover { transform: none; } }
 

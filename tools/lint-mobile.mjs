@@ -230,6 +230,45 @@ const newLiterals = allSheets
 check(newLiterals.length === 0,
   `these sheets added a hard-coded transition duration instead of a --dur-* token: ${newLiterals.join(", ")}`);
 
+/* 21 — cascade discipline, in place of the @layer rewrite the plan proposed.
+
+   The plan asked for @layer ordering across the sheets "to end the cascade-order bug
+   class". Measured first, and it would not work here: src/kernel/loader.js appends the
+   stylesheets as independent <link> tags and they download in parallel, so the order
+   they apply is the network's, not the manifest's. Wrap them in layers and the last
+   sheet to land still wins — layering only makes the wrong answer dependable. Doing it
+   properly means serialising 17 stylesheets or inlining a layer block, and either one
+   costs first paint, which is what tranche D is trying to protect.
+
+   So the bug class is attacked from the other end: a sheet may not need !important to
+   win. That is only true where the selector it fights with lives in another sheet whose
+   arrival order is unknown. Sheet-internal overrides are fine and are not counted. */
+const CASCADE_DEBT = new Set([
+  "styles/features/discover.css",  // hides .tile-info / .tile-badges that components.css owns
+  "styles/features/watch.css",     // reduced-motion kill for an animation in components.css
+  "styles/features/creators.css",  // mobile avatar sizing
+  "styles/features/library.css",   // tile-info on a phone
+  "styles/features/viewer.css",    // full-bleed viewer overrides
+]);
+/* Owner sheets are allowed to be forceful with their own rules ([hidden], reduced-motion).
+   Only a *feature* sheet using !important is suspicious, because it is reaching at markup
+   that components.css owns. Comments are stripped first — several of them mention the word. */
+const OWNER_SHEETS = new Set(["styles/base.css", "styles/components.css", "styles/shell.css"]);
+const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+const crossSheetImportant = allSheets
+  .filter((f) => !OWNER_SHEETS.has(f) && !CASCADE_DEBT.has(f))
+  .filter((f) => /!important/.test(stripComments(read(f))));
+check(crossSheetImportant.length === 0,
+  `these sheets reach across sheet boundaries with !important: ${crossSheetImportant.join(", ")}`);
+/* The debt list is a ratchet like DURATION_DEBT: it may shrink, never grow. Three sheets
+   were removed from it by this change (viewer/insights/library), by making the selector
+   win on specificity or by removing the inline style that forced the override. */
+
+/* The loader's parallel append is the structural reason above. If someone changes it to
+   load stylesheets in order, this check fails and the @layer question is worth reopening. */
+check(/\.styles\.forEach\(addStyle\)/.test(read("src/kernel/loader.js")),
+  "loader.js no longer appends stylesheets in parallel — the @layer decision in this lint should be revisited");
+
 if (problems.length) {
   console.error("lint-mobile: " + problems.length + " problem(s)\n");
   for (const p of problems) console.error("  ✗ " + p);

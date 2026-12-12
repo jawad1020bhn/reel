@@ -86,7 +86,7 @@ XR.define("ui.charts", ["ui.dom"], function (dom) {
     let todayISO = new Date().toDateString();
     days.forEach((d) => {
       const lvl = d.value <= 0 ? 0 : 0.14 + 0.86 * (d.value / max);
-      const cell = dom.h("button.cal-cell", { title: d.value ? `${d.date.toLocaleDateString(undefined, { month: "short", day: "numeric" })} — ${d.value} saved` : d.date.toLocaleDateString(undefined, { month: "short", day: "numeric" }), style: { opacity: d.value ? lvl.toFixed(2) : "1" }, onclick: onClick ? () => onClick(d) : null });
+      const cell = dom.h("button.cal-cell", { title: d.value ? `${d.date.toLocaleDateString(undefined, { month: "short", day: "numeric" })} — ${d.value} saved` : d.date.toLocaleDateString(undefined, { month: "short", day: "numeric" }), style: d.value ? { opacity: lvl.toFixed(2) } : null, onclick: onClick ? () => onClick(d) : null });
       if (d.value) cell.style.background = color; else cell.classList.add("cal-empty");
       cell.disabled = !onClick;
       if (d.date.toDateString() === todayISO) cell.classList.add("cal-today");
