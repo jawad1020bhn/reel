@@ -28,8 +28,16 @@ if (!target) {
 
 function loadInVm(source) {
   const modules = new Map();
+  /* A clock that only moves when the module asks for it: Date.now() and `new Date()` both
+     return the same pinned instant, so a function that defaults `now = new Date()` is
+     comparable. Real Date parsing/arithmetic still works. */
+  const PINNED = 1765_000_000_000;
+  class PinnedDate extends Date {
+    constructor(...args) { if (args.length === 0) super(PINNED); else super(...args); }
+    static now() { return PINNED; }
+  }
   const ctx = createContext({
-    window: {}, globalThis: {}, console, setTimeout, clearTimeout, Date, Math, JSON,
+    window: {}, globalThis: {}, console, setTimeout, clearTimeout, Date: PinnedDate, Math, JSON,
     Number, String, Array, Object, Set, Map, RegExp, Intl, Promise,
     requestAnimationFrame: (fn) => setTimeout(fn, 0),
     cancelAnimationFrame: (h) => clearTimeout(h),

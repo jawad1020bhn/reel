@@ -227,3 +227,74 @@ interface EventsModule {
   readonly COLLECTION_PICK: "collection:pick";
   readonly RESIZE: "ui:resize";
 }
+
+/* --- core.availability --------------------------------------------------------- */
+
+interface AvailabilityConfigRaw {
+  enabled?: boolean | number | string;
+  seed?: string | number;
+  graceMinutes?: number | string;
+  forceTries?: number | string;
+  forceMinutes?: number | string;
+}
+
+interface AvailabilityConfig {
+  enabled: boolean;
+  seed: string;
+  /** Minutes to finish after a window closes. */
+  graceMinutes: number;
+  /** Correct passcodes in a row that force a closed library open (0 = never). */
+  forceTries: number;
+  forceMinutes: number;
+}
+
+interface DayWindow { start: number; end: number }
+
+interface MonthWeek { index: number; from: number; to: number; quota: number }
+
+interface MonthPlan {
+  year: number;
+  month: number;
+  days: number[];
+  set: Set<number>;
+  weeks: Array<MonthWeek & { days: number[] }>;
+}
+
+interface DayPlan {
+  year: number;
+  month: number;
+  day: number;
+  /** A working day: `windows` are the blackouts. */
+  working: boolean;
+  windows: DayWindow[];
+  open: DayWindow[];
+}
+
+interface WeekContext {
+  before: number[];
+  after: number[];
+  beforeWeekdays: Set<number> | null;
+  afterWeekdays: Set<number> | null;
+}
+
+type AvailabilityPhase = "open" | "soon" | "hours" | "later" | "tomorrow" | "today";
+
+interface AvailabilityStatus {
+  open: boolean;
+  working: boolean;
+  window: DayWindow | null;
+  until: Date | null;
+  remaining: number;
+  daysAhead: number;
+}
+
+interface AvailabilityModule {
+  normalize(raw: AvailabilityConfigRaw | null | undefined): AvailabilityConfig;
+  monthPlan(seed: string, year: number, month: number): MonthPlan;
+  dayPlan(seed: string, year: number, month: number, day: number): DayPlan;
+  status(seed: string, now?: Date): AvailabilityStatus;
+  phase(s: AvailabilityStatus | null | undefined): AvailabilityPhase;
+  isWorkingDay(seed: string, year: number, month: number, day: number): boolean;
+  constants: Record<string, number | readonly number[]>;
+  _internal: Record<string, (...args: any[]) => any>;
+}
