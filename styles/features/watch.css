@@ -2,6 +2,11 @@
 .watch { position: relative; width: 100%; height: 100%; min-height: 100%; background: #000; color: #fff; overflow: hidden; touch-action: manipulation; -webkit-user-select: none; user-select: none; outline: none; }
 .watch:fullscreen, .watch:-webkit-full-screen { width: 100vw; height: 100vh; height: 100dvh; background: #000; }
 .watch-track { position: absolute; inset: 0; }
+/* Pulled down out of the feed (first post, released downwards): the surface slides away
+   and the shell behind it is revealed, the way a sheet leaves. It is a transform on the
+   deck, not a route animation, so the back button and this gesture end in the same place. */
+.watch.is-leaving { transform: translate3d(0, 100%, 0); opacity: 0.4; transition: transform 240ms cubic-bezier(.32, .72, 0, 1), opacity 240ms var(--ease); will-change: transform; }
+@media (prefers-reduced-motion: reduce) { .watch.is-leaving { transition: opacity 120ms linear; transform: none; } }
 .watch-track.bounce .cell.is-active { animation: edge-nudge 260ms var(--ease-soft); }
 @keyframes edge-nudge { from { transform: translate3d(0, 14px, 0); } }
 

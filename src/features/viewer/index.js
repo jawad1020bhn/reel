@@ -196,6 +196,10 @@ XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedb
     function step(d) {
       const n = S.index + d;
       if (n < 0 || n >= S.ids.length) return;
+      /* Same pulse the feed gives a landed swipe: the two surfaces are the same gesture in
+         two places, so they should feel the same. Fires only on a real move, never on the
+         edge that returns early above. */
+      platform.vibrate?.(8);
       S.index = n;
       S.mediaIndex = 0;
       S.captionExpanded = false;
@@ -205,6 +209,7 @@ XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedb
     function stepMedia(d) {
       const p = current();
       if (!p || p.media.length <= 1) return;
+      platform.vibrate?.(6);
       S.mediaIndex = (S.mediaIndex + d + p.media.length) % p.media.length;
       render();
     }

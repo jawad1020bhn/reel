@@ -1,5 +1,38 @@
 # Performance follow-up — 2026-11-26
 
+### Leaving the feed (the dismiss gesture)
+
+A downward pull on the first post used to end in the same place as every other downward
+pull: an edge bounce, because `release()` correctly refuses to step to a post that does not
+exist. That left the most universal gesture on a phone — pull down to get out — unimplemented
+on the one surface where a user most wants it.
+
+`gesture.dismiss(dy, velocity, height, atStart)` is the whole decision, and it is pure, so it
+is tested without a DOM: at the top of the feed only, downward only, a pull past
+`min(120px, 18% of the viewport)` or a confident flick (≥44px at >0.55px/ms). It reuses
+`offset()`'s existing rubber band, which already made an impossible pull feel heavy, so the
+gesture telegraphs itself before the release.
+
+On release the deck gets `.watch.is-leaving` — a 240ms transform of the surface itself, not a
+route animation — and then calls the same `nav.back("discover")` the Back button calls. Cost
+is one class and one timeout; reduce-motion skips the travel and fades.
+
+Two bugs avoided rather than created: the `leaving` latch is cleared in `unmount()` (the
+teardown outruns the animation's timers, and a stale flag would make the next visit
+undismissable), and `S.leaving` is reset in `mount()` for the same reason.
+
+### The always-on caption, and what it cost
+
+The caption lived only inside the "Caption & details" card, which is a sheet away. A reels
+feed puts it on the frame. Adding it, plus the dismiss gesture and the viewer's haptics, took
+the eager chain 0.4K past its ceiling.
+
+The ceiling was **not** raised this time. `ui.rail` (8.4K) is required only by the lazy
+Discover feature, so it moved into Discover's bundle; eager fell to ~596K against the same
+604K budget. That is the rule the budget is meant to enforce: an addition to first paint is
+paid for by moving something out. `tests/manifest-split.test.mjs` records both the move and
+the reasoning next to the constant.
+
 This pass preserves the vanilla runtime, file:// support, CSP, visual design,
 and existing Library state restoration. No runtime dependency or bundle was added.
 

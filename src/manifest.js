@@ -36,7 +36,7 @@ window.XREELS_MANIFEST = {
        belongs to discover). /watch no longer pays for the library it will not show.
        The outlet renders a skeleton while a lazy route loads, and gives a cold deep
        link one immediately instead of an empty screen. */
-    { id: "discover", title: "Discover", icon: "compass", route: "/discover", nav: true, order: 10, key: "d", scripts: ["src/features/discover/index.js"], styles: ["styles/editorial.css", "styles/features/discover.css"] },
+    { id: "discover", title: "Discover", icon: "compass", route: "/discover", nav: true, order: 10, key: "d", scripts: ["src/ui/rail.js", "src/features/discover/index.js"], styles: ["styles/editorial.css", "styles/features/discover.css"] },
     { id: "library", title: "Library", icon: "grid", route: "/library", nav: true, order: 20, key: "l", scripts: ["src/features/library/index.js"], styles: ["styles/features/library.css"] },
     { id: "import", title: "Import", icon: "upload", route: "/import", nav: true, order: 120, key: "m", scripts: ["src/features/import/index.js"], styles: ["styles/features/import.css"] },
     { id: "palette", title: "Command palette", icon: "command", route: null, nav: false, order: 950, scripts: ["src/features/palette/index.js"], styles: ["styles/features/palette.css"] },
@@ -121,7 +121,6 @@ window.XREELS_MANIFEST = {
     "src/ui/preview.js",
     "src/ui/tile.js",
     "src/ui/masonry.js",
-    "src/ui/rail.js",
     "src/ui/post-menu.js",
     "src/ui/tiles.js",
     "src/shell/theme.js",

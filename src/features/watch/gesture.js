@@ -43,5 +43,21 @@ XR.define("features.watch.gesture", [], function () {
     const byDistance = 60 + Math.abs(remaining) * 0.22;           // 60ms near the edge → ~280ms across
     return Math.round(Math.max(80, Math.min(byMomentum, byDistance, 340)));
   }
-  return { axis, offset, release, duration };
+  /**
+   * A downward pull at the top of the feed is not a swipe to a previous post — there is no
+   * previous post. It is the universal "let me out of this" gesture, and the only thing it
+   * can honestly mean. `offset()` already rubber-bands it (the pull barely moves, which is
+   * the signal that nothing is above), so this only decides when the pull counts.
+   *
+   * @param {number} dy downward distance px
+   * @param {number} velocity px/ms at release
+   * @param {number} height viewport px
+   * @param {boolean} atStart the feed is on its first post
+   */
+  function dismiss(dy, velocity, height, atStart) {
+    if (!atStart || dy <= 0) return false;
+    /* a deliberate pull, or a short confident flick downwards */
+    return dy > Math.min(120, height * 0.18) || (dy >= 44 && velocity > 0.55);
+  }
+  return { axis, offset, release, duration, dismiss };
 });

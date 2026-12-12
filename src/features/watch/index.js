@@ -7,7 +7,7 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
     const h = dom.h;
     const WINDOW = 2;
     const IDLE_AFTER = 3500;   // stillness before the chrome fades
-    const S = { host: null, root: null, track: null, ids: [], index: 0, cells: new Map(), label: "", spec: null, fitOverride: null, offs: [], seenTimer: 0, lastNav: 0, wheelAcc: 0, wheelTimer: 0, els: {}, endCard: null, infoOpen: false, nextCancelled: false, nextT: 0, nextEnd: 0, posAt: 0, visit: null, wall: null, wallEl: null };
+    const S = { host: null, root: null, track: null, ids: [], index: 0, cells: new Map(), label: "", spec: null, fitOverride: null, offs: [], seenTimer: 0, lastNav: 0, wheelAcc: 0, wheelTimer: 0, els: {}, endCard: null, infoOpen: false, nextCancelled: false, nextT: 0, nextEnd: 0, posAt: 0, visit: null, wall: null, wallEl: null, leaving: false };
 
     /* -------------------------------------------------------- attention -- */
     /* One visit = a post held the screen. The moment it stops being the active cell
@@ -142,6 +142,7 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
     /* -------------------------------------------------------------- mount -- */
     function mount(outlet, route) {
       S.host = outlet;
+      S.leaving = false;
       resolveContext(route);
       S.fitOverride = null;
       const track = h("div.watch-track");
@@ -237,6 +238,9 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       feed.setIndex(S.index);
       S.endCard?.remove(); S.endCard = null;
       closeWall();
+      /* the leave animation is waiting on timers that this teardown outruns; a stale flag
+         would make the next visit unable to dismiss */
+      S.leaving = false;
       S.root = null; S.host = null; S.track = null;
       idle.stop();
       killNextup(); S.infoOpen = false;
@@ -392,6 +396,32 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
     }
     function jump(i) { endVisit(); S.index = util.clamp(i, 0, S.ids.length - 1); for (const c of S.cells.values()) c.destroy(); S.cells.clear(); renderWindow(); poke(); }
     function bounce() { const track = S.track; track?.classList.add("bounce"); setTimeout(() => track?.classList.remove("bounce"), 300); }
+    /* Released out of the feed: the whole surface slides down and the deck leaves, the way
+       a sheet is flicked away. The comment card is closed on the way out so a re-entry does
+       not open onto a stale card, and the route goes back the same way the Back button
+       does — this is the gesture for a button that already exists, not a new exit. */
+    function dismiss() {
+      if (S.leaving) return;
+      S.leaving = true;
+      const root = S.root;
+      const still = () => {
+        if (!S.leaving) return;
+        S.leaving = false;
+        S.root?.classList.remove("is-leaving");
+        if (S.infoOpen) closeInfo();
+        nav.back("discover");
+      };
+      if (!root || document.documentElement.dataset.motion === "reduce" || platform.reducedMotion?.()) {
+        root?.classList.add("is-leaving");
+        raf2(still);
+        return;
+      }
+      /* let the finger's throw finish the travel instead of snapping to a fixed slot */
+      root.style.setProperty("--watch-settle", "240ms");
+      raf2(() => { if (root) root.classList.add("is-leaving"); });
+      setTimeout(still, 240);
+    }
+    function raf2(fn) { requestAnimationFrame(() => requestAnimationFrame(fn)); }
     function endCard() {
       return h("section.cell.cell-end", h("div.end-card", icons.icon("check", 40), h("h2", "You're all caught up"), h("p.muted", `${S.ids.length} posts · ${S.label}`),
         h("div.end-actions", W.btn("Shuffle more", { icon: "shuffle", kind: "primary", onClick: () => actions.shufflePlay() }), W.btn("Unseen shorts", { icon: "zap", onClick: () => { const list = catalog.query({ kind: "short", state: "unseen", sort: "random", seed: Date.now() % 9999 }).items.map((p) => p.id); if (list.length) { feed.set(list, 0, { label: "Unseen shorts" }); jump(0); S.label = "Unseen shorts"; S.els.label.textContent = S.label; } else actions.toast("No unseen shorts left"); } }), W.btn("Back", { icon: "arrowLeft", onClick: () => nav.back("discover") }))));
@@ -750,6 +780,9 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
              long one takes the time it needs. Reduce-motion snaps instead. */
           const reduced = platform.reducedMotion?.() || document.documentElement.dataset.motion === "reduce";
           root.style.setProperty("--watch-settle", (reduced ? 0 : gesture.duration(delta ? H() - Math.abs(shown) : shown, velocity)) + "ms");
+          /* released downwards on the first post: there is nothing above, so the pull
+             means "leave" rather than "go back one" */
+          if (gesture.dismiss(dy, velocity, H(), S.index === 0)) { dismiss(); return; }
           if (!delta || !go(delta)) position(0);
         } else if (d.axis === "x" && d.carousel) {
           const w = d.carousel.clientWidth;

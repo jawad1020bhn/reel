@@ -48,3 +48,18 @@ test('settling: a hard throw lands fast, a slow drag does not jump', () => {
     assert.ok(g.duration(d, v) <= 340, 'never slower than the cap');
   }
 });
+test('a downward pull on the first post means leave, and never anywhere else', () => {
+  /* the two ways a phone user says "out": a real pull, or a short confident flick */
+  assert.equal(g.dismiss(200, 0.2, 800, true), true, 'a real pull at the top leaves');
+  assert.equal(g.dismiss(120, 0.1, 800, true), false, 'a half-hearted pull does not');
+  assert.equal(g.dismiss(60, 0.9, 800, true), true, 'a short flick down leaves');
+  assert.equal(g.dismiss(60, 0.3, 800, true), false, 'slow 60px is not a leave');
+  /* the threshold scales with the viewport, so it is a proportion and not a magic number */
+  assert.equal(g.dismiss(100, 0, 400, true), true);
+  assert.equal(g.dismiss(100, 0, 2000, true), false, '100px on a tall screen is not a pull');
+  /* not at the top: a downward pull is the previous post */
+  assert.equal(g.dismiss(400, 2, 800, false), false);
+  /* an upward swipe is never a leave, at any speed */
+  assert.equal(g.dismiss(-400, -3, 800, true), false);
+  assert.equal(g.dismiss(0, 0, 800, true), false);
+});

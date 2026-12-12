@@ -28,7 +28,11 @@ const kb = (files) => files.reduce((a, f) => a + statSync(new URL("../" + f, imp
    604 (was 600): the shared-element viewer opener (ui.viewer-transition, 4.5K) has to be in
    the eager chain — ui.tile names the tapped tile at the moment of the tap, and tiles are
    the app's first screen. The same change moved ui.charts (7.3K, used only by the lazy
-   Insights feature) out, so the net effect on first paint was a saving. */
+   Insights feature) out, so the net effect on first paint was a saving.
+   Ceiling unchanged since, deliberately: the always-on reel caption and the dismiss gesture
+   pushed the chain to 604.4K, so ui.rail (8.4K, needed only by the lazy Discover feature)
+   moved into Discover's bundle instead of raising this again. Eager is now ~596K — the
+   ceiling is 604, and the next addition should be paid for the same way. */
 const EAGER_SCRIPT_KB = 604;
 const EAGER_STYLE_KB = 130;
 
