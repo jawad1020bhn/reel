@@ -61,7 +61,7 @@
   color: var(--fg-3); line-height: 1; user-select: none;
 }
 .chip-row-body { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
-.lib-grid { min-height: 40vh; }
+.lib-grid { min-height: 40vh; min-height: 40dvh; }
 
 /* filter sheet */
 .filter-sheet { display: flex; flex-direction: column; gap: 14px; }

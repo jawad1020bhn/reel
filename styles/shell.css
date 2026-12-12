@@ -9,7 +9,7 @@
    reads as a flash. It appears instantly and is swapped instantly. */
 .outlet > * { animation: page-in 240ms var(--ease) both; }
 .outlet > .feature-loading { animation: none; }
-.feature-loading { min-height: 65vh; }
+.feature-loading { min-height: 65vh; min-height: 65dvh; }
 .feature-loading-heading { width: min(240px, 55%); height: 32px; margin-bottom: 28px; }
 .feature-loading-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 18px; }
 .feature-loading-card { aspect-ratio: 3 / 4; }
