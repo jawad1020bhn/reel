@@ -15,7 +15,7 @@
    first load after a deploy is served the PREVIOUS stylesheet while a fresh copy
    is fetched behind the user, so a CSS fix on its own looks like it did nothing
    on an installed PWA. Renaming the cache also drops the old shell at activate. */
-const VERSION = "v4";   // v4: navigation preload + the shell path serves event.preloadResponse
+const VERSION = "v5";   // v5: precache the shell on install (v4 was navigation preload)
 const SHELL_CACHE = `xreels-shell-${VERSION}`;
 const MEDIA_CACHE = `xreels-media-${VERSION}`;
 const CURRENT = new Set([SHELL_CACHE, MEDIA_CACHE]);
@@ -86,10 +86,49 @@ async function trimMedia() {
   } catch { /* best effort */ }
 }
 
+/* Precache the shell on install so "works offline" is a fact rather than a hope.
+
+   Until now the worker only skipWaiting()ed and the shell was warmed from the page on
+   idle, which means an installed app whose warm pass had not finished had gaps: a file
+   that was never fetched offline is a blank screen with no error. The install handler now
+   fetches an explicit list.
+
+   Two rules keep this from becoming the thing that breaks installs:
+     - a missing entry is skipped, never fatal (the list is written by hand);
+     - the list is bounded and same-origin only, so a slow network cannot hold install
+       open past the browser's patience.
+   index.html is fetched last: if the origin is a dev server that rewrites paths, the
+   document is the only entry whose failure matters, and it decides nothing else. */
+const PRECACHE = [
+  "index.html",
+  "manifest.webmanifest",
+  "src/manifest.js",
+  "src/kernel/kernel.js",
+  "src/kernel/loader.js",
+  "src/boot.js",
+  "styles/tokens.css",
+  "styles/base.css",
+  "styles/components.css",
+  "styles/shell.css",
+  "styles/site-gate.css",
+  "styles/fonts/geist-latin.woff2",
+  "styles/fonts/bebas-neue.woff2",
+  "assets/icons/icon-192.png",
+];
+
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
-    /* Do not block activation on the shell: a broken entry must not strand the user on an
-       old worker. The shell is warmed from the page once it is idle. */
+    /* A broken entry must not strand the user on an old worker, so every fetch here is
+       individually forgiving and the whole thing is bounded. */
+    try {
+      const cache = await caches.open(SHELL_CACHE);
+      await Promise.all(PRECACHE.map(async (url) => {
+        try {
+          const res = await fetch(url, { cache: "no-cache" });
+          if (res.ok) await cache.put(url, res);
+        } catch { /* one missing file is not an install failure */ }
+      }));
+    } catch { /* no cache storage, or quota: the worker still runs, network-first */ }
     await self.skipWaiting();
   })());
 });

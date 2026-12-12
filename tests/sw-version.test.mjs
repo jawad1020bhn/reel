@@ -9,7 +9,7 @@
    VERSION and this fails with instructions. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
 
 const src = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
@@ -28,9 +28,9 @@ const bodyHash = () => {
   return createHash("sha256").update(stripped).digest("hex").slice(0, 12);
 };
 
-/* Recorded when v4 shipped: navigation preload + event.preloadResponse. Update BOTH the
-   VERSION above and this pin in the same commit — that is the whole point. */
-const PINNED = { version: "v4", hash: "81cea71f8091" };
+/* Recorded when v5 shipped: precache the shell on install (v4 was navigation preload).
+   Update BOTH the VERSION above and this pin in the same commit — that is the point. */
+const PINNED = { version: "v5", hash: "ee1b5bd9d183" };
 
 test("sw.js: the cache generation is bumped whenever the handler changes", () => {
   const m = VERSION_LINE.exec(src);
@@ -54,4 +54,36 @@ test("sw.js: navigation preload is enabled and its response is actually used", (
 
 test("sw.js: clearing a cache generation never deletes the current two", () => {
   assert.match(src, /!CURRENT\.has\(n\)/, "activate must keep both current caches");
+});
+
+test("sw.js: every precached path exists", () => {
+  /* The list is written by hand. A renamed file is not a failed install (each fetch is
+     forgiving) so nothing would ever report it — it just silently stops being cached. */
+  const block = /const PRECACHE = \[([\s\S]*?)\];/.exec(src)?.[1] || "";
+  const paths = [...block.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(paths.length > 5, "the precache list must not be empty");
+  const missing = paths.filter((rel) => { try { statSync(new URL("../" + rel, import.meta.url)); return false; } catch { return true; } });
+  assert.equal(missing.join(", "), "", "these precache entries do not exist and would 404 on every install");
+});
+
+test("sw.js: the install handler precaches, not just skipWaiting", () => {
+  const install = /self\.addEventListener\("install"[\s\S]*?\n\}\);/.exec(src);
+  assert.ok(install, "an install handler must exist");
+  assert.match(install[0], /caches\.open|PRECACHE/, "install must populate the shell cache, not only skipWaiting");
+  assert.match(install[0], /skipWaiting/, "and it must still activate immediately");
+});
+
+test("offline.js: the shell list it hands the worker is free of phantom paths", () => {
+  /* This list had drifted: styles/layout.css and data/posts.js were never files, and
+     editorial.css moved to the Discover feature. Nothing failed; the worker just paid a
+     404 per phantom entry during install. */
+  const shellSrc = readFileSync(new URL("../src/infrastructure/media/offline.js", import.meta.url), "utf8");
+  const block = /const SHELL = \[([\s\S]*?)\];/.exec(shellSrc)?.[1] || "";
+  const paths = [...block.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(paths.length > 5, "SHELL must list something");
+  const missing = paths.filter((rel) => {
+    if (rel === "./") return false;
+    try { statSync(new URL("../" + rel, import.meta.url)); return false; } catch { return true; }
+  });
+  assert.equal(missing.join(", "), "", "phantom paths in SHELL cost an install-time 404 each");
 });
