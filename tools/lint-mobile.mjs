@@ -190,6 +190,18 @@ for (const [name, block] of Object.entries({
     `shell.css: ${name} must not start at opacity: 0 (a blank frame reads as a page refresh)`);
 }
 
+/* 13c — the unreachable scan may only say "dead" about media it actually asked about.
+   The HLS bug: a Reddit v2 clip whose mp4 ladder is a guess was reported `missing` with
+   no probe at all, and (hideUnreachable defaulting on) silently vanished from every feed.
+   A checker that becomes the data loss it exists to prevent is worse than no checker. */
+const scanSrc = read("src/core/unreachable/scan.js");
+check(/isHls/.test(scanSrc) && /m3u8/.test(scanSrc),
+  "scan.js: a .m3u8 must be recognised and never handed to a <video> probe");
+check(/hlsFirst/.test(scanSrc),
+  "scan.js: when the player uses the playlist, the guessed mp4 ladder must not condemn the post");
+check(/playlistFirst\s*=\s*(?:!!|Boolean\()\s*m\.hls/.test(scanSrc) && /m\.hlsFirst\.test ?===\s*true|m\.hlsFirst\s*===\s*true/.test(scanSrc),
+  "scan.js: the playlist-first decision must stay wired to m.hls and m.hlsFirst (a guessed mp4 is not evidence)");
+
 /* 14 — Material motion: an emphasized curve for arrivals, and a reduce path. */
 check(/--ease-emph:\s*cubic-bezier\(0\.2, 0, 0, 1\)/.test(tokensCss),
   "tokens.css: --ease-emph is the Material decelerate curve");

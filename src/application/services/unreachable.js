@@ -100,14 +100,23 @@ XR.define("app.unreachable", ["app.ports.storage", "app.prefs", "core.unreachabl
         signal,
         onProgress: (done, total, dead) => { opts.onProgress?.(done, total, dead); if (done % 5 === 0 || done === total) report(done, total, dead); },
       }).then((res) => {
+        const cutShort = res.cancelled || signal.cancelled;
         const next = { ...reachable };
         for (const r of res.results) {
-          if (r.reachable === null) next[r.id] = null;       // no answer: not a finding
+          /* Merge, do not overwrite. The same rule policy.summarise states for one scan
+             applies across scans: a proven 404 is not undone by a later timeout, or a
+             re-scan would quietly let a dead post back into the feed on zero evidence.
+             Only a positive answer may change a stored verdict, and only in a direction
+             that is itself evidence. */
+          if (r.reachable === null) next[r.id] = (next[r.id] === false ? false : null);
           else next[r.id] = r.reachable;
         }
         reachable = next;
-        lastScan = Date.now();
         loaded = true;
+        /* A cancelled scan is not a finished one: it covered part of the library, so the
+           headline must not date-stamp it as complete. Verdicts it did establish are
+           real and are kept above. */
+        if (!cutShort) lastScan = Date.now();
         persist();
         running = null;
         events.bus.emit(EV.UNREACHABLE_CHANGED, { filtered: on(), lastScan });
