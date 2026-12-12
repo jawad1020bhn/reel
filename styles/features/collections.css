@@ -55,7 +55,7 @@
 .coll-hint { margin-top: 22px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 [data-touch="on"] .coll-hint .kbd-tip { display: none; }
 .coll-page .back-link { margin-bottom: 14px; }
-.coll-grid { min-height: 30vh; }
+.coll-grid { min-height: 30vh; min-height: 30dvh; }
 @media (max-width: 700px) {
   .coll-cards { grid-template-columns: 1fr 1fr; gap: 10px; }
   .coll-card { padding: 6px 6px 0; border-radius: var(--r-lg); }

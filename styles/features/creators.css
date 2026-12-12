@@ -74,7 +74,7 @@
 .creator-actions { display: flex; gap: 8px; flex-wrap: wrap; align-self: flex-end; }
 .creator-page .back-link { margin-bottom: 14px; }
 .creator-page .segmented { margin-bottom: 14px; }
-.creator-grid { min-height: 30vh; }
+.creator-grid { min-height: 30vh; min-height: 30dvh; }
 
 @media (max-width: 1100px) {
   .creator-cards { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }

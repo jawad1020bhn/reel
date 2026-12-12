@@ -230,16 +230,40 @@ check(has(rule(watchCss, ".watch-info-card")?.decls, "touch-action", "pan-y"),
   "watch.css: the caption card must be pannable (M-01)");
 
 /* 17 — README.md §5: a height in bare vh overflows on a phone whose URL bar is
-   showing. Every vh height needs its dvh partner. */
-const bareVh = [];
-for (const m of componentsCss.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^\n{}]+)\{([^}]*)\}/g)) {
-  const sel = m[1].split("{").pop().trim();
-  for (const d of m[2].split(";")) {
-    const hit = d.trim().match(/^((?:max-|min-)?height):\s*[\d.]+vh$/);
-    if (hit && !new RegExp(`${hit[1]}:\\s*[^;]*dvh`).test(m[2])) bareVh.push(`${sel.slice(0, 40)} → ${hit[1]}`);
+   showing. Every vh height needs its dvh partner.
+
+   The mirror case matters more, and it is the one that bit us: a height given in
+   ONLY a dynamic unit (svh/lvh/dvh) is dropped whole by an engine that does not
+   parse it, and `height` has no other declaration to fall back to. The mobile
+   billboard was exactly that — `height: clamp(320px, 52svh, 460px)` on a card
+   whose children are all `position: absolute`, so the hero collapsed to zero and
+   the whole section read as missing. A dynamic unit must always be preceded by a
+   static declaration of the same property. Both directions are checked across
+   every stylesheet, not just components.css. */
+const bareVh = [], noFallback = [];
+/* NB: no leading \b in front of the unit — `52svh` has a digit on its left, so \bsvh
+   never matches there. That mistake once let a broken file pass, so the guard is
+   exercised by its own assertion at the end of this file. Both directions are decided
+   from the parsed declarations, never by a regex reaching across `;`. */
+const DYN = /(?:svh|lvh|dvh)\b/;
+for (const file of [...allSheets, "styles/tokens.css"]) {
+  for (const m of read(file).replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^\n{}]+)\{([^}]*)\}/g)) {
+    const sel = m[1].split("{").pop().trim();
+    const heights = m[2].split(";")
+      .map((d) => d.trim().match(/^((?:max-|min-)?height)\s*:\s*(.+)$/))
+      .filter(Boolean)
+      .map((h) => ({ prop: h[1], value: h[2], dyn: DYN.test(h[2]) }));
+    for (const h of heights) {
+      const hasStatic = heights.some((o) => o.prop === h.prop && !o.dyn);
+      const hasDvh = heights.some((o) => o.prop === h.prop && /dvh\b/.test(o.value));
+      if (!h.dyn && /^[\d.]+vh$/.test(h.value) && !hasDvh) bareVh.push(`${sel.slice(0, 40)} → ${h.prop}`);
+      if (h.dyn && !hasStatic) noFallback.push(`${file}: ${sel.slice(0, 32)} → ${h.prop}: ${h.value}`);
+    }
   }
 }
 check(bareVh.length === 0, `these rules size a height in vh with no dvh fallback (M-20): ${bareVh.join(", ")}`);
+check(noFallback.length === 0,
+  `these rules size a height in only svh/lvh/dvh, so an engine without that unit drops it and the box has no height (M-21): ${noFallback.join(", ")}`);
 
 /* 18 — paint budget. The feed's cells are absolutely positioned at inset:0, so
    their size is independent of their contents and content-visibility buys
