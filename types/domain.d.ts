@@ -156,8 +156,9 @@ interface EventPayloads {
   "dataset:changed": { source: DatasetSource; count: number };
   "unreachable:changed": Record<string, never>;
   "post:deleted": { id: string };
-  "dataset:progress": { phase: string; message: string; progress?: number };
-  "dataset:error": { error: string };
+  /* A drag-and-drop import carries the dropped File with the "dropped" phase. */
+  "dataset:progress": { phase: string; message: string; progress?: number; file?: File };
+  "dataset:error": { error: string | Error };
   "activity:changed": {
     kind: "seen" | "star" | "hide" | "progress" | "collection" | "view" | "bulk";
     ids: string[];

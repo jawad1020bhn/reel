@@ -2187,7 +2187,23 @@ interface ImageWallModule {
 
 /* --- ui.charts ----------------------------------------------------------------- */
 
-interface ChartBar { label: string; value: number; hint?: string; short?: string; muted?: boolean; color?: string }
+/** A bar/segment. The extra fields are how a click knows what it was clicked on. */
+interface ChartBar {
+  label: string;
+  value: number;
+  hint?: string;
+  short?: string;
+  muted?: boolean;
+  color?: string;
+  /** Set by the month series, so a click can open that month. */
+  key?: string;
+  /** Set by the duration buckets, for the dur: query. */
+  lo?: number;
+  hi?: number;
+  username?: string;
+  tag?: string;
+  kind?: string;
+}
 
 interface ChartBarsOptions {
   height?: number;
