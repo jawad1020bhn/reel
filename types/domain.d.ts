@@ -35,7 +35,9 @@ interface Media {
 interface MediaVariant {
   url: string;
   type: string;
-  bitrate?: number;
+  bitrate?: number | string;
+  /** True for a file on the configured local media folder: it is tried first. */
+  local?: boolean;
 }
 
 interface PostAuthor {

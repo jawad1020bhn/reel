@@ -12,7 +12,8 @@ XR.define("infra.router.hash", [], function () {
     bound = true;
     /* popstate fires for a hardware Back that never passes through back() */
     window.addEventListener("popstate", () => { direction = -1; });
-    window.addEventListener("hashchange", () => { const p = read(); for (const fn of [...listeners]) fn(p); });
+    window.addEventListener("hashchange", () => { const p = read(); for (const fn of [...listeners])
+      fn(p); });
   }
   return {
     current: read,
@@ -20,12 +21,18 @@ XR.define("infra.router.hash", [], function () {
     href: (path) => "#" + (path.startsWith("/") ? path : "/" + path),
     navigate(path, { replace = false } = {}) {
       const target = "#" + (path.startsWith("/") ? path : "/" + path);
-      if (location.hash === target) { for (const fn of [...listeners]) fn(read()); return; }
+      if (location.hash === target) {
+        for (const fn of [...listeners]) fn(read());
+        return;
+      }
       direction = 1;
-      if (replace) { const url = location.href.replace(/#.*$/, "") + target; location.replace(url); }
+      if (replace) {
+        const url = location.href.replace(/#.*$/, "") + target;
+        location.replace(url);
+      }
       else location.hash = target;
     },
     back() { direction = -1; history.back(); },
-    onChange(fn) { bind(); listeners.add(fn); return () => listeners.delete(fn); },
+    onChange(fn) { bind(); listeners.add(fn); return () => { listeners.delete(fn); }; },
   };
 });

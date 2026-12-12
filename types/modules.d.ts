@@ -1342,3 +1342,67 @@ interface PortsModule {
   /** Fail fast at boot when a bound implementation misses a method. */
   assertPort<T>(name: string, impl: T): T;
 }
+
+/* --- infrastructure.storage tiers ----------------------------------------------- */
+
+/** The in-memory tier and the localStorage tier both answer this. */
+interface TierPort {
+  readonly kind: string;
+  available?(): boolean;
+  get(key: string): Promise<unknown>;
+  set(key: string, value: unknown): Promise<boolean>;
+  remove(key: string): Promise<boolean>;
+  keys?(): Promise<string[]>;
+  clear?(): Promise<boolean>;
+  estimate(): Promise<{ used: number; quota: number } | null>;
+}
+
+interface MemoryStoragePort extends TierPort {
+  keyOf?: never;
+}
+
+interface LocalStoragePort extends TierPort {
+  available(): boolean;
+}
+
+interface IdbStoragePort extends TierPort {
+  /** Resolves true when a write/read/delete round-trip works. */
+  probe(): Promise<boolean>;
+}
+
+/** What app.ports.storage is bound to (infra.storage.auto). */
+interface AutoStoragePort extends TierPort {
+  kind: string;
+  ready: Promise<TierPort>;
+}
+
+/* --- platform extras ------------------------------------------------------------ */
+
+/** Chromium's beforeinstallprompt: a single-use prompt the caller decides to replay. */
+interface InstallPromptEvent extends Event {
+  prompt(): Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
+interface InstallModule {
+  start(): void;
+  prompt(): Promise<string | null>;
+  dismiss(): void;
+  markInstalled(): void;
+  readonly available: boolean;
+  readonly dismissed: boolean;
+  readonly installed: boolean;
+  readonly shouldOffer: boolean;
+}
+
+interface BadgeModule {
+  set(count: number): Promise<boolean>;
+  /** A boolean, not a function: the getter has always shadowed the method. */
+  readonly supported: boolean;
+}
+
+interface SwUpdateModule {
+  watch(): boolean;
+  check(url?: string): Promise<boolean>;
+  readonly reloaded: boolean;
+}

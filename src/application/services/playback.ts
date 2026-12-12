@@ -161,7 +161,7 @@ XR.define("app.playback", ["app.ports.playerEngine", "app.ports.mediaResolver", 
         if (!url) return;
         warmTried = true;
         const duration = video.duration || media.duration || 0;
-        const bitrate = (media.sources || []).find((x) => x && x.url === url)?.bitrate || 0;
+        const bitrate = Number((media.sources || []).find((x) => x && x.url === url)?.bitrate) || 0;
         prefetch.warmAhead(video, url, { duration, bitrate });
       }
       function onTime(): void { saveNow(false); warmThis(); if (opts.onProgress) opts.onProgress(video.currentTime, video.duration || media.duration); }

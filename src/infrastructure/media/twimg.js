@@ -1,18 +1,11 @@
 /* infra.media.twimg — MediaResolverPort for X's CDNs (+ optional local folder).
-
-   pbs.twimg.com/media/<id>.jpg      → ?format=jpg&name=small|medium|large|orig   (360 / 1200 / 2048 / original)
-   pbs.twimg.com/…/_video_thumb/…    → ?name=small|medium|large
-   pbs.twimg.com/profile_images/…    → _normal (48) | _bigger (73) | _200x200 | _400x400
-   video.twimg.com/…mp4              → as-is (ranged GET works cross-origin; HEAD does not)
-
-   Local media: when opts.localDir is set, stills/videos are first looked up at
-   <localDir>/<postId>_<index>.<ext>; the <img>/<video> error handler in the UI falls
-   back to the CDN URL, so a partial local mirror is fine. */
+   pbs.twimg.com/media/<id>.jpg → ?format=jpg&name=small|medium|large|orig
+   profile_images → _normal (48) | _bigger (73) | _200x200 | _400x400
+   Local media: opts.localDir puts <localDir>/<postId>_<index>.<ext> first. */
 XR.define("infra.media.twimg", [], function () {
   "use strict";
   const SIZES = { small: "small", medium: "medium", large: "large", orig: "orig" };
   const PBS = /^https?:\/\/pbs\.twimg\.com\//;
-
   function sized(url, size) {
     if (!url) return "";
     if (!PBS.test(url)) return url;
@@ -30,14 +23,14 @@ XR.define("infra.media.twimg", [], function () {
   }
   function ext(url, fallback) { const m = String(url || "").match(/\.(\w{3,4})(?:\?|$)/); return m ? m[1].toLowerCase() : fallback; }
   function local(media, opts, kind) {
-    const dir = opts?.localDir; if (!dir) return "";
+    const dir = opts?.localDir;
+    if (!dir) return "";
     const e = kind === "video" ? "mp4" : ext(media.thumb, "jpg");
     return `${dir.replace(/\/+$/, "")}/${media.postId}_${media.index + 1}.${e}`;
   }
-
   const api = {
-    thumb: (media, size = "small", opts) => sized(media.thumb || media.poster, size),
-    poster: (media, size = "medium", opts) => sized(media.poster || media.thumb, size),
+    thumb: (media, size = "small", _opts) => sized(media.thumb || media.poster, size),
+    poster: (media, size = "medium", _opts) => sized(media.poster || media.thumb, size),
     full: (media, opts) => local(media, opts, "photo") || sized(media.thumb || media.poster, "large"),
     original: (media) => sized(media.thumb || media.poster, "orig"),
     avatar,
@@ -50,7 +43,7 @@ XR.define("infra.media.twimg", [], function () {
       return list;
     },
     /** Sound-track candidates for a (silent) video: the file the extension downloaded
-        (<localDir>/<postId>_<n>-audio.mp4), then the remote audio URL. */
+      (<localDir>/<postId>_<n>-audio.mp4), then the remote audio URL. */
     audio(media, opts) {
       if (!media || !media.audio) return [];
       const list = [];
@@ -62,10 +55,10 @@ XR.define("infra.media.twimg", [], function () {
     hls: (media) => media.hls || "",
     download(media) {
       if (media.kind === "photo") return sized(media.thumb, "orig");
-      const best = (media.sources || []).filter((s) => /mp4/.test(s.type || s.url)).sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0];
+      const best = (media.sources || []).filter((s) => /mp4/.test(s.type || s.url)).sort((a, b) => (Number(b.bitrate) || 0) - (Number(a.bitrate) || 0))[0];
       return best?.url || media.hls || "";
     },
-    canHls: () => typeof window !== "undefined" && !!window.Hls && window.Hls.isSupported(),
+    canHls: () => typeof window !== "undefined" && !!window.Hls && !!window.Hls.isSupported?.(),
     sized,
   };
   return api;
