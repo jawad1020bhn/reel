@@ -511,7 +511,7 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       }, 700);
     }
     function toggleStar() { const p = current(); if (!p) return; const on = actions.star(p); if (on) heart(); }
-    function heart() { const el = S.root.querySelector(".watch-heart"); el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); platform.vibrate(12); }
+    function heart() { const el = S.root.querySelector(".watch-heart"); el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); platform.vibrate(15); }   /* "mark": the same weight as any other save */
     /** double-tap feedback: a pill at the finger, pointing where the video went */
     function seekFlash(text, x, y, side) {
       const el = S.root?.querySelector(".watch-seekflash");

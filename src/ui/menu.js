@@ -11,7 +11,24 @@ XR.define("ui.menu", ["ui.dom", "ui.icons", "ui.overlayHistory", "core.i18n"], f
     const previousTrigger = trigger, callback = onClosed;
     trigger = null; onClosed = null;
     if (currentBackdrop) { currentBackdrop.remove(); currentBackdrop = null; }
-    if (current) { current.remove(); current = null; }
+    if (current) {
+      /* Let the sheet play its exit before it is removed: `.is-closing` swaps the
+         transition to the accelerating curve. Removed on animationend with a timer
+         fallback, because a removed-before-it-animates node is a hard cut — which
+         is exactly what a native sheet never does. */
+      const dying = current;
+      current = null;
+      const drop = () => { try { dying.remove(); } catch { /* already gone */ } };
+      /* read the switches inline: `reduced` is declared further down this closure,
+         so calling it from close() would hit the temporal dead zone. */
+      const motionOff = document.documentElement.dataset.motion === "reduce"
+        || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+      if (dying.classList.contains("menu-sheet") && !motionOff) {
+        dying.classList.add("is-closing");
+        dying.addEventListener("animationend", drop, { once: true });
+        setTimeout(drop, 260);
+      } else drop();
+    }
     if (historyEntry) { overlay.release(historyEntry); historyEntry = null; }
     document.removeEventListener("pointerdown", onDoc, true);
     document.removeEventListener("keydown", onKey, true);

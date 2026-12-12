@@ -4,7 +4,7 @@
   display: flex; justify-content: center; align-items: flex-start;
   padding: max(12vh, 72px) 16px calc(16px + var(--inset-b));
   padding-top: max(12svh, 72px);
-  opacity: 0; transition: opacity 160ms var(--ease-soft);
+  opacity: 0; transition: opacity var(--dur-2) var(--ease-soft);
 
 }
 .palette-backdrop.in { opacity: 1; }
@@ -12,7 +12,7 @@
   width: min(660px, 100%); max-height: min(70vh, 640px); display: flex; flex-direction: column;
   background: rgb(20 20 23 / 0.96); border: 1px solid rgb(255 255 255 / 0.12); border-radius: var(--r-xl);
   box-shadow: 0 40px 100px -20px rgb(0 0 0 / 0.9), 0 0 0 1px rgb(0 0 0 / 0.4);
-  overflow: hidden; transform: translateY(-12px) scale(0.985); transition: transform 240ms var(--ease);
+  overflow: hidden; transform: translateY(-12px) scale(0.985); transition: transform var(--dur-3) var(--ease);
 }
 .palette-backdrop.in .palette { transform: none; }
 .palette-head { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--line); color: var(--fg-2); }

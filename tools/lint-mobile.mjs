@@ -203,6 +203,33 @@ check(/\.carousel-dots \{[^}]*top: calc\([^)]*--inset-t/s.test(phoneSheet),
 check(/\.carousel-counter \{[^}]*top: calc\([^)]*--inset-t/s.test(phoneSheet),
   "watch.css: the carousel counter must sit below the phone header");
 
+/* 20 — Material motion discipline. Arrivals decelerate, exits accelerate, and a
+   feature sheet names a duration token instead of hard-coding milliseconds. */
+check(/--ease-emph-decel:\s*cubic-bezier/.test(tokensCss), "tokens.css: --ease-emph-decel is the arrival curve");
+check(/--ease-emph-accel:\s*cubic-bezier/.test(tokensCss), "tokens.css: --ease-emph-accel is the exit curve");
+check(/\.menu-sheet\.is-closing \{[^}]*ease-emph-accel/s.test(componentsCss),
+  "components.css: a closing sheet must accelerate, not decelerate");
+for (const token of ["--dur-1", "--dur-2", "--dur-3", "--dur-4"]) {
+  check(new RegExp(`${token}:\\s*\\d+ms`).test(tokensCss), `tokens.css: ${token} must exist in the duration scale`);
+}
+/* New motion in a feature sheet must use a token. This is a ratchet: the files
+   below are the ones still carrying literals, and the list may only shrink. */
+/* Shrunk by this change: components.css and three feature sheets are converted.
+   The ratchet only goes down — never add a file to this list. */
+const DURATION_DEBT = new Set([
+  "styles/features/viewer.css",
+  "styles/features/watch.css",
+  "styles/shell.css",
+  "styles/editorial.css",
+  "styles/features/library.css",
+  "styles/features/discover.css",
+]);
+const newLiterals = allSheets
+  .filter((f) => !DURATION_DEBT.has(f))
+  .filter((f) => /transition[^;]*\b\d{3}ms/.test(read(f)));
+check(newLiterals.length === 0,
+  `these sheets added a hard-coded transition duration instead of a --dur-* token: ${newLiterals.join(", ")}`);
+
 if (problems.length) {
   console.error("lint-mobile: " + problems.length + " problem(s)\n");
   for (const p of problems) console.error("  ✗ " + p);

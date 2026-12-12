@@ -70,3 +70,26 @@ test("press: the haptic fires on touch, and stays silent under reduced motion", 
   quiet.press.haptic();
   assert.deepEqual(quiet.calls.vibrate, [], "no buzz for a user who asked for less motion");
 });
+
+test("press: the haptic vocabulary distinguishes the four events", () => {
+  const { press, calls } = boot();
+  press.haptic("nav");
+  press.haptic("mark");
+  press.haptic("warn");
+  press.haptic("error");
+  /* deepEqual on nested arrays is fine here; the failure above was the outer
+     array being compared identity-wise by an older assertion shape. Compare the
+     shapes explicitly so the intent is unmistakable. */
+  assert.equal(calls.vibrate.length, 4);
+  assert.equal(calls.vibrate[0], 8, "nav: the lightest");
+  assert.equal(calls.vibrate[1], 15, "mark: heavier than a tab");
+  assert.deepEqual([...calls.vibrate[2]], [10, 30, 10], "warn: a double pulse");
+  assert.deepEqual([...calls.vibrate[3]], [40, 25, 40], "error: a refusal");
+  assert.notEqual(calls.vibrate[0], calls.vibrate[1], "the vocabulary actually differs");
+});
+
+test("press: an unknown kind falls back to the lightest one", () => {
+  const { press, calls } = boot();
+  press.haptic("nonsense");
+  assert.deepEqual(calls.vibrate, [8]);
+});

@@ -126,6 +126,20 @@
      overshoot. Entering surfaces use this; leaving ones use --ease-soft, so a
      dismissal never feels as slow as an arrival. */
   --ease-emph: cubic-bezier(0.2, 0, 0, 1);
+  /* The pair Material actually uses: things that ARRIVE decelerate (fast off the
+     mark, long settle), things that LEAVE accelerate (start slow, get out of the
+     way). Using the decelerate curve for a dismissal is why closing a sheet felt
+     slower than opening it. */
+  --ease-emph-decel: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-emph-accel: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  /* Named durations: a feature sheet says "var(--dur-2)", never "180ms", so a
+     change of pace is one edit and a guard can find the stragglers. */
+  --dur-1: 120ms;                 /* state change, colour, opacity */
+  --dur-2: 180ms;                 /* a control's own movement */
+  --dur-3: 250ms;                 /* a surface arriving or leaving */
+  --dur-4: 320ms;                 /* a screen transition */
+  --dur-5: 600ms;                 /* a deliberate reveal: artwork settling in */
   --dur-enter: 300ms;
   --dur-exit: 160ms;
 
