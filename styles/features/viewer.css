@@ -577,7 +577,7 @@
     gap: 8px;
   }
   /* the strip clears the top bar; the thumbs already show the media position */
-  .viewer-strip { top: calc(70px + env(safe-area-inset-top, 0px)); }
+  .viewer-strip { top: calc(70px + var(--inset-t)); }
   .viewer-strip-badge { display: none; }
   .viewer-pos-label { display: none; }
   .viewer-rail-btn .icon {
@@ -590,7 +590,7 @@
     display: none;
   }
   .viewer-overlay {
-    padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(14px + var(--inset-b));
   }
   .viewer-controls {
     padding: 4px 14px 10px;
@@ -622,12 +622,12 @@
 }
 
 @media (max-width: 899px) {
-  .viewer-top { padding-top: calc(12px + env(safe-area-inset-top, 0px)); }
-  .viewer-rail { bottom: calc(136px + env(safe-area-inset-bottom, 0px)); }
+  .viewer-top { padding-top: calc(12px + var(--inset-t)); }
+  .viewer-rail { bottom: calc(136px + var(--inset-b)); }
   .viewer-rail-btn { min-width: 44px; min-height: 44px; }
 }
 @media (max-height: 520px) and (max-width: 899px) and (orientation: landscape) {
-  .viewer-rail { display: grid; grid-template-columns: repeat(2, 44px); bottom: calc(124px + env(safe-area-inset-bottom, 0px)); gap: 4px; }
+  .viewer-rail { display: grid; grid-template-columns: repeat(2, 44px); bottom: calc(124px + var(--inset-b)); gap: 4px; }
   .viewer-rail-label { display: none; }
 }
 
@@ -709,5 +709,5 @@
 /* Phones: the wall uses the whole viewport; the rest of its sizing is shared
    (styles/components.css) because the Watch feed opens the same grid. */
 @media (max-width: 900px) {
-  .viewer-wall { padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)); }
+  .viewer-wall { padding: max(10px, var(--inset-t)) 10px max(10px, var(--inset-b)); }
 }

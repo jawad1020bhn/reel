@@ -41,7 +41,7 @@
    one stylesheet for Watch and the Viewer alike. */
 .cell-bar {
   position: absolute; inset-inline: 0; bottom: 0; z-index: 4;
-  padding: 4px max(12px, env(safe-area-inset-right, 0px)) calc(4px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+  padding: 4px max(12px, var(--inset-r)) calc(4px + var(--inset-b)) max(12px, var(--inset-l));
   background: linear-gradient(transparent, rgb(0 0 0 / 0.7));
 }
 .cell-bar[hidden] { display: none; }
@@ -70,7 +70,7 @@
 [data-touch="on"] .carousel-arrow { display: none; }
 
 /* top bar */
-.watch-top { position: absolute; top: 0; left: 0; right: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: calc(12px + env(safe-area-inset-top, 0px)) calc(14px + env(safe-area-inset-right, 0px)) 12px calc(14px + env(safe-area-inset-left, 0px)); background: linear-gradient(to bottom, rgb(0 0 0 / 0.6), transparent); }
+.watch-top { position: absolute; top: 0; left: 0; right: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: calc(12px + var(--inset-t)) calc(14px + var(--inset-r)) 12px calc(14px + var(--inset-l)); background: linear-gradient(to bottom, rgb(0 0 0 / 0.6), transparent); }
 .watch-top .btn-icon { color: #fff; background: transparent; border-radius: 50%; filter: drop-shadow(0 1px 4px rgb(0 0 0 / 0.8)); }
 .watch-top .btn-icon:hover { background: transparent; opacity: 0.78; }
 .watch-title { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; flex: 1; }
@@ -186,9 +186,9 @@
 @media (max-width: 899px) {
   /* mobile: no up/down arrows — the feed is swiped (keyboard ↑/↓ still work) */
   .watch-arrows { display: none; }
-  .cell-bar { bottom: 0; padding: 8px 12px calc(4px + env(safe-area-inset-bottom, 0px)); }
-  .watch-side { bottom: calc(58px + env(safe-area-inset-bottom, 0px)); gap: 10px; }
-  .watch-top { padding: calc(10px + env(safe-area-inset-top, 0px)) 10px 10px; gap: 8px; }
+  .cell-bar { bottom: 0; padding: 8px 12px calc(4px + var(--inset-b)); }
+  .watch-side { bottom: calc(58px + var(--inset-b)); gap: 10px; }
+  .watch-top { padding: calc(10px + var(--inset-t)) 10px 10px; gap: 8px; }
   .watch-label { font-size: 13px; }
   .side-btn .icon { width: 44px; height: 44px; padding: 10px; }
   .side-label { font-size: 11px; }
@@ -197,7 +197,7 @@
 
   .watch-options { display: inline-flex; }
   .watch-fit { display: none; }   /* fit remains available from the options menu */
-  .watch-upnext { left: 12px; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); max-width: calc(100% - 88px); padding: 5px 13px 5px 5px; }
+  .watch-upnext { left: 12px; bottom: calc(66px + var(--inset-b)); max-width: calc(100% - 88px); padding: 5px 13px 5px 5px; }
   .watch-upnext img, .watch-upnext .icon { width: 34px; height: 34px; }
   .upnext-text i { font-size: 11px; letter-spacing: 0.1em; }
   .upnext-text b { font-size: 12px; }
@@ -222,8 +222,8 @@
   .watch-side { bottom: 50%; transform: translateY(50%); gap: 6px; }
   .side-label { display: none; }
   .side-btn .icon { width: 44px; height: 44px; padding: 11px; }
-  .cell-bar { padding: 6px 12px calc(4px + env(safe-area-inset-bottom, 0px)); }
-  .watch-upnext { bottom: calc(50px + env(safe-area-inset-bottom, 0px)); }
+  .cell-bar { padding: 6px 12px calc(4px + var(--inset-b)); }
+  .watch-upnext { bottom: calc(50px + var(--inset-b)); }
 }
 /* caption & details card (rail "Info") */
 .watch-info-card {

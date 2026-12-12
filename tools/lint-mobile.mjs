@@ -103,6 +103,22 @@ for (const file of ["src/ui/menu.js", "src/ui/dialog.js", "src/features/palette/
   check(read(file).includes('"ui.overlayHistory"'), `${file}: missing ui.overlayHistory dependency`);
 }
 
+/* 11 — insets are declared once (tokens.css) and consumed by name everywhere
+   else. A surface that calls env() itself is a surface that will be forgotten
+   the next time the chrome moves. */
+const tokensCss = read("styles/tokens.css");
+for (const [side, prop] of [["top", "--inset-t"], ["bottom", "--inset-b"], ["left", "--inset-l"], ["right", "--inset-r"]]) {
+  check(new RegExp(`${prop}:\\s*env\\(safe-area-inset-${side}`).test(tokensCss),
+    `tokens.css: ${prop} must come from env(safe-area-inset-${side})`);
+}
+/* every stylesheet, not a list that goes stale when a screen is added */
+const allSheets = [...new Set(
+  (read("src/manifest.js").match(/styles\/[\w/-]+\.css/g) || []),
+)].filter((f) => f !== "styles/tokens.css");
+const handRolled = allSheets.filter((f) => /env\(safe-area-inset-/.test(read(f)));
+check(handRolled.length === 0,
+  `these files must use --inset-* instead of env(): ${handRolled.join(", ")}`);
+
 if (problems.length) {
   console.error("lint-mobile: " + problems.length + " problem(s)\n");
   for (const p of problems) console.error("  ✗ " + p);
