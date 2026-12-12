@@ -6,10 +6,9 @@ XR.define("shell.theme", ["app.prefs", "app.ports.platform", "core.i18n"], funct
   const root = document.documentElement;
   const APP_TITLE = "saves";
   let mq = null;
-
   function resolvedTheme() {
     /* 2026 cinematic design: dark-only. The artwork is authored for black;
-       a light mode would break every scrim, so the pref is intentionally ignored. */
+           a light mode would break every scrim, so the pref is intentionally ignored. */
     return "dark";
   }
   function apply() {
@@ -22,7 +21,8 @@ XR.define("shell.theme", ["app.prefs", "app.ports.platform", "core.i18n"], funct
     root.dataset.hover = platform.canHover() ? "on" : "off";
     root.dataset.file = platform.isFile() ? "on" : "off";
     i18n.setLocale(prefs.get("language"));
-    root.lang = i18n.locale; root.dir = i18n.dir();
+    root.lang = i18n.locale;
+    root.dir = i18n.dir();
     syncChrome();
     setTitle();
   }
@@ -46,18 +46,18 @@ XR.define("shell.theme", ["app.prefs", "app.ports.platform", "core.i18n"], funct
   }
   const ICON_APP = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#101012"/><path d="M20 14 H44 V46 L32 37 L20 46 Z" fill="#e50914"/></svg>');
   const ICON_NEUTRAL = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#e5e7eb"/><path d="M18 22h28M18 32h28M18 42h18" stroke="#6b7280" stroke-width="5" stroke-linecap="round"/></svg>');
-
   function start() {
-    XR.resolveAll("core.i18n.");   // instantiate every registered dictionary (core.i18n.*)
+    XR.resolveAll("core.i18n."); // instantiate every registered dictionary (core.i18n.*)
     apply();
-    prefs.onChange(({ patch }) => { if (["density", "reduceMotion", "blur", "discreet", "language"].some((k) => k in patch)) apply(); });
+    prefs.onChange(({ patch }) => { if (["density", "reduceMotion", "blur", "discreet", "language"].some((k) => k in patch))
+      apply(); });
     if (typeof MutationObserver === "function") {
       /* layout toggles .app-immersive on route changes; keep the browser chrome in step. */
       new MutationObserver(syncChrome).observe(document.body, { attributes: true, attributeFilter: ["class"], subtree: true });
     }
-    if (typeof matchMedia === "function" && platform.prefersDark) {
+    if (typeof matchMedia === "function" && platform.prefersDark()) {
       mq = matchMedia("(prefers-color-scheme: dark)");
-      mq.addEventListener?.("change", () => { /* dark-only */ });
+      mq.addEventListener("change", () => { });
     }
   }
   return { start, apply, setTitle, setLayout, resolvedTheme, APP_TITLE };

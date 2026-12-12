@@ -1,9 +1,12 @@
-/* boot.js — the composition root. The ONLY place that knows which concrete
-   infrastructure answers each application port. Loaded last by index.html. */
+/* ts-classic: the composition root. It binds ports and starts the app; it defines no module.
+   boot.js — the ONLY place that knows which concrete infrastructure answers each
+   application port. Loaded last by index.html. */
 (function () {
   "use strict";
-  if (!window.XR) { document.body.innerHTML = "<p style='font:16px system-ui;padding:2rem'>kernel.js did not load — check the &lt;script&gt; order in index.html.</p>"; return; }
-
+  if (!window.XR) {
+    document.body.innerHTML = "<p style='font:16px system-ui;padding:2rem'>kernel.js did not load — check the &lt;script&gt; order in index.html.</p>";
+    return;
+  }
   /* 1. wire ports → implementations */
   /* tests/index.html sets window.XREELS_TEST so the suite never touches your real library */
   const TEST = (typeof window !== "undefined" && window.XREELS_TEST) || null;
@@ -17,14 +20,11 @@
   XR.bind("app.ports.installApp", "infra.platform.install");
   XR.bind("app.ports.platform", "infra.platform");
   XR.bind("app.ports.dataSources", "infra.datasources");
-
   /* 2. fail fast if an implementation does not satisfy its contract */
   const ports = XR.resolve("app.ports");
   for (const name of Object.keys(ports.SHAPES)) ports.assertPort(name, XR.resolve("app.ports." + name));
-
   /* 3. wake the format adapters so they register themselves */
   XR.resolveAll("core.adapters.");
-
   /* 4. go — but never leave a blank page: a module that failed to load or parse is reported by file + line */
   function fatal(title, lines) {
     document.body.innerHTML = "";
@@ -38,8 +38,13 @@
     if (loadErrors.length) return fatal("These files did not load or contain a syntax error:", loadErrors.map((e) => `  • ${e.file}${e.line ? ":" + e.line : ""} — ${e.message}`));
     const missing = (window.XREELS_MANIFEST?.scripts || []).filter((f) => /^src\/(core|application|infrastructure|ui|shell|features)\//.test(f)).length && !XR.has("shell.app") ? ["shell.app"] : [];
     if (missing.length) return fatal("Core modules are missing:", missing);
-    try { XR.resolve("shell.app").start(); }
-    catch (err) { console.error(err); fatal("The application threw while starting:", [String(err && err.stack || err)]); }
+    try {
+      XR.resolve("shell.app").start();
+    }
+    catch (err) {
+      console.error(err);
+      fatal("The application threw while starting:", [String(err?.stack || err)]);
+    }
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });
   else start();

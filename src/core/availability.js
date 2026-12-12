@@ -52,21 +52,20 @@ XR.define("core.availability", [], function () {
   "use strict";
 
   /* ------------------------------------------------------------ constants -- */
-  const DAY = 1440;                 // minutes in a day
-  const SLOT = 30;                  // the grid a window lives in — and the longest a window can be
-  const SHARE = 0.2;                // the share of every day given to the other side
-  const SHARE_MINUTES = Math.round(DAY * SHARE);   // 288
-  const WINDOW_MIN = 12, WINDOW_MAX = SLOT;        // minutes
-  const WINDOWS_MIN = 10, WINDOWS_MAX = 15;        // 10 × 30 ≥ 288 ≥ 15 × 12, and 15 non-adjacent slots always fit
-  const FIRST_SLOT = 1, LAST_SLOT = 46;            // 00:00–00:30 and 23:30–24:00 never host a window
-  const QUOTAS = [4, 3, 3, 2];                      // working days per week of the month
-  const MAX_RUN = 2;                                // working days in a row
-  const GRACE_DEFAULT = 5, GRACE_MAX = 30;          // minutes to finish after a window closes
-  const FORCE_TRIES_DEFAULT = 7, FORCE_TRIES_MAX = 20;      // right passcodes in a row that force a closed library open (0 = never)
+  const DAY = 1440; // minutes in a day
+  const SLOT = 30; // the grid a window lives in — and the longest a window can be
+  const SHARE = 0.2; // the share of every day given to the other side
+  const SHARE_MINUTES = Math.round(DAY * SHARE); // 288
+  const WINDOW_MIN = 12, WINDOW_MAX = SLOT; // minutes
+  const WINDOWS_MIN = 10, WINDOWS_MAX = 15; // 10 × 30 ≥ 288 ≥ 15 × 12, and 15 non-adjacent slots always fit
+  const FIRST_SLOT = 1, LAST_SLOT = 46; // 00:00–00:30 and 23:30–24:00 never host a window
+  const QUOTAS = [4, 3, 3, 2]; // working days per week of the month
+  const MAX_RUN = 2; // working days in a row
+  const GRACE_DEFAULT = 5, GRACE_MAX = 30; // minutes to finish after a window closes
+  const FORCE_TRIES_DEFAULT = 7, FORCE_TRIES_MAX = 20; // right passcodes in a row that force a closed library open (0 = never)
   const FORCE_MINUTES_DEFAULT = 30, FORCE_MINUTES_MAX = 30; // how long a forced opening lasts — never longer than a window
-
   /* Time-of-day weights, one per hour. Blackouts (working days) lean on the
-     evening; access windows (off days) lean on waking hours. */
+       evening; access windows (off days) lean on waking hours. */
   const WEIGHT_BLACKOUT = [0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.8, 0.8, 0.8, 1, 1, 1, 1.3, 1.3, 1.3, 1.3, 1.3, 1.3, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8];
   const WEIGHT_ACCESS = [0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 1, 1, 1, 1.3, 1.3, 1.3, 1.3, 1.3, 1.3, 1.3, 1.3, 1.3, 1.1, 1.1, 1.1, 1.1, 0.7, 0.7];
 
@@ -90,7 +89,10 @@ XR.define("core.availability", [], function () {
   /** sfc32: small, fast, well-mixed PRNG over four words (public domain). */
   function sfc32(a, b, c, d) {
     return function () {
-      a >>>= 0; b >>>= 0; c >>>= 0; d >>>= 0;
+      a >>>= 0;
+      b >>>= 0;
+      c >>>= 0;
+      d >>>= 0;
       let t = (a + b) | 0;
       a = b ^ (b >>> 9);
       b = (c + (c << 3)) | 0;
@@ -104,7 +106,7 @@ XR.define("core.availability", [], function () {
   /** An independent stream per purpose: rng(seed, "month", 2026, 10, 1). */
   function rng(...parts) {
     const r = sfc32(...cyrb128(parts.join("\u001f")));
-    for (let i = 0; i < 12; i++) r();   // discard the warm-up
+    for (let i = 0; i < 12; i++) r(); // discard the warm-up
     return r;
   }
   const pick = (r, list) => list[Math.floor(r() * list.length)];
@@ -124,27 +126,33 @@ XR.define("core.availability", [], function () {
   }
 
   /* ------------------------------------------------------------ calendar -- */
-  const daysInMonth = (year, month) => new Date(year, month, 0).getDate();   // month is 1-based
+  const daysInMonth = (year, month) => new Date(year, month, 0).getDate(); // month is 1-based
   const weekday = (year, month, day) => new Date(year, month - 1, day).getDay();
   function weeksOf(year, month) {
     const last = daysInMonth(year, month);
     return [[1, 7], [8, 14], [15, 21], [22, last]].map(([from, to], i) => ({ index: i + 1, from, to, quota: QUOTAS[i] }));
   }
-
   /** Every k-subset of the integers from..to, in lexicographic order. */
   function combos(from, to, k) {
     const out = [];
     (function walk(start, acc) {
-      if (acc.length === k) { out.push(acc.slice()); return; }
-      for (let d = start; d <= to; d++) { acc.push(d); walk(d + 1, acc); acc.pop(); }
+      if (acc.length === k) {
+        out.push(acc.slice());
+        return;
+      }
+      for (let d = start; d <= to; d++) {
+        acc.push(d);
+        walk(d + 1, acc);
+        acc.pop();
+      }
     })(from, []);
     return out;
   }
   const sortedUnion = (...lists) => [...new Set([].concat(...lists))].sort((a, b) => a - b);
-
   /** Three (MAX_RUN + 1) consecutive calendar days in a sorted list of day numbers. */
   function hasRun(sorted) {
-    for (let i = MAX_RUN; i < sorted.length; i++) if (sorted[i] - sorted[i - MAX_RUN] === MAX_RUN) return true;
+    for (let i = MAX_RUN; i < sorted.length; i++) if (sorted[i] - sorted[i - MAX_RUN] === MAX_RUN)
+        return true;
     return false;
   }
   /** `terms` consecutive entries with identical gaps — an every-n-days rhythm. */
@@ -152,27 +160,33 @@ XR.define("core.availability", [], function () {
     for (let i = terms - 1; i < sorted.length; i++) {
       const gap = sorted[i] - sorted[i - 1];
       let regular = true;
-      for (let j = i - terms + 2; j <= i; j++) if (sorted[j] - sorted[j - 1] !== gap) { regular = false; break; }
+      for (let j = i - terms + 2; j <= i; j++)
+        if (sorted[j] - sorted[j - 1] !== gap) {
+          regular = false;
+          break;
+        }
       if (regular) return true;
     }
     return false;
   }
   /** Any three evenly spaced days inside one week (1-3-5, 2-5-8 …). */
   function hasEvenTriple(days) {
-    for (let i = 0; i < days.length; i++) for (let j = i + 1; j < days.length; j++) for (let k = j + 1; k < days.length; k++) if (days[j] - days[i] === days[k] - days[j]) return true;
+    for (let i = 0; i < days.length; i++) for (let j = i + 1; j < days.length; j++)
+        for (let k = j + 1; k < days.length; k++) if (days[j] - days[i] === days[k] - days[j])
+            return true;
     return false;
   }
   /** The smaller weekday set sits inside the larger one: "the same weekdays again". */
   function reusesWeekdays(a, b) {
     if (!a || !b || !a.size || !b.size) return false;
     const [small, large] = a.size <= b.size ? [a, b] : [b, a];
-    for (const w of small) if (!large.has(w)) return false;
+    for (const w of small) if (!large.has(w))
+        return false;
     return true;
   }
-
   /** Draw one week. `ctx.before`/`ctx.after` are fixed working days (month-relative
-      numbering, so next month's day 1 arrives as last+1) and the weekday sets of the
-      neighbouring weeks. Rules relax in order if the neighbours leave no room. */
+    numbering, so next month's day 1 arrives as last+1) and the weekday sets of the
+    neighbouring weeks. Rules relax in order if the neighbours leave no room. */
   function drawWeek(r, year, month, week, ctx) {
     const all = combos(week.from, week.to, week.quota);
     const around = (c) => sortedUnion(ctx.before, c, ctx.after);
@@ -192,18 +206,17 @@ XR.define("core.availability", [], function () {
     return all[0] || [];
   }
   const weekdaysOf = (year, month, days) => new Set(days.map((d) => weekday(year, month, d)));
-
   /** Week 1 never looks back — it is the anchor the previous month's week 4 adapts to. */
   function firstWeek(seed, year, month) {
     const week = weeksOf(year, month)[0];
     return drawWeek(rng(seed, "month", year, month, 1), year, month, week, { before: [], after: [], beforeWeekdays: null, afterWeekdays: null });
   }
-
   const cache = new Map();
   /** The working days of a month: { year, month, days:number[], set:Set, weeks:[{index,from,to,quota,days}] }. */
   function monthPlan(seed, year, month) {
     const key = `${seed}\u001f${year}\u001f${month}`;
-    if (cache.has(key)) return cache.get(key);
+    const hit = cache.get(key);
+    if (hit) return hit;
     const weeks = weeksOf(year, month);
     const last = daysInMonth(year, month);
     const nextYear = month === 12 ? year + 1 : year, nextMonth = month === 12 ? 1 : month + 1;
@@ -236,7 +249,10 @@ XR.define("core.availability", [], function () {
     const lengths = Array.from({ length: n }, (_, i) => base + (i < total - base * n ? 1 : 0));
     for (let k = 0; k < n * 6; k++) {
       const i = Math.floor(r() * n), j = Math.floor(r() * n), t = 1 + Math.floor(r() * 6);
-      if (i !== j && lengths[i] - t >= lo && lengths[j] + t <= hi) { lengths[i] -= t; lengths[j] += t; }
+      if (i !== j && lengths[i] - t >= lo && lengths[j] + t <= hi) {
+        lengths[i] -= t;
+        lengths[j] += t;
+      }
     }
     return lengths;
   }
@@ -249,9 +265,17 @@ XR.define("core.availability", [], function () {
       const slots = [...free].sort((a, b) => a - b);
       const total = slots.reduce((sum, s) => sum + weights[Math.floor(s / 2)], 0);
       let x = r() * total, slot = slots[slots.length - 1];
-      for (const s of slots) { x -= weights[Math.floor(s / 2)]; if (x < 0) { slot = s; break; } }
+      for (const s of slots) {
+        x -= weights[Math.floor(s / 2)];
+        if (x < 0) {
+          slot = s;
+          break;
+        }
+      }
       chosen.push(slot);
-      free.delete(slot - 1); free.delete(slot); free.delete(slot + 1);
+      free.delete(slot - 1);
+      free.delete(slot);
+      free.delete(slot + 1);
     }
     return chosen.sort((a, b) => a - b);
   }
@@ -259,13 +283,15 @@ XR.define("core.availability", [], function () {
   function complement(windows) {
     const out = [];
     let cursor = 0;
-    for (const w of windows) { if (w.start > cursor) out.push({ start: cursor, end: w.start }); cursor = w.end; }
+    for (const w of windows) {
+      if (w.start > cursor) out.push({ start: cursor, end: w.start });
+      cursor = w.end;
+    }
     if (cursor < DAY) out.push({ start: cursor, end: DAY });
     return out;
   }
-
   /** One day: { year, month, day, working, windows:[{start,end}], open:[{start,end}] } in minutes since local midnight.
-      On a working day `windows` are the blackouts; on an off day they are the only open time. */
+    On a working day `windows` are the blackouts; on an off day they are the only open time. */
   function dayPlan(seed, year, month, day) {
     const working = isWorkingDay(seed, year, month, day);
     const r = rng(seed, "day", year, month, day);
@@ -284,9 +310,8 @@ XR.define("core.availability", [], function () {
   const minuteOf = (date) => date.getHours() * 60 + date.getMinutes() + (date.getSeconds() + date.getMilliseconds() / 1000) / 60;
   const atMinute = (year, month, day, minute) => new Date(year, month - 1, day, Math.floor(minute / 60), minute % 60, 0, 0);
   const shiftDay = (year, month, day, by) => { const d = new Date(year, month - 1, day + by); return [d.getFullYear(), d.getMonth() + 1, d.getDate()]; };
-
   /** Is the passcode allowed to work at `now`, and when does that change?
-      { open, working, window, until (Date of the next change), remaining (minutes), daysAhead } */
+    { open, working, window, until (Date of the next change), remaining (minutes), daysAhead } */
   function status(seed, now = new Date()) {
     const year = now.getFullYear(), month = now.getMonth() + 1, day = now.getDate();
     const plan = dayPlan(seed, year, month, day);
@@ -295,24 +320,22 @@ XR.define("core.availability", [], function () {
     if (current) return { open: true, working: plan.working, window: current, until: atMinute(year, month, day, current.end), remaining: current.end - t, daysAhead: 0 };
     const later = plan.open.find((w) => w.start > t);
     if (later) return { open: false, working: plan.working, window: later, until: atMinute(year, month, day, later.start), remaining: later.start - t, daysAhead: 0 };
-    for (let ahead = 1; ahead <= 7; ahead++) {   // an off day always has windows, so this ends tomorrow at the latest
+    for (let ahead = 1; ahead <= 7; ahead++) { // an off day always has windows, so this ends tomorrow at the latest
       const [y, m, d] = shiftDay(year, month, day, ahead);
       const next = dayPlan(seed, y, m, d).open[0];
       if (next) return { open: false, working: plan.working, window: next, until: atMinute(y, m, d, next.start), remaining: (DAY - t) + (ahead - 1) * DAY + next.start, daysAhead: ahead };
     }
     return { open: false, working: plan.working, window: null, until: null, remaining: Infinity, daysAhead: Infinity };
   }
-
   /** A coarse word for "how long until it opens" — enough to stop refreshing, not enough to plan around. */
   function phase(s) {
     if (!s || s.open) return "open";
-    if (s.remaining < 60) return "soon";       // also 23:52 → 00:00: "within the hour", not "tomorrow"
+    if (s.remaining < 60) return "soon"; // also 23:52 → 00:00: "within the hour", not "tomorrow"
     if (s.remaining < 180) return "hours";
     if (s.daysAhead >= 2) return "later";
     if (s.daysAhead === 1) return "tomorrow";
     return "today";
   }
-
   return {
     normalize, monthPlan, dayPlan, status, phase, isWorkingDay,
     constants: { DAY, SLOT, SHARE, SHARE_MINUTES, WINDOW_MIN, WINDOW_MAX, WINDOWS_MIN, WINDOWS_MAX, QUOTAS, MAX_RUN, GRACE_DEFAULT, GRACE_MAX, FORCE_TRIES_DEFAULT, FORCE_TRIES_MAX, FORCE_MINUTES_DEFAULT, FORCE_MINUTES_MAX },

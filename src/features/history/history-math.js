@@ -7,10 +7,8 @@
    local calendar day — the one a person sees on their own clock. */
 XR.define("features.history.math", [], function () {
   "use strict";
-
   const pad = (n) => String(n).padStart(2, "0");
   const startOfDay = (ms) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); };
-
   /** Floor of a range, in ms. "all" has no floor. */
   function since(range, now = Date.now()) {
     if (range === "today") return startOfDay(now);
@@ -40,30 +38,34 @@ XR.define("features.history.math", [], function () {
     : `${Math.max(1, Math.round(ms / 1000))}s`);
   /** A visit ended as a skip on the same rule the shuffle uses (see activity.noteDwell). */
   const isSkip = (e) => (e.ms || 0) < 1200 && (e.ratio || 0) < 0.33;
-
   /**
-   * The four numbers under the page's heading. Derived from the rows on screen, never
-   * from a second recording: visits, distinct posts, time held, and the skip share.
-   * `seconds` is kept alongside `ms` because every reader formats it differently.
-   */
+     * The four numbers under the page's heading. Derived from the rows on screen, never
+     * from a second recording: visits, distinct posts, time held, and the skip share.
+     * `seconds` is kept alongside `ms` because every reader formats it differently.
+     */
   function summarise(list) {
     const posts = new Set();
     let ms = 0, skips = 0;
-    for (const e of list) { posts.add(e.id); ms += e.ms || 0; if (isSkip(e)) skips++; }
+    for (const e of list) {
+      posts.add(e.id);
+      ms += e.ms || 0;
+      if (isSkip(e)) skips++;
+    }
     return { visits: list.length, posts: posts.size, ms, seconds: Math.round(ms / 1000), skips, skipShare: list.length ? skips / list.length : 0 };
   }
-
   /** Group newest-first rows into consecutive days, keeping the incoming order. */
   function byDay(list) {
     const out = [];
     let key = "";
     for (const e of list) {
       const k = dayKey(e.at);
-      if (k !== key) { key = k; out.push({ key: k, items: [] }); }
+      if (k !== key) {
+        key = k;
+        out.push({ key: k, items: [] });
+      }
       out[out.length - 1].items.push(e);
     }
     return out;
   }
-
   return { since, dayKey, dayLabel, clock, held, isSkip, summarise, byDay };
 });

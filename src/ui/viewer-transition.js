@@ -19,65 +19,78 @@
    name` behind, because every enter is paired with a release that clears both boxes. */
 XR.define("ui.viewerTransition", ["ui.dom"], function (dom) {
   "use strict";
-
   const NAME = "media";
   const mq = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
-  let originEl = null;      // the tile the viewer was opened from
-  let stageEl = null;       // the viewer's picture box, once mounted
+  let originEl = null; // the tile the viewer was opened from
+  let stageEl = null; // the viewer's picture box, once mounted
   let busy = false;
-
-  const reduced = () =>
-    (mq && mq.matches) || (typeof document !== "undefined" && document.documentElement.dataset.motion === "reduce");
-
-  const supported = () =>
-    typeof document !== "undefined" &&
+  const reduced = () => (mq && mq.matches) || (typeof document !== "undefined" && document.documentElement.dataset.motion === "reduce");
+  const supported = () => typeof document !== "undefined" &&
     typeof document.startViewTransition === "function" &&
     document.visibilityState === "visible" &&
     !reduced();
-
   /** Clear the name from both boxes. Safe to call any number of times. */
   function release() {
     for (const el of [originEl, stageEl]) {
-      try { if (el && el.style) el.style.viewTransitionName = ""; } catch { /* detached */ }
+      try {
+        if (el && el.style) el.style.viewTransitionName = "";
+      }
+      catch { /* detached */ }
     }
     originEl = null;
     stageEl = null;
   }
-
   /**
-   * Mark the element the viewer is opening FROM. Called on the tap, before the event that
-   * mounts the viewer, because the snapshot has to see it already named.
-   */
+     * Mark the element the viewer is opening FROM. Called on the tap, before the event that
+     * mounts the viewer, because the snapshot has to see it already named.
+     */
   function setOrigin(el) {
-    if (!el || !supported()) { originEl = null; return false; }
+    if (!el || !supported()) {
+      originEl = null;
+      return false;
+    }
     release();
-    try { el.style.viewTransitionName = NAME; } catch { return false; }
+    try {
+      el.style.viewTransitionName = NAME;
+    }
+    catch {
+      return false;
+    }
     originEl = el;
     return true;
   }
-
   /**
-   * Mark the viewer's stage as the destination. Called once the viewer's DOM is in place
-   * but before the browser takes its "after" snapshot.
-   */
+     * Mark the viewer's stage as the destination. Called once the viewer's DOM is in place
+     * but before the browser takes its "after" snapshot.
+     */
   function setStage(el) {
     if (!el) return false;
-    try { el.style.viewTransitionName = NAME; } catch { return false; }
+    try {
+      el.style.viewTransitionName = NAME;
+    }
+    catch {
+      return false;
+    }
     stageEl = el;
     return true;
   }
-
   /**
-   * Run `change` (which mounts or unmounts the viewer) inside a transition when the
-   * browser can do it. Returns a promise that settles when the animation does — callers
-   * must not wait on it to make the viewer interactive.
-   */
+     * Run `change` (which mounts or unmounts the viewer) inside a transition when the
+     * browser can do it. Returns a promise that settles when the animation does — callers
+     * must not wait on it to make the viewer interactive.
+     */
   function run(change, { onDone } = {}) {
     /* Always returns a promise, never throws synchronously: callers open a view and chain
-       `.then(...)`, so a bare throw here would skip their `.catch` and become an unhandled
-       rejection that tells nobody the viewer failed to open. */
+           `.then(...)`, so a bare throw here would skip their `.catch` and become an unhandled
+           rejection that tells nobody the viewer failed to open. */
     if (!supported() || !originEl || !stageEl || busy) {
-      try { change(); } catch (err) { release(); return Promise.reject(err); }
+      try {
+        change();
+      }
+      catch (err) {
+        release();
+        return Promise.reject(err);
+      }
       return Promise.resolve(false);
     }
     busy = true;
@@ -85,21 +98,29 @@ XR.define("ui.viewerTransition", ["ui.dom"], function (dom) {
     try {
       t = document.startViewTransition(() => {
         /* If the mount throws, the transition machinery catches it and still resolves —
-           which would leave both boxes named with no morph to explain them. Clean up here,
-           where we know the change actually ran, and let the error surface to the caller. */
+                   which would leave both boxes named with no morph to explain them. Clean up here,
+                   where we know the change actually ran, and let the error surface to the caller. */
         try {
           change();
-        } catch (err) {
+        }
+        catch (err) {
           release();
           busy = false;
           throw err;
         }
       });
-    } catch (err) {
+    }
+    catch (err) {
       /* startViewTransition itself refused (already running, page not eligible). The
-         change has not run yet, so run it plainly. */
+               change has not run yet, so run it plainly. */
       busy = false;
-      try { change(); } catch (e2) { release(); return Promise.reject(e2); }
+      try {
+        change();
+      }
+      catch (e2) {
+        release();
+        return Promise.reject(e2);
+      }
       return Promise.resolve(false);
     }
     const done = () => {
@@ -108,14 +129,11 @@ XR.define("ui.viewerTransition", ["ui.dom"], function (dom) {
       onDone?.();
     };
     /* `finished` rejects if the transition is skipped (a second navigation, the tab
-       hiding). That is not an error the user needs to see. */
+           hiding). That is not an error the user needs to see. */
     return t.finished.then(() => { done(); return true; }, () => { done(); return false; });
   }
-
   /** True when a morph would actually run for the current origin. */
   const canMorph = () => supported() && !!originEl && !!stageEl && !busy;
-
   const isOrigin = (el) => !!originEl && originEl === el;
-
   return { NAME, supported, canMorph, setOrigin, setStage, release, run, isOrigin };
 });

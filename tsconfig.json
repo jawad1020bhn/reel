@@ -1,0 +1,39 @@
+{
+  /* TypeScript is the source of truth for the app's logic; the shipped files stay the
+     classic, ordered, build-step-free .js scripts that index.html loads.
+
+     Why this shape, and not a bundler:
+
+       - `index.html` must work from a double-click on file:// (README §1). A bundler
+         would collapse the manifest that src/manifest.js and the loader rely on.
+       - So each module is translated one-for-one: src/<path>.ts -> src/<path>.js, same
+         XR.define wrapper, same dependency order, same bytes on the wire.
+       - The generated .js is therefore also *in* the repo and loaded from file:// with
+         no tooling. `npm run ts:check` proves the .ts compiles and matches the .js.
+
+     Strict on purpose: the whole point of the translation is to catch the cross-module
+     mistakes that plain JS lets through (a wrong ctx predicate, a missing port method). */
+  "compilerOptions": {
+    "target": "ES2020",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "commonjs",
+    "moduleDetection": "force",
+    "outDir": ".",
+    "rootDir": ".",
+    "removeComments": false,
+    "newLine": "lf",
+    "strict": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "noImplicitThis": true,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitReturns": false,
+    "allowUnreachableCode": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "typeRoots": ["./types"]
+  },
+  "include": ["src/**/*.ts", "types/**/*.d.ts"]
+}

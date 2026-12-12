@@ -8,7 +8,10 @@ XR.define("app.diagnostics", ["core.events", "app.ports.storage", "app.ports.pla
   const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now() - t0);
   function mark(name) {
     marks.push({ name, at: Math.round(now()) });
-    try { performance.mark("xreels:" + name); } catch { /* unsupported */ }
+    try {
+      performance.mark("xreels:" + name);
+    }
+    catch { /* unsupported */ }
   }
   /* event log — always on, cheap (ring of 200 names + tiny payload summaries) */
   const LOG_MAX = 200;
@@ -19,16 +22,15 @@ XR.define("app.diagnostics", ["core.events", "app.ports.storage", "app.ports.pla
     const keys = Object.keys(p).slice(0, 6).map((k) => { const v = p[k]; return `${k}=${Array.isArray(v) ? `[${v.length}]` : typeof v === "object" && v ? "{…}" : String(v).slice(0, 24)}`; });
     return keys.join(" ");
   };
-  events.bus.tap((name, payload) => { log.push({ at: Math.round(now()), name, info: summarise(payload) }); if (log.length > LOG_MAX) log.shift(); });
-
+  events.bus.tap((name, payload) => { log.push({ at: Math.round(now()), name, info: summarise(payload) }); if (log.length > LOG_MAX)
+    log.shift(); });
   /* Mark at an explicit time. Only for tests and for replaying marks that arrived before
-     this module was alive (e.g. anything perf-marked in index.html). */
+       this module was alive (e.g. anything perf-marked in index.html). */
   function markAt(at, name) { marks.push({ name, at: Math.round(at) }); }
-
   /* timingSummary only ever understood "<thing>:start"/"<thing>:end" pairs, and every mark
-     in this app is "<phase>:<event>" — boot:start, storage:ready, catalog:ready. So it
-     returned [] every time it was called, which is why this project has never had a boot
-     number to argue about. Kept for the importer, whose marks do use the :start/:end form. */
+       in this app is "<phase>:<event>" — boot:start, storage:ready, catalog:ready. So it
+       returned [] every time it was called, which is why this project has never had a boot
+       number to argue about. Kept for the importer, whose marks do use the :start/:end form. */
   function timingSummary() {
     const open = new Map(), out = [];
     for (const item of marks) {
@@ -42,27 +44,27 @@ XR.define("app.diagnostics", ["core.events", "app.ports.storage", "app.ports.pla
     }
     return out;
   }
-
   /* The boot budget, as the plan asked for it: manifest.js → shell.app → first cell painted.
-     Every step is a mark the boot sequence already emits, in order, so the phases are just
-     consecutive pairs. A missing final mark is reported as incomplete rather than silently
-     measuring a shorter — and therefore faster-looking — boot. */
+       Every step is a mark the boot sequence already emits, in order, so the phases are just
+       consecutive pairs. A missing final mark is reported as incomplete rather than silently
+       measuring a shorter — and therefore faster-looking — boot. */
   const BOOT_STEPS = [
-    "boot:start",         // shell.app is running: scripts are parsed, DOM is ready
+    "boot:start", // shell.app is running: scripts are parsed, DOM is ready
     "storage:ready",
     "migrations:done",
     "activity:ready",
-    "catalog:ready",      // the dataset is in memory
-    "app:ready",          // first route mounted, splash gone
+    "catalog:ready", // the dataset is in memory
+    "app:ready", // first route mounted, splash gone
   ];
-  const DEFAULT_BUDGET_MS = 1500;   // a phone on a slow 3G should still be usable by here
+  const DEFAULT_BUDGET_MS = 1500; // a phone on a slow 3G should still be usable by here
   function bootBudget({ budgetMs = DEFAULT_BUDGET_MS, navigation = null } = {}) {
     const at = new Map();
-    for (const item of marks) if (!at.has(item.name)) at.set(item.name, item.at);   // first occurrence wins
+    for (const item of marks) if (!at.has(item.name))
+        at.set(item.name, item.at); // first occurrence wins
     const seen = [];
     for (const name of BOOT_STEPS) {
       const t = at.get(name);
-      if (t === undefined) break;            // boot stops at the first mark it did not reach
+      if (t === undefined) break; // boot stops at the first mark it did not reach
       seen.push({ name, at: t });
     }
     const phases = [];
@@ -74,8 +76,8 @@ XR.define("app.diagnostics", ["core.events", "app.ports.storage", "app.ports.pla
     const slowest = phases.length ? phases.reduce((a, b) => (b.ms > a.ms ? b : a)) : null;
     const overByMs = Math.max(0, totalMs - budgetMs);
     /* Fetching the scripts is not our code, and folding it into the app number would hide
-       the phases worth fixing. Report it beside the app cost and add them for the figure
-       the user actually waits through. */
+           the phases worth fixing. Report it beside the app cost and add them for the figure
+           the user actually waits through. */
     const networkMs = navigation && Number.isFinite(navigation.fetchMs) ? navigation.fetchMs : null;
     return {
       budgetMs, complete, totalMs, phases, slowest,
@@ -87,7 +89,6 @@ XR.define("app.diagnostics", ["core.events", "app.ports.storage", "app.ports.pla
       steps: seen,
     };
   }
-
   function env() {
     const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
     return {
@@ -97,21 +98,31 @@ XR.define("app.diagnostics", ["core.events", "app.ports.storage", "app.ports.pla
       touch: platform.isTouch(), dpr: platform.dpr(), reducedMotion: platform.reducedMotion(),
       viewport: typeof innerWidth !== "undefined" ? `${innerWidth}×${innerHeight}` : "?",
       ua: ua.slice(0, 160),
+      /* performance.memory is Chrome-only and not in lib.dom. */
       memory: (typeof performance !== "undefined" && performance.memory) ? Math.round(performance.memory.usedJSHeapSize / 1048576) + " MB heap" : "n/a",
       hls: typeof window !== "undefined" && !!window.Hls,
-      h264: (() => { try { return document.createElement("video").canPlayType('video/mp4; codecs="avc1.42E01E"') || "no"; } catch { return "?"; } })(),
+      h264: (() => { try {
+        return document.createElement("video").canPlayType('video/mp4; codecs="avc1.42E01E"') || "no";
+      }
+      catch {
+        return "?";
+      } })(),
     };
   }
   async function snapshot(extra = {}) {
-    let estimate = null; try { estimate = await storage.estimate(); } catch { /* n/a */ }
+    let estimate = null;
+    try {
+      estimate = await storage.estimate();
+    }
+    catch { /* n/a */ }
     return { when: new Date().toISOString(), env: env(), marks: marks.slice(), timings: timingSummary(), events: log.slice(-60), storageEstimate: estimate, ...extra };
   }
   /* The browser's own view of the same boot: fetch + parse for the scripts, and the two
-     paint entries. Null where the API does not exist; never guessed. */
+       paint entries. Null where the API does not exist; never guessed. */
   function navigationTiming() {
     try {
       const nav = performance.getEntriesByType?.("navigation")?.[0];
-      const paints = performance.getEntriesByType?.("paint") || [];
+      const paints = (performance.getEntriesByType?.("paint") || []);
       const firstPaint = paints.find((p) => p.name === "first-paint");
       const firstContentful = paints.find((p) => p.name === "first-contentful-paint");
       if (!nav && !paints.length) return null;
@@ -124,12 +135,14 @@ XR.define("app.diagnostics", ["core.events", "app.ports.storage", "app.ports.pla
         firstContentfulPaintMs: firstContentful ? Math.round(firstContentful.startTime) : null,
         transferKB: nav && nav.transferSize ? Math.round(nav.transferSize / 1024) : null,
       };
-    } catch { return null; }
+    }
+    catch {
+      return null;
+    }
   }
   /** Everything D1 asks for, in one call: the budget plus the environment it ran in. */
   function bootReport(opts = {}) {
     return { budget: bootBudget({ ...opts, navigation: navigationTiming() }), navigation: navigationTiming(), env: env() };
   }
-
   return { mark, markAt, marks: () => marks.slice(), log: () => log.slice(), env, snapshot, timingSummary, bootBudget, navigationTiming, bootReport };
 });

@@ -52,7 +52,7 @@ XR.define("app.ports", [], function () {
     platform: ["copy", "download", "isTouch", "isMobileView", "landscapeFullscreen", "sha256", "randomId", "dpr", "openExternal"],
     dataSources: ["get", "all"],
     /* the launcher icon, and the install prompt: both are platform facts the UI
-       may ask about, and neither may be reached from a feature directly */
+           may ask about, and neither may be reached from a feature directly */
     badge: ["set"],
     installApp: ["start", "prompt"],
   };

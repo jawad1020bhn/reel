@@ -1,4 +1,5 @@
-/* core.util — pure helpers shared by every layer. No DOM, no storage. */
+/* core.util — pure helpers shared by every layer. No DOM, no storage.
+   Source: index.ts (npm run ts:build). */
 XR.define("core.util", [], function () {
   "use strict";
 
@@ -18,7 +19,8 @@ XR.define("core.util", [], function () {
   function seededRandom(seed) {
     let a = (seed >>> 0) || 1;
     return function () {
-      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      a |= 0;
+      a = (a + 0x6D2B79F5) | 0;
       let t = Math.imul(a ^ (a >>> 15), 1 | a);
       t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
@@ -122,7 +124,13 @@ XR.define("core.util", [], function () {
   function uniq(list, keyFn) {
     if (!keyFn) return [...new Set(list)];
     const seen = new Set(), out = [];
-    for (const item of list) { const k = keyFn(item); if (!seen.has(k)) { seen.add(k); out.push(item); } }
+    for (const item of list) {
+      const k = keyFn(item);
+      if (!seen.has(k)) {
+        seen.add(k);
+        out.push(item);
+      }
+    }
     return out;
   }
   function groupBy(list, keyFn) {
@@ -142,27 +150,32 @@ XR.define("core.util", [], function () {
     let last = 0, timer;
     return function (...args) {
       const now = Date.now(), rest = ms - (now - last);
-      if (rest <= 0) { last = now; fn.apply(this, args); }
-      else { clearTimeout(timer); timer = setTimeout(() => { last = Date.now(); fn.apply(this, args); }, rest); }
+      if (rest <= 0) {
+        last = now;
+        fn.apply(this, args);
+      }
+      else {
+        clearTimeout(timer);
+        timer = setTimeout(() => { last = Date.now(); fn.apply(this, args); }, rest);
+      }
     };
   }
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-
-  /**
-   * Coalesce a stream of seek targets into at most one seek per animation frame.
-   * Returns { request(t), flush(), cancel() }: `request` remembers the newest target,
-   * `flush` applies it now (call it when the drag ends, so the position the user let go
-   * of is the one that sticks). Seeking on every pointer event makes the browser abandon
-   * one range request and start another — the freeze people see while scrubbing.
-   */
+  /* At most one seek per frame: seeking on every pointer event makes the browser abandon
+       one range request for another, which is the freeze while scrubbing. flush() applies the
+       newest target now — call it on pointerup so the position the user let go of sticks. */
   function seekCoalescer(apply, { frame, cancelFrame } = {}) {
     let pending = null, handle = 0;
     const schedule = frame || (typeof requestAnimationFrame === "function" ? requestAnimationFrame : (fn) => setTimeout(fn, 16));
     const cancelSchedule = cancelFrame || (typeof cancelAnimationFrame === "function" ? cancelAnimationFrame : clearTimeout);
     function flush() {
-      if (handle) { cancelSchedule(handle); handle = 0; }
+      if (handle) {
+        cancelSchedule(handle);
+        handle = 0;
+      }
       if (pending == null) return;
-      const t = pending; pending = null;
+      const t = pending;
+      pending = null;
       apply(t);
     }
     return {
@@ -172,11 +185,13 @@ XR.define("core.util", [], function () {
         handle = schedule(() => { handle = 0; flush(); });
       },
       flush,
-      cancel() { pending = null; if (handle) { cancelSchedule(handle); handle = 0; } },
+      cancel() { pending = null; if (handle) {
+        cancelSchedule(handle);
+        handle = 0;
+      } },
       get pending() { return pending; },
     };
   }
-
   return {
     fnv1a, seededRandom, shuffle, daySeed, seekCoalescer,
     parseDate, monthKey, sameMonthDay, hourOf, parseDurationSpec, MONTHS,

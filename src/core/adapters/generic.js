@@ -3,7 +3,6 @@
    scanning one level of nesting. Low score so real adapters always win. */
 XR.define("core.adapters.generic", ["core.adapters.registry", "core.adapters.common", "core.util"], function (registry, common, util) {
   "use strict";
-
   function findList(json) {
     if (Array.isArray(json)) return json;
     if (json && typeof json === "object") {
@@ -26,8 +25,13 @@ XR.define("core.adapters.generic", ["core.adapters.registry", "core.adapters.com
       if (/^https?:\/\/.+\.(jpg|jpeg|png|gif|webp|mp4|m3u8|webm)(\?.*)?$/i.test(value) || /twimg\.com\/(media|ext_tw_video|amplify_video|tweet_video)/.test(value)) out.push(value);
       return;
     }
-    if (Array.isArray(value)) { for (const v of value) collectUrls(v, out, depth + 1); return; }
-    if (typeof value === "object") { for (const v of Object.values(value)) collectUrls(v, out, depth + 1); }
+    if (Array.isArray(value)) {
+      for (const v of value) collectUrls(v, out, depth + 1);
+      return;
+    }
+    if (typeof value === "object") {
+      for (const v of Object.values(value)) collectUrls(v, out, depth + 1);
+    }
   }
   function normalize(json) {
     return findList(json).map((p, i) => {
@@ -37,7 +41,7 @@ XR.define("core.adapters.generic", ["core.adapters.registry", "core.adapters.com
       if (!id) return null;
       const urls = [];
       collectUrls(p, urls);
-      const media = util.uniq(urls).filter((u) => !/profile_images|profile_banners/.test(u)).map(common.mediaFromUrl);
+      const media = util.uniq(urls).filter((u) => !/profile_images|profile_banners/.test(u)).map((u, i) => common.mediaFromUrl(u, i));
       const author = p.author || p.user || {};
       const username = String(common.pick(p, "author_username", "username", "screen_name", "authorHandle") || author.username || author.screen_name || common.usernameFromUrl(url) || "").replace(/^@/, "");
       return {

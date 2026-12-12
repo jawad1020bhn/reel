@@ -1,4 +1,5 @@
-/* =============================================================================
+/* ts-classic: this file CREATES XR, so it has no XR.define of its own.
+   =============================================================================
    saves kernel — a 90-line module system + dependency container.
 
    Why this exists: the app must run from a double-clicked index.html. On
@@ -17,26 +18,22 @@
    ============================================================================= */
 (function (global) {
   "use strict";
-
-  /** @type {Map<string, {deps: string[], factory: Function, layer: string}>} */
   const definitions = new Map();
-  /** @type {Map<string, any>} */
   const instances = new Map();
   /** Names bound at runtime (e.g. "app.ports.storage" → "infra.storage.auto"). */
   const bindings = new Map();
-
   const LAYER_ORDER = ["core", "app", "infra", "ui", "shell", "features", "tests"];
   const layerOf = (name) => String(name).split(".")[0];
-
   function define(name, deps, factory) {
-    if (typeof deps === "function") { factory = deps; deps = []; }
+    if (typeof deps === "function") {
+      factory = deps;
+      deps = [];
+    }
     if (definitions.has(name)) throw new Error(`XR: module "${name}" defined twice`);
-    definitions.set(name, { deps: deps || [], factory, layer: layerOf(name) });
+    definitions.set(name, { deps: deps || [], factory: factory, layer: layerOf(name) });
   }
-
   /** Dependency inversion: make an abstract name resolve to a concrete module. */
   function bind(abstractName, concreteName) { bindings.set(abstractName, concreteName); }
-
   function checkLayer(from, to) {
     const a = LAYER_ORDER.indexOf(layerOf(from)), b = LAYER_ORDER.indexOf(layerOf(to));
     if (a === -1 || b === -1) return;
@@ -51,7 +48,6 @@
       if (fa !== fb) console.warn(`XR: cross-feature dependency — "${from}" depends on "${to}" (use events or app.* services instead)`);
     }
   }
-
   function resolve(name, stack = []) {
     const target = bindings.get(name) || name;
     if (instances.has(target)) return instances.get(target);
@@ -67,12 +63,10 @@
     instances.set(target, instance === undefined ? {} : instance);
     return instances.get(target);
   }
-
   /** Resolve every module whose name starts with a prefix (used to wake features). */
   function resolveAll(prefix) {
     return [...definitions.keys()].filter((n) => n.startsWith(prefix)).sort().map((n) => resolve(n));
   }
-
   const XR = {
     define, bind, resolve, resolveAll,
     has: (name) => definitions.has(bindings.get(name) || name),
@@ -81,6 +75,5 @@
     _reset: () => instances.clear(),
     version: "1.0.0",
   };
-
   global.XR = XR;
 })(typeof window !== "undefined" ? window : globalThis);
