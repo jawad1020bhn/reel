@@ -1,8 +1,8 @@
 /* shell.app — boot sequence and global wiring.
    Order matters: storage → prefs → theme → activity → lock → catalog data →
    features → layout → router → outlet. Each step reports to the splash. */
-XR.define("shell.app", ["ui.dom", "ui.keys", "ui.toast", "ui.dialog", "ui.menu", "ui.press", "app.ports.storage", "app.ports.platform", "app.migrations", "app.diagnostics", "app.prefs", "app.activity", "app.unreachable", "app.lock", "app.importer", "app.catalog", "app.features", "app.nav", "app.startupIntent", "app.playback", "shell.theme", "shell.layout", "shell.outlet", "shell.lockGate", "shell.siteGate", "shell.availability", "shell.splash", "app.ports.offlineCache", "app.ports.installApp", "app.lazyIntent", "core.events", "core.domain.events"],
-  function (dom, keys, toast, dialog, menu, press, storage, platform, migrations, diag, prefs, activity, unreachable, lock, importer, catalog, features, nav, startupIntent, playback, theme, layout, outlet, lockGate, siteGate, availability, splash, offline, install, lazyIntent, events, EV) {
+XR.define("shell.app", ["ui.dom", "ui.keys", "ui.toast", "ui.dialog", "ui.menu", "app.ports.storage", "app.ports.platform", "app.migrations", "app.diagnostics", "app.prefs", "app.activity", "app.unreachable", "app.lock", "app.importer", "app.catalog", "app.features", "app.nav", "app.startupIntent", "app.playback", "shell.theme", "shell.layout", "shell.outlet", "shell.lockGate", "shell.siteGate", "shell.availability", "shell.splash", "app.ports.offlineCache", "app.ports.installApp", "app.lazyIntent", "core.events", "core.domain.events"],
+  function (dom, keys, toast, dialog, menu, storage, platform, migrations, diag, prefs, activity, unreachable, lock, importer, catalog, features, nav, startupIntent, playback, theme, layout, outlet, lockGate, siteGate, availability, splash, offline, install, lazyIntent, events, EV) {
     "use strict";
 
     async function start() {
@@ -81,10 +81,6 @@ XR.define("shell.app", ["ui.dom", "ui.keys", "ui.toast", "ui.dialog", "ui.menu",
     }
 
     function wireGlobals() {
-      /* One delegated press listener for the whole document: ink + a short
-         haptic, on every control a finger can land on (ui.press). */
-      press.bind(document);
-
       /* Keyboard insets: Chrome Android resizes the layout viewport, other engines
          overlay it. --kb-inset is 0 when nothing is covered, so bottom sheets can
          pad by it unconditionally. */

@@ -114,7 +114,6 @@ window.XREELS_MANIFEST = {
     "src/ui/idle.js",
     "src/ui/video-pool.js",
     "src/ui/viewer-transition.js",
-    "src/ui/press.js",
     "src/ui/widgets.js",
     "src/ui/media-feedback.js",
     "src/ui/transport.js",
