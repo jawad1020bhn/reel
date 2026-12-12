@@ -237,8 +237,10 @@
 .viewer-frame:hover .viewer-frame-arrow {
   opacity: 0.9;
 }
-.viewer-frame-arrow:hover {
-  opacity: 1 !important;
+/* Two classes + :hover, because it must beat `.viewer-frame:hover .viewer-frame-arrow`
+   (same specificity, later in the sheet). Previously done with !important. */
+.viewer-frame .viewer-frame-arrow:hover {
+  opacity: 1;
   transform: translateY(-50%) scale(1.1);
   background: rgb(10 10 13 / 0.82);
 }

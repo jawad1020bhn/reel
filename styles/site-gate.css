@@ -4,7 +4,7 @@
   display: flex; flex-direction: column; overflow-y: auto;
   min-height: 100%; background: var(--void); color: var(--fg);
   padding: max(32px, var(--inset-t)) max(40px, var(--inset-r)) max(24px, var(--inset-b)) max(40px, var(--inset-l));
-  transition: opacity 240ms var(--ease);
+  transition: opacity var(--dur-3) var(--ease);
 }
 .site-gate.out { opacity: 0; pointer-events: none; }
 html.is-site-gated { overflow: hidden; }
@@ -30,7 +30,7 @@ html.is-site-gated { overflow: hidden; }
   width: 100%; height: 60px; border: 1px solid var(--bg-4); border-radius: 10px;
   background: var(--bg-1); color: var(--fg); padding: 0 60px 0 18px;
   font: 20px var(--mono); letter-spacing: 0.15em; caret-color: var(--fg);
-  transition: border-color 160ms ease, box-shadow 160ms ease;
+  transition: border-color var(--dur-2) ease, box-shadow var(--dur-2) ease;
 }
 .site-input::placeholder { color: var(--fg-2); font: 400 16px var(--font); letter-spacing: normal; }
 .site-input:focus { outline: none; border-color: var(--fg-2); box-shadow: 0 0 0 3px rgb(255 255 255 / 0.08); }
@@ -38,7 +38,7 @@ html.is-site-gated { overflow: hidden; }
 .site-reveal { position: absolute; right: 6px; top: 6px; width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: var(--fg-2); cursor: pointer; }
 .site-reveal:hover { color: var(--fg); background: var(--bg-2); }
 .site-help { margin: 10px 0 24px; color: var(--fg-2); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
-.site-submit { width: 100%; min-height: 54px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font: 600 14px var(--font); text-align: center; padding: 12px 20px; cursor: pointer; transition: background 160ms ease, transform 160ms var(--ease); }
+.site-submit { width: 100%; min-height: 54px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font: 600 14px var(--font); text-align: center; padding: 12px 20px; cursor: pointer; transition: background var(--dur-2) ease, transform var(--dur-2) var(--ease); }
 .site-submit:hover:not(:disabled) { background: #c90812; }
 .site-submit:active:not(:disabled) { transform: scale(0.99); }
 .site-submit:disabled { opacity: 0.65; cursor: progress; }

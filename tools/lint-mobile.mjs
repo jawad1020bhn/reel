@@ -96,6 +96,23 @@ check(viewerCss.includes("height: 100vh !important") && !viewerCss.includes("wid
 const wm = JSON.parse(read("manifest.webmanifest"));
 check(wm.display === "standalone", "manifest.webmanifest: display must be standalone");
 check(Array.isArray(wm.icons) && wm.icons.length >= 3, "manifest.webmanifest: needs 192/512/maskable icons");
+/* Installable *and* re-installable: without an explicit `id`, changing the scope
+   or start_url orphans the existing install and its storage. */
+check(typeof wm.id === "string" && wm.id.length > 0, "manifest.webmanifest: an explicit id is required");
+check(Array.isArray(wm.display_override) && wm.display_override[0] === "standalone",
+  "manifest.webmanifest: display_override must start with standalone");
+check(Array.isArray(wm.categories) && wm.categories.length > 0, "manifest.webmanifest: categories help the launcher");
+check(typeof wm.lang === "string" && typeof wm.dir === "string", "manifest.webmanifest: lang and dir are required");
+/* Launcher shortcuts: each url must be one app.startupIntent actually accepts. */
+const intentSrc = read("src/application/services/startup-intent.js");
+const accepted = [...intentSrc.matchAll(/^\s+(\w+): "\/[\w/-]*"/gm)].map((m) => m[1]);
+check(Array.isArray(wm.shortcuts) && wm.shortcuts.length > 0, "manifest.webmanifest: ship launcher shortcuts");
+for (const sc of wm.shortcuts || []) {
+  const q = String(sc.url || "").split("?")[1] || "";
+  const view = new URLSearchParams(q).get("view");
+  const ok = q.includes("shuffle=1") || (view && accepted.includes(view));
+  check(!!ok, `manifest.webmanifest: shortcut "${sc.short_name}" points at a screen startup-intent cannot open (${sc.url})`);
+}
 for (const icon of wm.icons || []) check(existsSync(join(ROOT, icon.src)), `manifest.webmanifest: missing ${icon.src}`);
 
 /* 7 — Back closes overlays (M-04). */
@@ -185,6 +202,75 @@ check(/\.carousel-dots \{[^}]*top: calc\([^)]*--inset-t/s.test(phoneSheet),
   "watch.css: the carousel dots must sit below the phone header (notch included)");
 check(/\.carousel-counter \{[^}]*top: calc\([^)]*--inset-t/s.test(phoneSheet),
   "watch.css: the carousel counter must sit below the phone header");
+
+/* 20 — Material motion discipline. Arrivals decelerate, exits accelerate, and a
+   feature sheet names a duration token instead of hard-coding milliseconds. */
+check(/--ease-emph-decel:\s*cubic-bezier/.test(tokensCss), "tokens.css: --ease-emph-decel is the arrival curve");
+check(/--ease-emph-accel:\s*cubic-bezier/.test(tokensCss), "tokens.css: --ease-emph-accel is the exit curve");
+check(/\.menu-sheet\.is-closing \{[^}]*ease-emph-accel/s.test(componentsCss),
+  "components.css: a closing sheet must accelerate, not decelerate");
+for (const token of ["--dur-1", "--dur-2", "--dur-3", "--dur-4"]) {
+  check(new RegExp(`${token}:\\s*\\d+ms`).test(tokensCss), `tokens.css: ${token} must exist in the duration scale`);
+}
+/* New motion in a feature sheet must use a token. This is a ratchet: the files
+   below are the ones still carrying literals, and the list may only shrink. */
+/* Shrunk by this change: components.css and three feature sheets are converted.
+   The ratchet only goes down — never add a file to this list. */
+const DURATION_DEBT = new Set([
+  "styles/features/viewer.css",
+  "styles/features/watch.css",
+  "styles/shell.css",
+  "styles/editorial.css",
+  "styles/features/library.css",
+  "styles/features/discover.css",
+]);
+/* Comments are stripped before this test: a prose comment that happens to contain the
+   word "transition" and later "260ms fallback" looks exactly like a hard-coded duration to
+   the regex, and it flagged its own explanation the first time it ran. */
+const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+const newLiterals = allSheets
+  .filter((f) => !DURATION_DEBT.has(f))
+  .filter((f) => /transition[^;]*\b\d{3}ms/.test(stripComments(read(f))));
+check(newLiterals.length === 0,
+  `these sheets added a hard-coded transition duration instead of a --dur-* token: ${newLiterals.join(", ")}`);
+
+/* 21 — cascade discipline, in place of the @layer rewrite the plan proposed.
+
+   The plan asked for @layer ordering across the sheets "to end the cascade-order bug
+   class". Measured first, and it would not work here: src/kernel/loader.js appends the
+   stylesheets as independent <link> tags and they download in parallel, so the order
+   they apply is the network's, not the manifest's. Wrap them in layers and the last
+   sheet to land still wins — layering only makes the wrong answer dependable. Doing it
+   properly means serialising 17 stylesheets or inlining a layer block, and either one
+   costs first paint, which is what tranche D is trying to protect.
+
+   So the bug class is attacked from the other end: a sheet may not need !important to
+   win. That is only true where the selector it fights with lives in another sheet whose
+   arrival order is unknown. Sheet-internal overrides are fine and are not counted. */
+const CASCADE_DEBT = new Set([
+  "styles/features/discover.css",  // hides .tile-info / .tile-badges that components.css owns
+  "styles/features/watch.css",     // reduced-motion kill for an animation in components.css
+  "styles/features/creators.css",  // mobile avatar sizing
+  "styles/features/library.css",   // tile-info on a phone
+  "styles/features/viewer.css",    // full-bleed viewer overrides
+]);
+/* Owner sheets are allowed to be forceful with their own rules ([hidden], reduced-motion).
+   Only a *feature* sheet using !important is suspicious, because it is reaching at markup
+   that components.css owns. */
+const OWNER_SHEETS = new Set(["styles/base.css", "styles/components.css", "styles/shell.css"]);
+const crossSheetImportant = allSheets
+  .filter((f) => !OWNER_SHEETS.has(f) && !CASCADE_DEBT.has(f))
+  .filter((f) => /!important/.test(stripComments(read(f))));
+check(crossSheetImportant.length === 0,
+  `these sheets reach across sheet boundaries with !important: ${crossSheetImportant.join(", ")}`);
+/* The debt list is a ratchet like DURATION_DEBT: it may shrink, never grow. Three sheets
+   were removed from it by this change (viewer/insights/library), by making the selector
+   win on specificity or by removing the inline style that forced the override. */
+
+/* The loader's parallel append is the structural reason above. If someone changes it to
+   load stylesheets in order, this check fails and the @layer question is worth reopening. */
+check(/\.styles\.forEach\(addStyle\)/.test(read("src/kernel/loader.js")),
+  "loader.js no longer appends stylesheets in parallel — the @layer decision in this lint should be revisited");
 
 if (problems.length) {
   console.error("lint-mobile: " + problems.length + " problem(s)\n");

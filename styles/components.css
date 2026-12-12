@@ -211,7 +211,7 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
 .choice.checked .choice-check { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 
 /* ------------------------------------------------------------------- menu -- */
-.menu { position: fixed; z-index: var(--z-menu); min-width: 224px; max-width: 320px; padding: 6px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r); box-shadow: var(--shadow-2); opacity: 0; transform: translateY(-4px) scale(0.98); transition: opacity 130ms var(--ease-soft), transform 130ms var(--ease); max-height: 80vh; max-height: 80dvh; overflow: auto; }
+.menu { position: fixed; z-index: var(--z-menu); min-width: 224px; max-width: 320px; padding: 6px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r); box-shadow: var(--shadow-2); opacity: 0; transform: translateY(-4px) scale(0.98); transition: opacity var(--dur-1) var(--ease-soft), transform var(--dur-1) var(--ease); max-height: 80vh; max-height: 80dvh; overflow: auto; }
 .menu.in { opacity: 1; transform: none; }
 .menu-title { padding: 7px 10px 6px; font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--fg-2); text-transform: uppercase; letter-spacing: 0.14em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .menu-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border-radius: var(--r-xs); color: var(--fg); font-size: 13.5px; }
@@ -231,8 +231,20 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
   padding: 0 10px calc(10px + var(--inset-b) + var(--kb-inset, 0px));
   border-radius: var(--r-xl) var(--r-xl) 0 0; border-inline: 0; border-bottom: 0;
   transform: translateY(14%); box-shadow: 0 -18px 60px rgb(0 0 0 / 0.65);
-  transition: opacity var(--dur-exit) var(--ease-soft), transform var(--dur-enter) var(--ease-emph);
+  /* arriving: decelerate; leaving: accelerate (the .is-closing rule below),
+     so a dismissal never feels slower than the arrival it undoes. */
+  transition: opacity var(--dur-exit) var(--ease-soft), transform var(--dur-enter) var(--ease-emph-decel);
   overscroll-behavior: contain;
+}
+/* Leaving: accelerate, and do it as an ANIMATION, not a transition. ui.menu removes the
+   node on `animationend`, so a transition here meant the event never fired and the exit
+   was whatever the 260ms fallback timer produced — a cut. `--drag-y` carries wherever the
+   finger had pulled the sheet to, so a dismissed-by-drag sheet continues from there
+   instead of snapping back up first. */
+.menu-sheet.is-closing { animation: sheet-out var(--dur-3) var(--ease-emph-accel) forwards; }
+@keyframes sheet-out {
+  from { transform: translateY(var(--drag-y, 0px)); opacity: 1; }
+  to { transform: translateY(101%); opacity: 0; }
 }
 .menu-sheet.is-dragging { transition: none; }
 .menu-sheet .menu-item { padding: 12px 10px; font-size: 14px; }
@@ -245,11 +257,11 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
 .menu-cancel > .icon:first-child { color: var(--fg-2); }
 .sheet-backdrop {
   position: fixed; inset: 0; z-index: calc(var(--z-menu) - 1);
-  background: rgb(0 0 0 / 0.52); opacity: 0; transition: opacity 200ms var(--ease-soft);
+  background: rgb(0 0 0 / 0.52); opacity: 0; transition: opacity var(--dur-3) var(--ease-soft);
 }
 .sheet-backdrop.in { opacity: 1; }
 @media (prefers-reduced-motion: reduce), [data-motion="reduce"] {
-  .menu-sheet, .sheet-backdrop { transition: opacity 120ms linear; }
+  .menu-sheet, .sheet-backdrop { transition: opacity var(--dur-1) linear; }
 }
 
 /* ------------------------------------------------------------------- tile -- */
@@ -474,7 +486,7 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
 .rail-body:hover .rail-arrow:not(.hidden) { opacity: 1; }
 .rail-prev:hover, .rail-next:hover { background: linear-gradient(90deg, rgb(16 16 18 / 0.9) 22%, transparent); }
 .rail-next:hover { background: linear-gradient(270deg, rgb(16 16 18 / 0.9) 22%, transparent); }
-.rail-arrow .icon { width: 34px; height: 34px; transition: transform 150ms var(--ease-soft); }
+.rail-arrow .icon { width: 34px; height: 34px; transition: transform var(--dur-2) var(--ease-soft); }
 .rail-prev .icon { transform: scaleX(-1); }
 .rail-next:hover .icon { transform: scale(1.25); }
 .rail-prev:hover .icon { transform: scaleX(-1) scale(1.25); }
@@ -499,11 +511,11 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
   background: #050506; overflow: hidden; cursor: pointer;
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 26px 70px rgb(0 0 0 / 0.66);
   transform-origin: center center;
-  transition: transform var(--dur-preview) var(--ease), opacity 220ms var(--ease-soft);
+  transition: transform var(--dur-preview) var(--ease), opacity var(--dur-3) var(--ease-soft);
 }
 .preview-card.out {
   opacity: 0; transform: scale(0.96) !important;
-  transition: opacity 150ms var(--ease-soft), transform 150ms var(--ease-soft);
+  transition: opacity var(--dur-2) var(--ease-soft), transform var(--dur-2) var(--ease-soft);
 }
 .preview-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; background: #0b0b0c; }
 .preview-videoslot { position: absolute; inset: 0; }
@@ -541,7 +553,7 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
 /* -------------------------------------------------------------- progress -- */
 .progress-line { height: 3px; border-radius: 3px; background: rgb(255 255 255 / 0.1); overflow: hidden; display: none; }
 .progress-line.on { display: block; }
-.progress-line > span { display: block; height: 100%; width: 0; background: var(--accent); transition: width 200ms var(--ease-soft); }
+.progress-line > span { display: block; height: 100%; width: 0; background: var(--accent); transition: width var(--dur-3) var(--ease-soft); }
 
 /* ---------------------------------------------------- reduced-motion guard -- */
 /* belt-and-braces on top of the global [data-motion="reduce"] nuke in tokens.css */
@@ -581,11 +593,11 @@ img.is-broken:not(.avatar) { opacity: 0; }
   background: rgb(24 24 27 / 0.92); border: 1px solid rgb(255 255 255 / 0.16); color: var(--fg-1); font-size: 12.5px; font-weight: 600;
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.45); pointer-events: none; opacity: 0;
   transform: translate(-50%, var(--pull, 0px)) scale(0.9);
-  transition: opacity 160ms var(--ease-soft), background 160ms var(--ease-soft), color 160ms var(--ease-soft), transform 80ms linear;
+  transition: opacity var(--dur-2) var(--ease-soft), background var(--dur-2) var(--ease-soft), color var(--dur-2) var(--ease-soft), transform var(--dur-1) linear;
 }
 .pull-to-shuffle.is-pulling { opacity: 1; }
 .pull-to-shuffle.is-armed { background: var(--accent); color: #fff; border-color: transparent; transform: translate(-50%, var(--pull, 0px)) scale(1); }
-.pull-to-shuffle .icon { transition: transform 240ms var(--ease); }
+.pull-to-shuffle .icon { transition: transform var(--dur-3) var(--ease); }
 .pull-to-shuffle.is-armed .icon { transform: rotate(180deg); }
 
 /* Media feedback reports observed waits, never download percentages or deletion guesses.
@@ -660,7 +672,7 @@ img.is-broken:not(.avatar) { opacity: 0; }
   height: 3px;
   border-radius: 3px;
   background: rgb(255 255 255 / 0.3);
-  transition: height 120ms ease;
+  transition: height var(--dur-1) ease;
 }
 .transport-buffer, .transport-fill {
   position: absolute;
@@ -670,7 +682,7 @@ img.is-broken:not(.avatar) { opacity: 0; }
   width: 0;
   max-width: 100%;
   pointer-events: none;
-  transition: height 120ms ease;
+  transition: height var(--dur-1) ease;
 }
 .transport-buffer { background: rgb(255 255 255 / 0.45); }
 .transport-fill { background: var(--accent); }
@@ -737,7 +749,7 @@ img.is-broken:not(.avatar) { opacity: 0; }
   padding: max(14px, var(--inset-t)) 16px max(16px, var(--inset-b));
   background: rgb(6 6 8 / 0.96);
   opacity: 0;
-  transition: opacity 160ms var(--ease);
+  transition: opacity var(--dur-2) var(--ease);
 }
 .viewer-wall.in { opacity: 1; }
 .viewer-wall-head {
@@ -776,7 +788,7 @@ img.is-broken:not(.avatar) { opacity: 0; }
   inset: 0;
   box-shadow: inset 0 0 0 2px transparent;
   border-radius: inherit;
-  transition: box-shadow 140ms var(--ease);
+  transition: box-shadow var(--dur-2) var(--ease);
 }
 .viewer-wall-cell:hover::after { box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.35); }
 .viewer-wall-cell.on::after { box-shadow: inset 0 0 0 2px var(--accent, #e50914); }

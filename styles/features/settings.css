@@ -106,3 +106,21 @@
   .exp-why { grid-area: why; }
   .exp-weight { grid-area: weight; }
 }
+
+/* ------------------------------------------------------------ boot budget --
+   The ?diag=1 / Debug panel table. Deliberately plain: a bordered list of phases
+   with a bar whose length is the cost, so the slow step is visible without reading
+   a single number. Tabular figures so rows line up. */
+.boot-budget { display: grid; gap: 10px; }
+.boot-verdict { margin: 0; font: 600 13px/1.4 var(--mono); letter-spacing: 0.02em; color: var(--fg-1); }
+.boot-verdict.ok { color: #2fbf71; }
+.boot-verdict.warn { color: var(--warning); }
+.boot-phases { width: 100%; border-collapse: collapse; font-size: 12px; }
+.boot-phases td { padding: 4px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.boot-phases tr:last-child td { border-bottom: 0; }
+.boot-phases td.num { text-align: end; font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--fg-1); }
+.boot-phases td.bar { width: 45%; }
+.boot-phases td.bar i { display: block; height: 6px; border-radius: var(--r-pill); background: var(--fg-3); }
+/* the phase worth fixing, same accent the rest of the app uses for "this one" */
+.boot-phases tr.slowest td.bar i { background: var(--accent); }
+.boot-phases tr.slowest td.num { color: var(--accent); }

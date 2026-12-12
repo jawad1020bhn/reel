@@ -20,7 +20,7 @@ export function createXR() {
   const load = (file, extraGlobals = {}) => {
     // Browsers provide these; a bare VM context does not. `extraGlobals` lets a test
     // add more (e.g. a fake `document` for the playback audio-track tests).
-    runInNewContext(readFileSync(new URL(`../../${file}`, import.meta.url), "utf8"), { XR, console, URL, setTimeout, clearTimeout, CustomEvent, navigator, ...extraGlobals });  // browsers provide these; a bare VM context does not
+    runInNewContext(readFileSync(new URL(`../../${file}`, import.meta.url), "utf8"), { XR, console, URL, URLSearchParams, setTimeout, clearTimeout, CustomEvent, navigator, ...extraGlobals });  // browsers provide these; a bare VM context does not
   };
   return { XR, load };
 }

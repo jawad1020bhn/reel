@@ -1,12 +1,13 @@
 /* features.watch — the vertical, one-post-at-a-time feed (TikTok style).
    Virtualised: only the current cell ±2 exist. Navigation is transform based so
    wheel notches, swipes and keys all move exactly one post. */
-XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "ui.dom", "ui.icons", "ui.widgets", "ui.menu", "ui.postMenu", "ui.keys", "app.catalog", "app.activity", "app.actions", "app.feedContext", "app.playback", "app.prefs", "app.media", "app.nav", "app.ports.platform", "app.ports.mediaPrefetch", "ui.imageWall", "core.events", "core.domain.events", "core.display.fit", "core.util"],
-  function (cellUI, gesture, dom, icons, W, menu, postMenu, keys, catalog, activity, actions, feed, playback, prefs, media, nav, platform, prefetch, imageWall, events, EV, Fit, util) {
+XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "ui.dom", "ui.icons", "ui.widgets", "ui.menu", "ui.postMenu", "ui.keys", "app.catalog", "app.activity", "app.actions", "app.feedContext", "app.playback", "app.prefs", "app.media", "app.nav", "app.ports.platform", "app.ports.mediaPrefetch", "app.ports.badge", "ui.imageWall", "ui.idle", "core.events", "core.domain.events", "core.display.fit", "core.util"],
+  function (cellUI, gesture, dom, icons, W, menu, postMenu, keys, catalog, activity, actions, feed, playback, prefs, media, nav, platform, prefetch, badge, imageWall, idle, events, EV, Fit, util) {
     "use strict";
     const h = dom.h;
     const WINDOW = 2;
-    const S = { host: null, root: null, track: null, ids: [], index: 0, cells: new Map(), label: "", spec: null, fitOverride: null, offs: [], seenTimer: 0, lastNav: 0, wheelAcc: 0, wheelTimer: 0, els: {}, endCard: null, infoOpen: false, nextCancelled: false, nextT: 0, nextEnd: 0, idleT: 0, lastAct: 0, posAt: 0, visit: null, wall: null, wallEl: null };
+    const IDLE_AFTER = 3500;   // stillness before the chrome fades
+    const S = { host: null, root: null, track: null, ids: [], index: 0, cells: new Map(), label: "", spec: null, fitOverride: null, offs: [], seenTimer: 0, lastNav: 0, wheelAcc: 0, wheelTimer: 0, els: {}, endCard: null, infoOpen: false, nextCancelled: false, nextT: 0, nextEnd: 0, posAt: 0, visit: null, wall: null, wallEl: null };
 
     /* -------------------------------------------------------- attention -- */
     /* One visit = a post held the screen. The moment it stops being the active cell
@@ -128,6 +129,10 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
         if (list.length < 5) { list = catalog.query({ state: "unseen", sort: "smart", seed: util.daySeed() }).items; label = "Unseen"; }
         if (list.length < 5) { list = catalog.query({ sort: "smart", seed: Date.now() % 99999 }).items; label = "Shuffle"; }
         ctx = feed.set(list.map((p) => p.id), 0, { label, origin: "auto" });
+        /* The launcher icon carries how much is still unwatched — the one number
+           that is true the moment the feed is built, and false the moment it is
+           emptied. set(0) clears rather than showing a zero. */
+        try { badge.set(catalog.query({ state: "unseen" }).items.length); } catch { /* not in this build */ }
       }
       // drop ids that no longer exist (dataset replaced)
       const ids = ctx.ids.filter((id) => catalog.post(id));
@@ -169,7 +174,7 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       S.infoOpen = false; S.nextCancelled = false;
       const unbindGestures = bindGestures();
       bindKeys();
-      armIdle();
+      poke();
       renderWindow();
       bindMediaSession();
       syncMediaSession();
@@ -180,7 +185,7 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
         events.bus.on(EV.PLAYBACK_CHANGED, ({ muted }) => dom.replace(side.querySelector(".side-mute"), icons.icon(muted ? "mute" : "volume", 26), h("span.side-label", muted ? "Muted" : "Sound"))),
         events.bus.on(EV.PREFS_CHANGED, ({ patch }) => { if ("fit" in patch) { S.fitOverride = null; S.cells.forEach((c) => c.fit(fitMode())); } if ("preload" in patch || "preloadDepth" in patch) warmWindow(); }),
         dom.on(window, "resize", dom.rafThrottle(() => S.cells.forEach((c) => c.fit(fitMode())))),
-        dom.on(window, "keydown", () => { S.lastAct = Date.now(); }),
+        dom.on(window, "keydown", poke),
         dom.on(document, "visibilitychange", () => {
           if (document.hidden) { stopClock(); setWake(false); prefetch.retain?.([]); return; }
           warmWindow();
@@ -215,7 +220,7 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       S.endCard?.remove(); S.endCard = null;
       closeWall();
       S.root = null; S.host = null; S.track = null;
-      clearInterval(S.idleT); S.idleT = 0;
+      idle.stop();
       killNextup(); S.infoOpen = false;
     }
     function update(route) { if (route.query.post && S.ids[S.index] !== route.query.post) { const i = S.ids.indexOf(route.query.post); if (i >= 0) jump(i); else { const host = S.host; unmount(); mount(host, route); } } }
@@ -246,7 +251,7 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
           const cell = S.cells.get(S.index);
           if (cell?.el !== el) return;
           /* the stopwatch follows playback, so a paused clip stops counting as attention */
-          if (playing) startClock(); else stopClock();
+          if (playing) { startClock(); poke(); } else stopClock();
           const ms = mediaApi(); if (ms) ms.playbackState = playing ? "playing" : "paused";
           if (cell.video) syncMediaPosition(cell.video);
           setWake(playing);
@@ -325,6 +330,7 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       endVisit();
       S.index = next;
       activity.noteDeckProgress(S.index);
+      poke();
       if (S.index === S.ids.length) { // end card
         for (const c of S.cells.values()) c.deactivate();
         S.endCard.inert = false; S.endCard.removeAttribute("aria-hidden"); S.endCard.classList.add("is-active");
@@ -336,7 +342,7 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       renderWindow(true);
       return true;
     }
-    function jump(i) { endVisit(); S.index = util.clamp(i, 0, S.ids.length - 1); for (const c of S.cells.values()) c.destroy(); S.cells.clear(); renderWindow(); }
+    function jump(i) { endVisit(); S.index = util.clamp(i, 0, S.ids.length - 1); for (const c of S.cells.values()) c.destroy(); S.cells.clear(); renderWindow(); poke(); }
     function bounce() { const track = S.track; track?.classList.add("bounce"); setTimeout(() => track?.classList.remove("bounce"), 300); }
     function endCard() {
       return h("section.cell.cell-end", h("div.end-card", icons.icon("check", 40), h("h2", "You're all caught up"), h("p.muted", `${S.ids.length} posts · ${S.label}`),
@@ -353,11 +359,12 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       S.infoOpen = true;
       renderInfo();
       S.els.info.classList.add("on");
-      S.lastAct = Date.now();
+      poke();
     }
     function closeInfo() {
       S.infoOpen = false;
       if (S.els?.info) S.els.info.classList.remove("on");
+      poke();
     }
     function renderInfo() {
       const p = current(); if (!p || !S.els.info) return;
@@ -431,6 +438,8 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       clearInterval(S.nextT); S.nextT = 0;
       if (S.els?.nextup) S.els.nextup.classList.remove("on");
       if (consume) S.nextCancelled = true;
+      /* the countdown card was one of the reasons the chrome stayed up */
+      if (S.root) poke();
     }
 
     /* -------------------------------------------------------------- idle -- */
@@ -492,22 +501,38 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       set("seekbackward", () => S.cells.get(S.index)?.seekBy(-10));
       set("seekforward", () => S.cells.get(S.index)?.seekBy(10));
     }
+    /* The chrome fade used to be a 700ms setInterval that ran for as long as Watch was
+       mounted: a wakeup every 700ms reading classList and :focus-visible to answer a
+       question whose answer changes ~once a minute. Now activity arms one timeout; it
+       fires once, decides once, and nothing is scheduled until the next interaction.
+       The guards below are the reason the check has to happen at fire time and not on
+       a tick: any of them opening (a menu, the info sheet, a scrub) means the chrome
+       should come back, and any of them closing means a fresh stillness must elapse. */
+    function shouldIdle() {
+      if (!S.root) return false;
+      const c = S.cells.get(S.index);
+      const playing = c?.video && !c.video.paused && !c.video.ended;
+      const upOpen = S.els.nextup?.classList.contains("on");
+      const focusedControl = document.activeElement !== S.root && S.root.contains(document.activeElement) && document.activeElement.matches(":focus-visible");
+      const scrubbing = c?.el.classList.contains("is-scrubbing");
+      return Boolean(playing && !S.infoOpen && !upOpen && !menu.isOpen && !focusedControl && !scrubbing);
+    }
     function armIdle() {
-      clearInterval(S.idleT);
-      S.lastAct = Date.now();
-      S.idleT = setInterval(() => {
-        if (!S.root) { clearInterval(S.idleT); return; }
-        const c = S.cells.get(S.index);
-        const playing = c?.video && !c.video.paused && !c.video.ended;
-        const upOpen = S.els.nextup.classList.contains("on");
-        const focusedControl = document.activeElement !== S.root && S.root.contains(document.activeElement) && document.activeElement.matches(":focus-visible");
-        const scrubbing = c?.el.classList.contains("is-scrubbing");
-        const idle = Date.now() - S.lastAct > 3500 && playing && !S.infoOpen && !upOpen && !menu.isOpen && !focusedControl && !scrubbing;
-        S.root.classList.toggle("is-idle", Boolean(idle));
-      }, 700);
+      idle.arm({
+        after: IDLE_AFTER,
+        shouldIdle,
+        onIdle: () => { S.root?.classList.add("is-idle"); },
+      });
+    }
+    /* Any sign of life: chrome back, clock restarted. Cheap — one clearTimeout/setTimeout,
+       no DOM reads, no class writes unless the chrome was actually faded. */
+    function poke() {
+      if (!S.root) return;
+      if (S.root.classList.contains("is-idle")) S.root.classList.remove("is-idle");
+      armIdle();
     }
     function toggleStar() { const p = current(); if (!p) return; const on = actions.star(p); if (on) heart(); }
-    function heart() { const el = S.root.querySelector(".watch-heart"); el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); platform.vibrate(12); }
+    function heart() { const el = S.root.querySelector(".watch-heart"); el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); platform.vibrate(15); }   /* "mark": the same weight as any other save */
     /** double-tap feedback: a pill at the finger, pointing where the video went */
     function seekFlash(text, x, y, side) {
       const el = S.root?.querySelector(".watch-seekflash");
@@ -566,8 +591,8 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
     /* ----------------------------------------------------------- gestures -- */
     function bindGestures() {
       const root = S.root;
-      root.addEventListener("pointermove", () => { S.lastAct = Date.now(); }, { passive: true });
-      root.addEventListener("pointerdown", () => { S.lastAct = Date.now(); }, { passive: true });
+      root.addEventListener("pointermove", poke, { passive: true });
+      root.addEventListener("pointerdown", poke, { passive: true });
       // wheel: one post per notch, with a cooldown so trackpad inertia doesn't skip
       root.addEventListener("wheel", (e) => {
         if (e.target.closest(".watch-info-card")) return;
@@ -701,7 +726,7 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       window.addEventListener("resize", onInterrupt);
       window.addEventListener("blur", onInterrupt);
       document.addEventListener("visibilitychange", onInterrupt);
-      root.addEventListener("focusin", () => { S.lastAct = Date.now(); root.classList.remove("is-idle"); });
+      root.addEventListener("focusin", poke);
       root.addEventListener("contextmenu", (e) => { if (e.target.closest(".cell-stage")) e.preventDefault(); });
       root.addEventListener("dblclick", (e) => e.preventDefault());
       return () => {

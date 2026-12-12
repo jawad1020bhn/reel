@@ -44,9 +44,21 @@ XR.define("ui.press", ["ui.dom", "app.ports.platform"], function (dom, platform)
     return ink;
   }
 
-  function haptic(ms = 8) {
+  /* A vocabulary, not a constant. A tap on a tab, saving something, a warning and
+     an error are four different events and should not feel identical in the hand.
+     Kept short: Android truncates anything over ~1s, and a long buzz at the wrong
+     moment reads as a fault. */
+  const PATTERNS = {
+    nav: 8,                      /* a tab, a link: the lightest acknowledgement */
+    mark: 15,                    /* saving, starring: "this happened" */
+    warn: [10, 30, 10],          /* a reversible loss, an undo window opening */
+    error: [40, 25, 40],         /* a refusal the user must notice */
+  };
+
+  function haptic(kind = "nav") {
     if (reduced()) return;
-    platform.vibrate?.(ms);
+    const pattern = typeof kind === "number" ? kind : (PATTERNS[kind] ?? PATTERNS.nav);
+    platform.vibrate?.(pattern);
   }
 
   function onDown(ev) {
@@ -72,5 +84,5 @@ XR.define("ui.press", ["ui.dom", "app.ports.platform"], function (dom, platform)
     if (!root || bound === root) bound = null;
   }
 
-  return { bind, unbind, ripple, haptic, SELECTOR };
+  return { bind, unbind, ripple, haptic, PATTERNS, SELECTOR };
 });

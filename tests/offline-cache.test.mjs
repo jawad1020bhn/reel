@@ -49,6 +49,13 @@ function offlineModule({ protocol = "https:", hostname = "example.com", hasSW = 
     },
   } : {};
   const window = { requestIdleCallback: (fn) => setTimeout(fn, 0), XREELS_MANIFEST: { scripts: ["src/a.js"], styles: ["styles/a.css"] } };
+  /* offline.js delegates registration to infra.media.swUpdate (one registration path for
+     the whole app). These tests are about the *decision* to register, so the
+     delegate is a fake that records the same call. */
+  XR.provide("infra.media.swUpdate", {
+    watch: () => true,
+    check: async (url) => { registered.push({ url, opts: { scope: "./", updateViaCache: "none" } }); return true; },
+  });
   load("src/infrastructure/media/offline.js", {
     navigator, location: { protocol, hostname }, window, MessageChannel,
     setTimeout, clearTimeout, console,

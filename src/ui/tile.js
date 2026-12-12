@@ -112,7 +112,8 @@ XR.define("ui.tile", ["ui.dom", "ui.icons", "ui.preview"], function (dom, icons,
       if (e.pointerType !== "touch" || !opts.onMenu || opts.selectActive?.()) return;
       px = e.clientX; py = e.clientY; pressed = false;
       cancelPress();
-      pressTimer = setTimeout(() => { pressTimer = 0; pressed = true; lastLongPress = Date.now(); opts.vibrate?.(12); opts.onMenu(post, e); }, 450);
+      pressTimer = setTimeout(() => { pressTimer = 0; pressed = true; lastLongPress = Date.now(); opts.vibrate?.(15);    /* the menu opening is a "mark", not a navigation */
+        opts.onMenu(post, e); }, 450);
     }, { passive: true });
     el.addEventListener("pointermove", (e) => { if (pressTimer && (Math.abs(e.clientX - px) > 10 || Math.abs(e.clientY - py) > 10)) cancelPress(); }, { passive: true });
     el.addEventListener("pointerup", cancelPress, { passive: true });
