@@ -16,12 +16,12 @@ is wrong even if it works:
 
 | Constraint | Why |
 |---|---|
-| **Vanilla JS + plain CSS, no build step** | `index.html` must work by double-click from `file://`. A bundler breaks that. |
-| **`XR.define(name, deps, factory)` modules** | No `import`/`export`. Every new file must be added to `src/manifest.js`. |
+| **Plain CSS, no bundler, no build step to ship** | `index.html` must work by double-click from `file://`. `src/**/*.ts` is compiled one-for-one to `src/**/*.js` by `tools/ts-build.mjs` and the `.js` files are what load — the checked-in `.js` is always current, so there is nothing to run before opening the page. A bundler would break `file://`. |
+| **`XR.define(name, deps, factory)` modules** | No `import`/`export` — the compile target is one script per module, so `commonjs`/ESM output would change how every file loads. Every new file needs a `.ts`, a compiled `.js`, and a line in `src/manifest.ts`. |
 | **`file://` support stays** | No absolute URLs, no server-only assumptions in the app path. |
 | **The existing CSP stays** | Do not relax it to make something work. |
 | **Eager budget: 604K scripts / 130K styles** | Enforced by `tests/manifest-split.test.mjs`. An addition is paid for by moving something to `lazyFeatures`, not by raising the ceiling. |
-| **No `@layer`, no TypeScript, no framework** | Considered and rejected. |
+| **No `@layer`, no framework** | Considered and rejected. TypeScript is the source language; see above. |
 | **Media is never cropped** | Landscape clips are letterboxed (`object-fit: contain` + a blurred backdrop), never `cover`. |
 | **`[data-motion="reduce"]`** is honoured by every animation. |
 
@@ -31,22 +31,22 @@ Seven layers, enforced by `tools/lint-deps.mjs` (`npm run check`). A module's
 name prefix **is** its layer, and dependencies may only point downward:
 
 ```
-core.        pure logic, no DOM, no storage          (21 modules)
-app.ports    interfaces the app needs               (10 binds in src/boot.js)
+core.        pure logic, no DOM, no storage          (22 modules)
+app.ports    interfaces the app needs               (10 binds in src/boot.ts)
 app.         services: catalog, activity, prefs…     (18)
 infra.       concrete implementations               (15)
-ui.          reusable widgets                       (27)
+ui.          reusable widgets                       (26)
 shell.       boot, layout, routing                  (8)
 features.    screens; may not import each other     (15)
 ```
 
-- **Ports** are bound once in `src/boot.js` (`app.ports.storage` → `infra.storage.auto`).
+- **Ports** are bound once in `src/boot.ts` (`app.ports.storage` → `infra.storage.auto`).
   Swapping an implementation = changing one bind line.
 - **Features** register a manifest (`{ id, title, icon, route, mount, unmount }`).
   A feature in `lazyFeatures` is fetched on first navigation; the outlet shows a
   skeleton meanwhile. Features talk only through `app.nav`, the event bus, and
   `app.*` services.
-- **Boot order** (`src/shell/app.js`): storage → prefs → theme → activity →
+- **Boot order** (`src/shell/app.ts`): storage → prefs → theme → activity →
   unreachable (media verdicts, before the first query) → lock → catalog data →
   features → layout → router → outlet.
 - **Tests** load modules in a VM with a tiny `XR` shim (`tests/helpers/xr.mjs`).
@@ -96,7 +96,7 @@ One library, spread over files. All are optional; absent files are normal.
   `data/posts.js` (fetch is unavailable).
 - Merging is by post id; the most recent capture wins. A broken continuation file
   is skipped with a warning; a broken main file is an error.
-- Formats are detected in `src/core/adapters/registry.js`. A new export format =
+- Formats are detected in `src/core/adapters/registry.ts`. A new export format =
   one new adapter file. If an error message names `docs/DATA-FORMATS.md`, it means
   this table — that file does not exist.
 - `xextension/` is a **separate Chrome extension** that produces these exports. It
@@ -105,16 +105,19 @@ One library, spread over files. All are optional; absent files are normal.
 ## 4. Commands
 
 ```bash
-npm run check        # lint-deps (layers + manifest) + lint-mobile. The gate. Judge by exit code.
-npm run test:unit    # ~347 unit tests, no browser needed. The other gate.
+npm run check        # tsc typecheck + lint-deps (layers + manifest) + lint-mobile. The gate. Judge by exit code.
+npm run test:unit    # 359 unit tests, no browser needed. The other gate.
+npm run ts:build     # tsc → src/**/*.js (one .js per .ts, same paths). Run after editing a .ts.
 npm run test:ui      # needs IMPECCABLE_BROWSER=/path/to/chrome — synthetic media, real touch, a11y
 npm run audit:ui     # rendered design scans (serve the app first); --static for CSS-only
 npm run site:password -- "pw"   # set the deployment password (salted SHA-256 into site.config.js)
 npm run site:hours              # configure the password's opening hours
 ```
 
-`npm ci` installs **dev-only** browser test tools (puppeteer-core, axe-core) — they
-are not app dependencies. Nothing is bundled; nothing ships from `node_modules`.
+`npm ci` installs **dev-only** browser test tools (puppeteer-core, axe-core) and
+`typescript` — they are not app dependencies. Nothing is bundled; nothing ships
+from `node_modules`. The compiler is a dev tool: `src/` holds the `.ts` source and
+its build output, so the page runs with no toolchain at all.
 
 ## 5. Design law
 
@@ -231,5 +234,5 @@ The shipped `site.config.js` has an empty hash on purpose: double-clicking
   it alone does nothing useful.
 - A few error messages still name paths for a format doc that this README
   replaced; the shapes are in §3.
-- `src/core/availability.js` (the passcode's opening hours) is deliberately
+- `src/core/availability.ts` (the passcode's opening hours) is deliberately
   involved and has its own tests — read them before touching it.
