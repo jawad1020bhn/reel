@@ -68,8 +68,9 @@ check(every(libraryCss, ".chip-row-body", (d) => /overscroll-behavior-(inline|x)
 
 /* 3 — fields stay 16px / 44px on touch (M-02, M-12). */
 const touchFields = rules(componentsCss).find((r) => r.selectors.includes('[data-touch="on"] .input'));
-check(has(touchFields?.decls, "font-size", "16px") && has(touchFields?.decls, "min-height", "44px"),
-  "components.css: [data-touch] .input/.select need 16px text and 44px height");
+check(has(touchFields?.decls, "font-size", "16px") &&
+      (has(touchFields?.decls, "min-height", "44px") || has(touchFields?.decls, "min-height", "var(--tap-min)")),
+  "components.css: [data-touch] .input/.select need 16px text and a 44px height (literal or --tap-min)");
 
 /* 4 — measured tap targets (M-12). */
 check(has(rule(componentsCss, '[data-touch="on"] .toast-x')?.decls, "width", "44px"),
@@ -102,6 +103,73 @@ check(manifest.includes('"src/ui/overlay-history.js"'), "src/manifest.js: ui.ove
 for (const file of ["src/ui/menu.js", "src/ui/dialog.js", "src/features/palette/index.js"]) {
   check(read(file).includes('"ui.overlayHistory"'), `${file}: missing ui.overlayHistory dependency`);
 }
+
+/* 11 — insets are declared once (tokens.css) and consumed by name everywhere
+   else. A surface that calls env() itself is a surface that will be forgotten
+   the next time the chrome moves. */
+const tokensCss = read("styles/tokens.css");
+for (const [side, prop] of [["top", "--inset-t"], ["bottom", "--inset-b"], ["left", "--inset-l"], ["right", "--inset-r"]]) {
+  check(new RegExp(`${prop}:\\s*env\\(safe-area-inset-${side}`).test(tokensCss),
+    `tokens.css: ${prop} must come from env(safe-area-inset-${side})`);
+}
+/* every stylesheet, not a list that goes stale when a screen is added */
+const allSheets = [...new Set(
+  (read("src/manifest.js").match(/styles\/[\w/-]+\.css/g) || []),
+)].filter((f) => f !== "styles/tokens.css");
+const handRolled = allSheets.filter((f) => /env\(safe-area-inset-/.test(read(f)));
+check(handRolled.length === 0,
+  `these files must use --inset-* instead of env(): ${handRolled.join(", ")}`);
+
+/* 12 — edge-to-edge: the fixed chrome pays the insets instead of floating over
+   them. Android 15 enforces edge-to-edge, so a dock that ignores --edge-b is a
+   dock under the gesture bar. */
+const shellCss = read("styles/shell.css");
+check(/\.mobile-nav \{[^}]*bottom: var\(--edge-b\)/s.test(shellCss),
+  "shell.css: the dock must sit on --edge-b (notch-safe)");
+check(/\.cell-bar \{[^}]*var\(--inset-b\)/s.test(read("styles/features/watch.css")),
+  "watch.css: the phone bar must pad for the home indicator");
+
+/* 13 — every tap gets an answer (MOBILE.md M-21). One press layer, one
+   selector list, CSS that survives a busy main thread. */
+check(/\.press-ink \{[^}]*animation: press-ink/s.test(componentsCss),
+  "components.css: .press-ink must animate (a tap with no answer feels dead)");
+check(/prefers-reduced-motion: reduce[^{]*\{[^}]*\.press-ink \{ display: none; \}/s.test(componentsCss),
+  "components.css: reduced motion must drop the ink, not just slow it");
+
+/* 14 — Material motion: an emphasized curve for arrivals, and a reduce path. */
+check(/--ease-emph:\s*cubic-bezier\(0\.2, 0, 0, 1\)/.test(tokensCss),
+  "tokens.css: --ease-emph is the Material decelerate curve");
+
+/* 16 — MOBILE.md M-01: the player roots own the gesture, the scrollers inside
+   them keep an axis. This is the bug the audit called "content that cannot be
+   scrolled is not content". */
+check(!/\.watch \{[^}]*touch-action: none/s.test(watchCss),
+  "watch.css: .watch must not set touch-action: none (M-01)");
+check(has(rule(watchCss, ".carousel")?.decls, "touch-action", "pan-x"),
+  "watch.css: an album's carousel is a horizontal scroller (M-01)");
+check(has(rule(watchCss, ".watch-info-card")?.decls, "touch-action", "pan-y"),
+  "watch.css: the caption card must be pannable (M-01)");
+
+/* 17 — MOBILE.md M-20: a height in bare vh overflows on a phone whose URL bar is
+   showing. Every vh height needs its dvh partner. */
+const bareVh = [];
+for (const m of componentsCss.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^\n{}]+)\{([^}]*)\}/g)) {
+  const sel = m[1].split("{").pop().trim();
+  for (const d of m[2].split(";")) {
+    const hit = d.trim().match(/^((?:max-|min-)?height):\s*[\d.]+vh$/);
+    if (hit && !new RegExp(`${hit[1]}:\\s*[^;]*dvh`).test(m[2])) bareVh.push(`${sel.slice(0, 40)} → ${hit[1]}`);
+  }
+}
+check(bareVh.length === 0, `these rules size a height in vh with no dvh fallback (M-20): ${bareVh.join(", ")}`);
+
+/* 18 — paint budget: the feed and the wall skip what is off screen, but never
+   the active cell (its geometry has to be exact for pan/zoom). */
+check(/\.cell:not\(\.is-active\) \{[^}]*content-visibility: auto/s.test(watchCss),
+  "watch.css: off-screen cells must skip layout (content-visibility)");
+check(!/\.cell \{[^}]*content-visibility/s.test(watchCss),
+  "watch.css: containment must never apply to the active cell");
+check(/\.tile \{[^}]*content-visibility: auto/s.test(componentsCss),
+  "components.css: the tile wall must skip what is scrolled away");
 
 if (problems.length) {
   console.error("lint-mobile: " + problems.length + " problem(s)\n");

@@ -26,6 +26,30 @@
 .btn-danger { background: rgb(224 29 41 / 0.16); color: #ff6b74; border-color: transparent; }
 .btn-danger:hover { background: rgb(224 29 41 / 0.28); }
 .btn-sm { height: 30px; padding: 0 13px; font-size: 12.5px; gap: 6px; }
+
+/* ---------------------------------------------------------------- press --
+   The Material answer to a tap: the ink starts under the finger, expands to the
+   control's far corner, fades. Pure CSS so it survives a busy main thread —
+   exactly when a tap needs an answer. The host has to clip and position it,
+   which is why this list and ui.press's SELECTOR are kept in step. */
+.btn, .mobile-nav-link, .tile, .menu-item, .chip, .transport-play, .transport-mute, .transport-speed { position: relative; overflow: hidden; }
+.press-ink {
+  position: absolute; z-index: 0; pointer-events: none;
+  width: calc(var(--ink-r, 24px) * 2); height: calc(var(--ink-r, 24px) * 2);
+  margin: calc(var(--ink-r, 24px) * -1) 0 0 calc(var(--ink-r, 24px) * -1);
+  border-radius: 50%; background: rgb(255 255 255 / 0.16);
+  transform: scale(0); animation: press-ink 420ms var(--ease-soft) forwards;
+}
+@keyframes press-ink { to { transform: scale(1); opacity: 0; } }
+/* A finger gets the press squeeze now that :hover is not there to imply it.
+   Reduced motion keeps the colour change and drops the movement. */
+@media (hover: none) {
+  .btn:active, .mobile-nav-link:active, .menu-item:active, .chip:active { transform: scale(0.97); }
+}
+@media (prefers-reduced-motion: reduce), [data-motion="reduce"] {
+  .press-ink { display: none; }
+  .btn:active, .mobile-nav-link:active, .menu-item:active, .chip:active { transform: none; }
+}
 .btn-icon { width: 38px; padding: 0; border-radius: 50%; background: transparent; border-color: transparent; }
 .btn-icon:hover { background: rgb(255 255 255 / 0.12); }
 .btn-icon.btn-sm { width: 30px; }
@@ -141,7 +165,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
 /* ------------------------------------------------------------------ toast -- */
 /* Immersive Watch has no dock (--bottom-nav-h is 0), so lift toasts above the
    44px player bar instead of dropping them on the scrubber. */
-:root:has(.app-immersive) .toast-host { bottom: calc(18px + 72px + env(safe-area-inset-bottom, 0px)); }
+:root:has(.app-immersive) .toast-host { bottom: calc(18px + 72px + var(--inset-b)); }
 .toast-host { position: fixed; left: 50%; bottom: calc(18px + var(--bottom-nav-h)); transform: translateX(-50%); z-index: var(--z-toast); display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; width: min(92vw, 480px); }
 .toast { pointer-events: none; display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--line-strong); box-shadow: var(--shadow-2); color: var(--fg); max-width: 100%; opacity: 0; transform: translateY(12px) scale(0.98); transition: opacity var(--dur) var(--ease-soft), transform var(--dur) var(--ease); }
 .toast button, .toast a { pointer-events: auto; }
@@ -175,7 +199,10 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
 .dialog-text { color: var(--fg-1); line-height: 1.55; }
 .dialog-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px 16px; border-top: 1px solid var(--line); }
 @media (max-width: 600px) { .dialog-backdrop { align-items: end; padding: 0; padding-bottom: var(--kb-inset, 0px); } .dialog { border-radius: var(--r-xl) var(--r-xl) 0 0; max-height: 92vh; max-height: 92dvh; } }
-.choice-list { display: flex; flex-direction: column; gap: 4px; max-height: 50vh; overflow: auto; }
+/* MOBILE.md M-20: vh measures the largest viewport, so a phone with its URL bar
+   showing gets a list that runs past the screen. dvh follows the bar; the vh line
+   stays as the fallback for an engine without dvh. */
+.choice-list { display: flex; flex-direction: column; gap: 4px; max-height: 50vh; max-height: 50dvh; overflow: auto; }
 .choice { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r-sm); width: 100%; transition: background var(--dur) var(--ease-soft); }
 [data-hover="on"] .choice:hover { background: rgb(255 255 255 / 0.07); }
 .choice-label { flex: 1; font-weight: 500; }
@@ -184,7 +211,7 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
 .choice.checked .choice-check { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 
 /* ------------------------------------------------------------------- menu -- */
-.menu { position: fixed; z-index: var(--z-menu); min-width: 224px; max-width: 320px; padding: 6px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r); box-shadow: var(--shadow-2); opacity: 0; transform: translateY(-4px) scale(0.98); transition: opacity 130ms var(--ease-soft), transform 130ms var(--ease); max-height: 80vh; overflow: auto; }
+.menu { position: fixed; z-index: var(--z-menu); min-width: 224px; max-width: 320px; padding: 6px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r); box-shadow: var(--shadow-2); opacity: 0; transform: translateY(-4px) scale(0.98); transition: opacity 130ms var(--ease-soft), transform 130ms var(--ease); max-height: 80vh; max-height: 80dvh; overflow: auto; }
 .menu.in { opacity: 1; transform: none; }
 .menu-title { padding: 7px 10px 6px; font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--fg-2); text-transform: uppercase; letter-spacing: 0.14em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .menu-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border-radius: var(--r-xs); color: var(--fg); font-size: 13.5px; }
@@ -201,10 +228,10 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
 .menu-sheet {
   left: 0; right: 0; top: auto; bottom: 0;
   width: 100%; max-width: none; min-width: 0; max-height: min(86vh, 720px); max-height: min(86dvh, 720px);
-  padding: 0 10px calc(10px + env(safe-area-inset-bottom, 0px) + var(--kb-inset, 0px));
+  padding: 0 10px calc(10px + var(--inset-b) + var(--kb-inset, 0px));
   border-radius: var(--r-xl) var(--r-xl) 0 0; border-inline: 0; border-bottom: 0;
   transform: translateY(14%); box-shadow: 0 -18px 60px rgb(0 0 0 / 0.65);
-  transition: opacity 180ms var(--ease-soft), transform 260ms var(--ease);
+  transition: opacity var(--dur-exit) var(--ease-soft), transform var(--dur-enter) var(--ease-emph);
   overscroll-behavior: contain;
 }
 .menu-sheet.is-dragging { transition: none; }
@@ -226,7 +253,10 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
 }
 
 /* ------------------------------------------------------------------- tile -- */
-.tile { position: relative; display: block; width: 100%; cursor: pointer; outline-offset: 3px; -webkit-tap-highlight-color: transparent; }
+/* A wall can hold 200 tiles; a phone can paint perhaps 20. content-visibility
+   lets the browser skip the rest, and the intrinsic size keeps the scroll
+   position honest while it does. */
+.tile { position: relative; display: block; width: 100%; cursor: pointer; outline-offset: 3px; -webkit-tap-highlight-color: transparent; content-visibility: auto; contain-intrinsic-size: auto var(--tile-min, 180px); }
 .tile-media {
   position: relative; aspect-ratio: var(--aspect, 1); border-radius: var(--r-lg); overflow: hidden;
   background: var(--bg-1); isolation: isolate;
@@ -290,7 +320,13 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
 [data-touch="on"] .segmented { padding: 3px; }
 [data-touch="on"] .segmented-sm .seg { height: 44px; }
 /* form fields */
-[data-touch="on"] .input, [data-touch="on"] .select { min-height: 44px; font-size: 16px; }
+/* M-02 / M-12. The two fields M-02's fix sketch missed: the library's sort
+   control is a <select> styled at 13px/40px, and a search input is a field.
+   --tap-min is the same 44px, declared once in tokens.css. */
+[data-touch="on"] .input,
+[data-touch="on"] .select,
+[data-touch="on"] .lib-search,
+[data-touch="on"] .lib-sort { min-height: var(--tap-min); font-size: 16px; }
 [data-touch="on"] textarea.input { height: auto; min-height: 88px; }
 [data-touch="on"] .switch { min-height: 44px; }
 /* the tile's "…" keeps its 30px circle but claims a 44px target */
@@ -540,7 +576,7 @@ img.is-broken:not(.avatar) { opacity: 0; }
 
 /* pull-to-shuffle pill (touch): follows the finger from under the header, turns crimson when armed */
 .pull-to-shuffle {
-  position: fixed; left: 50%; top: calc(var(--hdr-offset) - 46px + env(safe-area-inset-top, 0px)); z-index: var(--z-toast);
+  position: fixed; left: 50%; top: calc(var(--hdr-offset) - 46px + var(--inset-t)); z-index: var(--z-toast);
   display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: var(--r-pill);
   background: rgb(24 24 27 / 0.92); border: 1px solid rgb(255 255 255 / 0.16); color: var(--fg-1); font-size: 12.5px; font-weight: 600;
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.45); pointer-events: none; opacity: 0;
@@ -698,7 +734,7 @@ img.is-broken:not(.avatar) { opacity: 0; }
   display: grid;
   grid-template-rows: auto 1fr auto;
   gap: 12px;
-  padding: max(14px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  padding: max(14px, var(--inset-t)) 16px max(16px, var(--inset-b));
   background: rgb(6 6 8 / 0.96);
   opacity: 0;
   transition: opacity 160ms var(--ease);

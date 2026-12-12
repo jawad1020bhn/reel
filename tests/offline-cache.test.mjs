@@ -160,7 +160,11 @@ function worker({ files = {}, online = true } = {}) {
     await Promise.all(waits.map((p) => Promise.resolve(p).catch(() => {})));
     return res;
   }
-  return { request, cacheStore, fetched, listeners };
+  /* The cache names carry sw.js's VERSION. Read them from the worker's own cache
+     store rather than hardcoding a generation, so bumping VERSION cannot point
+     these assertions at a cache nothing writes. */
+  const keyOf = (kind) => [...cacheStore.keys()].find((n) => new RegExp(`^xreels-${kind}-`).test(n));
+  return { request, cacheStore, fetched, listeners, keyOf };
 }
 
 test("worker: a full video download is cached, so the clip is instant next time", async () => {
@@ -168,7 +172,7 @@ test("worker: a full video download is cached, so the clip is instant next time"
   const first = await w.request({ url: "https://video.twimg.com/a.mp4" });
   assert.equal(first.status, 200);
 
-  const cache = w.cacheStore.get("xreels-media-v1");
+  const cache = w.cacheStore.get(w.keyOf("media"));
   assert.ok(cache?.has("https://video.twimg.com/a.mp4"), "the whole file is on disk now");
 
   w.fetched.length = 0;
@@ -181,7 +185,7 @@ test("worker: a range (206) response is served but never cached — a partial cl
   const w = worker();
   const res = await w.request({ url: "https://video.twimg.com/b.mp4", range: "bytes=0-3" });
   assert.equal(res.status, 206);
-  const cache = w.cacheStore.get("xreels-media-v1");
+  const cache = w.cacheStore.get(w.keyOf("media"));
   assert.equal(cache?.has("https://video.twimg.com/b.mp4") ?? false, false);
 });
 
@@ -189,7 +193,7 @@ test("worker: only the media hosts the page is allowed to reach are cached", asy
   const w = worker();
   await w.request({ url: "https://tracker.example.net/pixel.mp4" });
   await w.request({ url: "https://pbs.twimg.com/media/x.jpg", destination: "image" });
-  const cache = w.cacheStore.get("xreels-media-v1");
+  const cache = w.cacheStore.get(w.keyOf("media"));
   assert.equal(cache?.has("https://tracker.example.net/pixel.mp4") ?? false, false, "unknown hosts pass through");
   assert.ok(cache?.has("https://pbs.twimg.com/media/x.jpg"), "allowed image hosts are cached");
 });
@@ -197,7 +201,7 @@ test("worker: only the media hosts the page is allowed to reach are cached", asy
 test("worker: the shell is served from cache instantly, then refreshed in the background", async () => {
   const w = worker({ files: { "https://example.com/src/a.js": "v1" } });
   await w.request({ url: "https://example.com/src/a.js", destination: "script" });
-  assert.equal(w.cacheStore.get("xreels-shell-v1")?.get("https://example.com/src/a.js")?.body, "v1");
+  assert.equal(w.cacheStore.get(w.keyOf("shell"))?.get("https://example.com/src/a.js")?.body, "v1");
 
   const second = await w.request({ url: "https://example.com/src/a.js", destination: "script" });
   assert.equal(await second.text(), "v1", "served from disk");

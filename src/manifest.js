@@ -93,6 +93,7 @@ window.XREELS_MANIFEST = {
     "src/ui/dialog.js",
     "src/ui/overlay-history.js",
     "src/ui/menu.js",
+    "src/ui/press.js",
     "src/ui/widgets.js",
     "src/ui/media-feedback.js",
     "src/ui/transport.js",

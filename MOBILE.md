@@ -766,3 +766,34 @@ performance) need a real phone. Static checks prove the rules exist, not that a 
 
 No physical-phone frame-time or first-frame latency improvement is claimed from
 these synthetic tests. Real iOS/Android feel and cellular validation remain open.
+
+---
+
+## 9. Android-first pass (2026-12-11)
+
+Plan: `docs/superpowers/plans/2026-12-11-android-max.md`. Executed natively; each
+item is pinned by a static guard in `tools/lint-mobile.mjs` and, where it is
+behaviour rather than CSS, by a unit test.
+
+| ID | Status | What changed | Guard |
+|----|--------|--------------|-------|
+| — | fixed | **One inset contract.** `--inset-t/b/l/r`, `--tap-min`, `--edge-b` declared once in `tokens.css`; every stylesheet reads them instead of calling `env(safe-area-inset-*)` itself. The guard derives its file list from `src/manifest.js`, so a new screen cannot slip past. | 11 |
+| — | fixed | **Edge-to-edge chrome.** The dock rests on `--edge-b`; the short-landscape dock derives from it; the phone playback bar draws under the home indicator and pads itself out. | 12 |
+| M-21 | fixed | **A Material press layer.** `ui.press` binds one delegated `pointerdown`: a ripple that starts under the finger and removes itself, plus an 8 ms haptic. Reduced motion drops both and keeps the `:active` squeeze; a mouse gets neither. | 13 |
+| — | fixed | **Material motion.** `--ease-emph` / `--dur-enter` / `--dur-exit`; the bottom sheet's arrival uses them. | 14 |
+| M-02, M-12 | partly stale | `.input`/`.select` were already 16 px / 44 px. What was genuinely missing: the library's sort `<select>` (13 px/40 px) and the search field. Both added to the existing touch rule; the guard now accepts `--tap-min` as the 44 px. | 3 |
+| M-01 | fixed | **Scrollers inside the player.** `.carousel` is `pan-x` again (an album's snap points were unreachable); `.watch-info-card` is `pan-y` with overscroll containment. The Viewer was already correct. | 16 |
+| M-04 | **verified, no change** | `ui.overlayHistory` and every caller (menu, dialog, palette) already close on Back exactly once. Now exercised by four tests over a fake history, including the Back-vs-release race. Mutation-checked. | — |
+| M-14, M-15, M-17 | **verified, no change** | Wake lock, the six media-session action handlers, `setPositionState`, `MediaMetadata`, and Share-with-clipboard-fallback were all already implemented; the audit listed them as gaps because nothing had exercised them. Now pinned by four tests. Mutation-checked. | — |
+| M-11 | **verified, no change** | `--kb-inset` (set from `visualViewport` in `shell.app`), its `0px` fallback and the `dvh` sheet height were already correct. | — |
+| M-20 | fixed | Two real `vh` bugs: the context `.menu` (80 vh) and `.choice-list` (50 vh) had no `dvh` partner, so with the URL bar showing they ran past the screen. Every rule in `components.css` is now walked by the guard. | 17 |
+| M-03 | **verified, no change** | The billboard trailer is already gated on `(min-width: 768px)` plus save-data and reduced-motion. | — |
+| M-24 | partly fixed | `content-visibility: auto` with an intrinsic size on off-screen feed cells and on tiles — never on the active cell, whose geometry the pan/zoom maths needs. Tiles already decoded async and lazily. | 18 |
+| — | — | **Shipped:** `sw.js` `VERSION` → `v2`, so the first load after deploy actually gets this sheet. `tests/offline-cache.test.mjs` now reads the cache name from the worker instead of hardcoding `v1`. | — |
+
+**Still open, and why:** M-05 (hover sticks after a tap on tiles), M-07 (iOS
+back-swipe on rails), M-08 (options in the hard thumb zone), M-13 (toasts over the
+seek bar), M-16, M-18, M-19, M-22, M-23, M-26 need either a device or a product
+decision; M-06/M-09/M-23 are iOS-only and were deferred before this pass. Nothing
+here claims a measured frame-time win on hardware — there is still no browser in
+this checkout.

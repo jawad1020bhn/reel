@@ -55,8 +55,8 @@
 }
 .hdr-in {
   display: flex; align-items: center; justify-content: space-between; gap: 14px;
-  height: calc(var(--hdr-h) + env(safe-area-inset-top, 0px));
-  padding: env(safe-area-inset-top, 0px) calc(var(--gutter) + env(safe-area-inset-right, 0px)) 0 calc(var(--gutter) + env(safe-area-inset-left, 0px));
+  height: calc(var(--hdr-h) + var(--inset-t));
+  padding: var(--inset-t) calc(var(--gutter) + var(--inset-r)) 0 calc(var(--gutter) + var(--inset-l));
 }
 .hdr-left { display: flex; align-items: center; gap: 18px; min-width: 0; }
 
@@ -196,7 +196,7 @@
   .hdr-chips { display: flex; margin-top: 0; padding: 0 var(--gutter) 10px; }
   .chipnav-link { height: 44px; padding: 0 16px; font-size: 12.5px; scroll-snap-align: center; }
   .src-chip, .hdr-spacer { display: none; }
-  .hdr-in { height: calc(56px + env(safe-area-inset-top, 0px)); }
+  .hdr-in { height: calc(56px + var(--inset-t)); }
   :root { --hdr-h: 56px; --hdr-offset: 110px; }
 }
 /* Phones use a stable bottom dock, not a clipped row of page chips. Tablets
@@ -204,7 +204,7 @@
    landscape phones get the same thumb-reachable dock in a compact form. */
 .mobile-nav { display: none; }
 @media (max-width: 767px), (max-width: 1023px) and (max-height: 500px) and (orientation: landscape) {
-  :root { --bottom-nav-h: calc(84px + env(safe-area-inset-bottom, 0px)); --hdr-offset: 56px; }
+  :root { --bottom-nav-h: calc(84px + var(--inset-b)); --hdr-offset: 56px; }
   /* the 56px bar keeps one action; sound moves into More (global, not page-level) */
   .hdr-chips, .hdr-command, .hdr-secondary, .hdr-mute { display: none; }
 
@@ -221,7 +221,7 @@
     transition: opacity 160ms var(--ease-soft), visibility 0s 160ms;
   }
   .hdr-context {
-    position: absolute; inset-inline-start: 0; top: calc(env(safe-area-inset-top, 0px) + 28px);
+    position: absolute; inset-inline-start: 0; top: calc(var(--inset-t) + 28px);
     translate: 0 calc(-50% + 5px); display: block; max-width: 100%;
     font-size: 14.5px; font-weight: 600; line-height: 1.2; letter-spacing: -0.012em;
     color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -245,7 +245,7 @@
   /* the dock keeps its opaque body; only its contents step back */
   .is-searching .mobile-nav-link, .is-searching .mobile-nav-pill { opacity: 0.24; }
   .hdr-search {
-    inset-inline: 8px; top: calc(env(safe-area-inset-top, 0px) + 6px); width: auto; height: 44px;
+    inset-inline: 8px; top: calc(var(--inset-t) + 6px); width: auto; height: 44px;
     translate: none;
     opacity: 0; transform: translateY(-3px) scale(0.99); transform-origin: right center;
     border-radius: 12px; box-shadow: none;
@@ -264,8 +264,8 @@
 
   /* --- bottom dock: one moving surface, one crimson marker --- */
   .mobile-nav {
-    position: fixed; inset-inline: max(10px, env(safe-area-inset-left, 0px)) max(10px, env(safe-area-inset-right, 0px));
-    bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: var(--z-hdr);
+    position: fixed; inset-inline: max(10px, var(--inset-l)) max(10px, var(--inset-r));
+    bottom: var(--edge-b); z-index: var(--z-hdr);
     display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
     height: 64px; padding: 4px; isolation: isolate;
     background: #101012; border: 1px solid rgb(255 255 255 / 0.14); border-radius: 20px;
@@ -302,13 +302,14 @@
 /* Short landscape: the dock stays, the frame keeps its height. */
 @media (max-width: 1023px) and (max-height: 500px) and (orientation: landscape) {
   :root { --bottom-nav-h: 66px; --hdr-h: 48px; --hdr-offset: 48px; }
-  .hdr-in { height: calc(48px + env(safe-area-inset-top, 0px)); }
+  .hdr-in { height: calc(48px + var(--inset-t)); }
   .hdr-icon, .hdr-icon.hdr-back { width: 40px; height: 40px; }
   .brand { min-height: 40px; }
   .brand-word { font-size: 24px; }
-  .hdr-context { top: calc(env(safe-area-inset-top, 0px) + 24px); font-size: 14px; }
-  .hdr-search { top: calc(env(safe-area-inset-top, 0px) + 2px); translate: none; }
-  .mobile-nav { height: 56px; bottom: calc(6px + env(safe-area-inset-bottom, 0px)); border-radius: 18px; padding: 3px; }
+  .hdr-context { top: calc(var(--inset-t) + 24px); font-size: 14px; }
+  .hdr-search { top: calc(var(--inset-t) + 2px); translate: none; }
+  /* short landscape trades 6px of the edge pad for height */
+  .mobile-nav { height: 56px; bottom: max(var(--inset-b), var(--edge-b) - 4px); border-radius: 18px; padding: 3px; }
   .mobile-nav-pill { height: 50px; top: 3px; border-radius: 15px; }
   .mobile-nav-link { min-height: 50px; gap: 2px; padding: 2px 0; }
   .mobile-nav-link .icon { width: 19px; height: 19px; }
@@ -400,7 +401,7 @@
 :root:has(.app-immersive) { --bottom-nav-h: 0px; }
 
 /* Navigation's More sheet uses the existing menu behavior with clearer rhythm. */
-.navigation-menu.menu-sheet { background: #141416; border: 1px solid var(--line-strong); border-bottom: 0; border-radius: 22px 22px 0 0; padding: 8px 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
+.navigation-menu.menu-sheet { background: #141416; border: 1px solid var(--line-strong); border-bottom: 0; border-radius: 22px 22px 0 0; padding: 8px 16px calc(16px + var(--inset-b)); }
 .navigation-menu .menu-title { font: 600 20px var(--font); text-transform: none; letter-spacing: -0.02em; padding: 14px 12px; color: var(--fg); }
 .navigation-menu .menu-item { min-height: 52px; gap: 14px; border-radius: 12px; padding-inline: 12px; }
 .navigation-menu .menu-item > .icon:first-child { width: 20px; height: 20px; color: var(--fg-2); }
@@ -416,6 +417,6 @@
 /* 320px phones: five dock cells leave ~58px each; 11px "Collections" does not
    fit. Drop one step of type rather than truncate a destination to nonsense. */
 @media (max-width: 360px) {
-  .mobile-nav { inset-inline: max(8px, env(safe-area-inset-left, 0px)) max(8px, env(safe-area-inset-right, 0px)); }
+  .mobile-nav { inset-inline: max(8px, var(--inset-l)) max(8px, var(--inset-r)); }
   .mobile-nav-link { font-size: 10px; gap: 3px; letter-spacing: -0.01em; }
 }

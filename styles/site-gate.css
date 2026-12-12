@@ -3,7 +3,7 @@
   position: fixed; inset: 0; z-index: calc(var(--z-preview) + 10);
   display: flex; flex-direction: column; overflow-y: auto;
   min-height: 100%; background: var(--void); color: var(--fg);
-  padding: max(32px, env(safe-area-inset-top)) max(40px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(40px, env(safe-area-inset-left));
+  padding: max(32px, var(--inset-t)) max(40px, var(--inset-r)) max(24px, var(--inset-b)) max(40px, var(--inset-l));
   transition: opacity 240ms var(--ease);
 }
 .site-gate.out { opacity: 0; pointer-events: none; }
@@ -58,7 +58,7 @@ html.is-site-gated { overflow: hidden; }
 @keyframes site-shake { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
 
 @media (max-width: 760px) {
-  .site-gate { padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
+  .site-gate { padding: max(24px, var(--inset-t)) max(24px, var(--inset-r)) max(20px, var(--inset-b)) max(24px, var(--inset-l)); }
   .site-wordmark { font-size: 28px; }
   .site-brand { gap: 14px; }
   .site-edition { font-size: 10px; padding-left: 14px; }
