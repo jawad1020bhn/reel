@@ -771,7 +771,7 @@ interface PlatformPort {
   dpr(): number;
   vibrate(pattern: number | number[]): boolean;
   sha256(text: string): Promise<string>;
-  randomId(): string;
+  randomId(bytes?: number): string;
   isFile(value: unknown): boolean;
 }
 
@@ -856,4 +856,61 @@ interface FeaturesModule {
   commands(): Array<{ id: string; title: string; hint?: string; run(): void; keys?: string }>;
   load(id: string): Promise<unknown>;
   loadAll(): Promise<unknown>;
+}
+
+/* --- app.feedContext module surface --- */
+
+interface FeedContextModule {
+  set(ids: string[], index?: number, meta?: { label?: string; spec?: QuerySpec | null; origin?: string }): FeedContext;
+  get(): FeedContext | null;
+  setIndex(i: number): void;
+  clear(): void;
+}
+
+/* --- app.lock ------------------------------------------------------------------- */
+
+/** Only a salted SHA-256 of the PIN is stored: there is nothing to recover. */
+interface LockRecord {
+  salt: string;
+  hash: string;
+  hint: string;
+  createdAt: number;
+}
+
+interface LockModule {
+  load(): Promise<boolean>;
+  isEnabled(): boolean;
+  isLocked(): boolean;
+  enable(pin: string, hint?: string): Promise<boolean>;
+  disable(pin: string): Promise<boolean>;
+  verify(pin: string): Promise<boolean>;
+  unlock(pin: string): Promise<boolean>;
+  lock(): void;
+  forceReset(): Promise<void>;
+  watch(doc?: Document): void;
+  hint(): string;
+}
+
+/* --- app.actions ---------------------------------------------------------------- */
+
+interface ActionsModule {
+  star(post: Post): boolean;
+  hide(post: Post): boolean;
+  openOnX(post: Post): void;
+  openLabel(post: Post): string;
+  copyLink(post: Post): Promise<void>;
+  copyText(post: Post): Promise<void>;
+  canShare(): boolean;
+  share(post: Post): Promise<boolean>;
+  download(post: Post, index?: number): void;
+  watch(ids: string[], index?: number, meta?: { label?: string; spec?: QuerySpec | null; origin?: string }): void;
+  view(ids: string[], index?: number, meta?: { label?: string; spec?: QuerySpec | null; origin?: string }): void;
+  open(ids: string[] | string, index?: number, meta?: { label?: string; spec?: QuerySpec | null; origin?: string }, prefOpens?: "auto" | "watch" | "viewer"): void;
+  goCreator(username: string): void;
+  goTag(tag: string): void;
+  goCollection(id: string): void;
+  goLibrary(query?: Record<string, string>): void;
+  addToCollection(postIds: string | string[]): void;
+  shufflePlay(limit?: number, spec?: QuerySpec): void;
+  toast(message: string, kind?: "info" | "success" | "error", extra?: { icon?: string; timeout?: number; action?: { label: string; run(): void } }): void;
 }

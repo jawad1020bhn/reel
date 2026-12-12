@@ -5,20 +5,22 @@
 XR.define("app.lock", ["app.ports.storage", "app.ports.platform", "app.prefs", "core.events", "core.domain.events"], function (storage, platform, prefs, events, EV) {
   "use strict";
   const KEY = "xreels.lock.v1";
-  let record = null;   // { salt, hash, hint }
+  let record = null;
   let locked = false;
   let hiddenAt = 0;
-
   async function load() {
-    try { record = (await storage.get(KEY)) || null; } catch { record = null; }
+    try {
+      record = (await storage.get(KEY)) || null;
+    }
+    catch {
+      record = null;
+    }
     locked = !!record;
     return locked;
   }
   const isEnabled = () => !!record;
   const isLocked = () => locked;
-
   async function digest(pin, salt) { return platform.sha256(`${salt}:${pin}`); }
-
   async function enable(pin, hint = "") {
     pin = String(pin || "");
     if (pin.length < 4) throw new Error("PIN must be at least 4 digits.");
@@ -29,7 +31,8 @@ XR.define("app.lock", ["app.ports.storage", "app.ports.platform", "app.prefs", "
   }
   async function disable(pin) {
     if (!(await verify(pin))) return false;
-    record = null; locked = false;
+    record = null;
+    locked = false;
     await storage.remove(KEY);
     return true;
   }
@@ -39,21 +42,24 @@ XR.define("app.lock", ["app.ports.storage", "app.ports.platform", "app.prefs", "
   }
   async function unlock(pin) {
     const ok = await verify(pin);
-    if (ok) { locked = false; events.bus.emit(EV.UNLOCKED, {}); }
+    if (ok) {
+      locked = false;
+      events.bus.emit(EV.UNLOCKED, {});
+    }
     return ok;
   }
-  function lock() { if (!record || locked) return; locked = true; events.bus.emit(EV.LOCKED, {}); }
+  function lock() { if (!record || locked)
+    return; locked = true; events.bus.emit(EV.LOCKED, {}); }
   async function forceReset() { record = null; locked = false; await storage.remove(KEY); }
-
   /** Hook visibility to auto-lock after N minutes away. */
   function watch(doc = document) {
     doc.addEventListener("visibilitychange", () => {
       const minutes = Number(prefs.get("lockMinutes")) || 0;
       if (!record || !minutes) return;
       if (doc.hidden) hiddenAt = Date.now();
-      else if (hiddenAt && Date.now() - hiddenAt >= minutes * 60000) lock();
+      else if (hiddenAt && Date.now() - hiddenAt >= minutes * 60000)
+        lock();
     });
   }
-
   return { load, isEnabled, isLocked, enable, disable, verify, unlock, lock, forceReset, watch, hint: () => record?.hint || "" };
 });
