@@ -1,0 +1,147 @@
+/* The canonical shapes every layer agrees on — translated from the JSDoc that used to
+   be the only contract (src/core/domain/model.js). These are types only: the runtime
+   objects are still built by core.domain.model, which imports these. */
+
+/** `photo` is a still and never plays; `video` and `gif` are playable. */
+type MediaKind = "photo" | "video" | "gif";
+
+/** One playable or displayable item inside a post. */
+interface Media {
+  /** `${postId}:${index}` — stable across reloads, used as the DOM/media key. */
+  id: string;
+  postId: string;
+  /** 0-based position inside the post. */
+  index: number;
+  kind: MediaKind;
+  /** Still image URL: the photo itself, or the video's poster. */
+  thumb: string;
+  poster: string;
+  /** Video ladder, best-first. Empty for stills. */
+  sources: MediaSource[];
+  hls: string;
+  /** Play the HLS stream before the listed sources (see README §1 on m3u8). */
+  hlsFirst: boolean;
+  /** Synced sound track for video-only sources (Reddit CMAF). */
+  audio: string;
+  width: number;
+  height: number;
+  /** width / height, 1 when unknown. */
+  aspect: number;
+  /** Seconds; 0 for stills. */
+  duration: number;
+  alt: string;
+}
+
+interface MediaSource {
+  url: string;
+  type: string;
+  bitrate?: number;
+}
+
+interface PostAuthor {
+  id: string;
+  username: string;
+  name: string;
+  avatar: string;
+}
+
+interface PostMetrics {
+  likes: number;
+  reposts: number;
+  replies: number;
+  views: number;
+  bookmarks: number;
+}
+
+interface PostFlags {
+  sensitive: boolean;
+  reply: boolean;
+  repostedBy: string;
+}
+
+interface QuotedPost {
+  id: string;
+  username: string;
+  name: string;
+  text: string;
+  url: string;
+}
+
+type Platform = "x" | "reddit";
+
+interface Post {
+  id: string;
+  url: string;
+  /** Cleaned caption; the trailing t.co media link is removed. */
+  text: string;
+  rawText: string;
+  lang: string;
+  /** ms, when the post was published. */
+  createdAt: number;
+  /** ms, when it was bookmarked/captured; falls back to createdAt. */
+  savedAt: number;
+  /** Capture order, lower = saved earlier. */
+  order: number;
+  author: PostAuthor;
+  metrics: PostMetrics;
+  media: Media[];
+  hashtags: string[];
+  links: string[];
+  quoted: QuotedPost | null;
+  flags: PostFlags;
+  /** Adapter id that produced the post. */
+  source: string;
+  platform: Platform;
+  /** Lowercase search blob; built once by catalog.load, empty before that. */
+  haystack: string;
+}
+
+/** What an adapter supplies: a Post before the defaults are filled in. */
+interface PostPartial {
+  id: string | number;
+  url?: string;
+  text?: string;
+  lang?: string;
+  createdAt?: number;
+  savedAt?: number;
+  order?: number;
+  author?: Partial<PostAuthor>;
+  metrics?: Partial<PostMetrics>;
+  media?: MediaPartial[];
+  hashtags?: string[];
+  links?: string[];
+  quoted?: QuotedPost | null;
+  flags?: Partial<PostFlags>;
+  source?: string;
+  platform?: Platform;
+  [vendorField: string]: unknown;
+}
+
+interface MediaPartial {
+  index?: number;
+  kind?: MediaKind;
+  thumb?: string;
+  poster?: string;
+  sources?: MediaSource[];
+  hls?: string;
+  hlsFirst?: boolean;
+  audio?: string;
+  width?: number;
+  height?: number;
+  aspect?: number;
+  duration?: number;
+  alt?: string;
+  [vendorField: string]: unknown;
+}
+
+/** Primary classification used by facets and by the query engine's kind filter. */
+type PostKind = "all" | "video" | "short" | "long" | "photo" | "carousel" | "gif" | "text";
+
+/** The user's relation to a post — the `state` half of a query. */
+type PostState = "all" | "unseen" | "seen" | "starred" | "hidden" | "progress" | "unreachable";
+
+type SortName =
+  | "saved" | "newest" | "oldest" | "likes" | "views"
+  | "longest" | "shortest" | "random" | "smart" | "creator";
+
+type Orientation = "vertical" | "square" | "landscape";

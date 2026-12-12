@@ -1,0 +1,30 @@
+/* The XR module system's type surface, translated from src/kernel/kernel.js.
+
+   Every translated module is a call to XR.define(name, deps, factory). The factory's
+   parameters are typed here, per module, in types/modules.d.ts — so a module that asks
+   for a service it is not allowed to have, or that calls a method a service does not
+   expose, is a compile error instead of a runtime "is not a function" (which this
+   codebase has already shipped twice: activity.creatorSignalOf, activity.dwellStats). */
+
+declare function define(name: string, deps: readonly string[], factory: (...args: any[]) => any): void;
+declare function bind(abstractName: string, concreteName: string): void;
+
+interface XRSystem {
+  define: typeof define;
+  bind: typeof bind;
+  resolve(name: string): any;
+  resolveAll(prefix: string): any[];
+  has(name: string): boolean;
+  names(prefix?: string): string[];
+  _reset(): void;
+  version: string;
+}
+
+declare var XR: XRSystem;
+
+interface Window {
+  XR: XRSystem;
+  XREELS_MANIFEST?: { scripts: string[]; styles: string[]; vendor?: string[] };
+  XREELS_READY?: boolean;
+  XREELS_LOAD_ERRORS?: Array<{ file: string; message: string; line?: number }>;
+}
