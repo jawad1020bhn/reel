@@ -304,7 +304,10 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
 }
 .tile.is-starred .tile-star { display: grid; }
 .tile-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; z-index: 4; background: rgb(255 255 255 / 0.25); }
-.tile-progress i { display: block; height: 100%; background: var(--accent); }
+.tile-progress i { display: block; height: 100%; background: var(--accent);
+  /* full width revealed by scaleX(): the wall recycles tiles, and a width write on every
+     recycled tile is a layout pass per tile per scroll frame */
+  width: 100%; transform: scaleX(0); transform-origin: left center; }
 .tile-play { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; color: #fff; opacity: 0; transition: opacity var(--dur) var(--ease-soft), transform var(--dur) var(--ease); pointer-events: none; filter: drop-shadow(0 2px 10px rgb(0 0 0 / 0.6)); }
 .tile-play .icon { width: 46px; height: 46px; padding: 13px; border-radius: 50%; background: rgb(10 10 10 / 0.55); border: 1px solid rgb(255 255 255 / 0.2); transform: scale(0.9); transition: transform var(--dur) var(--ease); }
 [data-hover="on"] .tile:hover .tile-play { opacity: 1; }
@@ -553,7 +556,8 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
 /* -------------------------------------------------------------- progress -- */
 .progress-line { height: 3px; border-radius: 3px; background: rgb(255 255 255 / 0.1); overflow: hidden; display: none; }
 .progress-line.on { display: block; }
-.progress-line > span { display: block; height: 100%; width: 0; background: var(--accent); transition: width var(--dur-3) var(--ease-soft); }
+.progress-line > span { display: block; height: 100%; width: 100%; background: var(--accent);
+  transform: scaleX(0); transform-origin: left center; transition: transform var(--dur-3) var(--ease-soft); }
 
 /* ---------------------------------------------------- reduced-motion guard -- */
 /* belt-and-braces on top of the global [data-motion="reduce"] nuke in tokens.css */
@@ -679,8 +683,13 @@ img.is-broken:not(.avatar) { opacity: 0; }
   left: 0;
   height: 3px;
   border-radius: 3px;
-  width: 0;
-  max-width: 100%;
+  /* Full width, revealed by a composited scaleX(). Animating `width` here meant a layout
+     pass on the main thread every progress tick — while a video decodes. transform is
+     handed to the compositor, so progress no longer competes with the decoder. */
+  width: 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
+  will-change: transform;
   pointer-events: none;
   transition: height var(--dur-1) ease;
 }

@@ -149,7 +149,7 @@ XR.define("ui.tile", ["ui.dom", "ui.icons", "ui.preview"], function (dom, icons,
         el.classList.toggle("is-selected", opts.isSelected ? !!opts.isSelected(post) : false);
         const p = ctx.progressOf(post);
         progress.style.display = p > 0 ? "" : "none";
-        progress.firstChild.style.width = (p * 100).toFixed(1) + "%";
+        progress.firstChild.style.transform = `scaleX(${Math.min(1, p).toFixed(4)})`;
       },
       destroy() {
         clearTimeout(hoverTimer); cancelPress(); cancelAnimationFrame(infoFocusFrame);

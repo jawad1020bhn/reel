@@ -1,6 +1,6 @@
 /* features.settings — preferences, privacy (PIN, blur), data management, about. */
-XR.define("features.settings", ["ui.dom", "ui.icons", "ui.widgets", "ui.dialog", "ui.keys", "app.ports.installApp", "app.prefs", "app.lock", "app.site", "app.activity", "app.catalog", "app.importer", "app.actions", "app.nav", "app.ports.storage", "app.ports.platform", "app.ports.playerEngine", "app.ports.offlineCache", "core.domain.model"],
-  function (dom, icons, W, dialog, keys, install, prefs, lock, site, activity, catalog, importer, actions, nav, storage, platform, player, offline, model) {
+XR.define("features.settings", ["ui.dom", "ui.icons", "ui.widgets", "ui.dialog", "ui.keys", "app.ports.installApp", "app.prefs", "app.lock", "app.site", "app.activity", "app.catalog", "app.importer", "app.actions", "app.nav", "app.ports.storage", "app.ports.platform", "app.ports.playerEngine", "app.ports.offlineCache", "core.domain.model", "ui.videoPool"],
+  function (dom, icons, W, dialog, keys, install, prefs, lock, site, activity, catalog, importer, actions, nav, storage, platform, player, offline, model, videoPool) {
     "use strict";
     const h = dom.h;
     let host = null;
@@ -272,7 +272,7 @@ XR.define("features.settings", ["ui.dom", "ui.icons", "ui.widgets", "ui.dialog",
         if (health.isRunning) { health.cancel(); return; }
         run.querySelector("span") && (run.querySelector("span").textContent = XR.resolve("core.i18n").t("Stop"));
         bar.classList.add("on");
-        const res = await health.run({ concurrency: 6, onProgress: (p) => { bar.firstChild.style.width = Math.round((p.done / Math.max(1, p.total)) * 100) + "%"; status.textContent = `${p.done}/${p.total} · ${p.dead} dead`; } });
+        const res = await health.run({ concurrency: 6, onProgress: (p) => { bar.firstChild.style.transform = `scaleX(${(p.done / Math.max(1, p.total)).toFixed(4)})`; status.textContent = `${p.done}/${p.total} · ${p.dead} dead`; } });
         bar.classList.remove("on");
         status.textContent = res.cancelled ? `Stopped · ${res.dead} dead so far` : `${res.checked} checked · ${res.dead} unavailable · ${res.unknown} unknown`;
         run.querySelector("span") && (run.querySelector("span").textContent = XR.resolve("core.i18n").t("Check now"));
@@ -280,6 +280,17 @@ XR.define("features.settings", ["ui.dom", "ui.icons", "ui.widgets", "ui.dialog",
       return h("div.stack", h("div.row-btns", run,
         W.btn("Hide all unavailable", { size: "sm", onClick: async () => { const ids = activity.unavailableIds(); for (const id of ids) activity.toggleHidden(id, true); actions.toast(`${ids.length} posts hidden`, "success"); } }),
         W.btn("Clear marks", { size: "sm", onClick: () => { activity.clearUnavailable(); status.textContent = ""; } })), bar, status);
+    }
+    /* Whether the decoder pool is actually working. A pooled swipe should show hits
+       climbing; hits stuck at zero means every swipe is still cold, which is the exact
+       regression this whole mechanism exists to prevent. */
+    function poolTable() {
+      const s = videoPool.stats();
+      const total = s.hits + s.misses;
+      return h("div.boot-budget",
+        h("p.boot-verdict", { class: total && s.hits / total > 0.5 ? "ok" : "warn" },
+          `${s.size}/${s.capacity} decoders warm · ${s.hits + s.misses} lookups`),
+        total ? h("p.muted.small", `${s.hits} warm hits, ${s.misses} cold — ${Math.round((s.hits / total) * 100)}% of swipes reused a decoder`) : h("p.muted.small", "No swipes yet on this page load."));
     }
     /* The boot budget, on screen: what each phase of boot cost, which one is the worst, and
        whether the whole thing fits. Numbers, not a JSON dump — "it feels slow" is a dispute
@@ -316,6 +327,8 @@ XR.define("features.settings", ["ui.dom", "ui.icons", "ui.widgets", "ui.dialog",
           h("p.muted.small", `${snap.env.version} · ${snap.env.protocol} · storage: ${snap.env.storage} · ${snap.env.viewport}`),
           h("h3", "Boot budget"),
           budgetTable(budget.budget),
+          h("h3", "Video pool"),
+          poolTable(),
           budget.navigation?.firstContentfulPaintMs ? h("p.muted.small", `first contentful paint: ${budget.navigation.firstContentfulPaintMs}ms`) : null,
           h("h3", "Everything else"),
           pre),

@@ -106,6 +106,7 @@ window.XREELS_MANIFEST = {
     "src/ui/overlay-history.js",
     "src/ui/menu.js",
     "src/ui/idle.js",
+    "src/ui/video-pool.js",
     "src/ui/press.js",
     "src/ui/widgets.js",
     "src/ui/media-feedback.js",

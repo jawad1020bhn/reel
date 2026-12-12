@@ -21,7 +21,7 @@
    RouterPort        { current()→string ("/path?query"), navigate(path,{replace?}), back(), onChange(fn)→unsubscribe, href(path)→string }
    MediaResolverPort { thumb(media,size,opts)→url, poster(media,size,opts)→url, full(media,opts)→url,
                        avatar(url,px)→url, sources(media,opts)→[{url,type,bitrate}], download(media)→url, canHls()→bool }
-   PlayerEnginePort  { attach(videoEl, media, opts)→optional {ready?:Promise<boolean>}, detach(videoEl), canHls()→bool }
+   PlayerEnginePort  { attach(videoEl, media, opts)→optional {ready?:Promise<boolean>}, detach(videoEl), reuse(videoEl)→record|null, canHls()→bool }
    MediaPrefetchPort { blobUrl(url)→blob: URL of an already-warm clip, or "",
                        warm(url,opts)→Promise<blobUrl|null>, prefetch(url,opts,{priority})→Promise,
                        warmAhead(video,url,{duration,bitrate}), has(url)→bool,

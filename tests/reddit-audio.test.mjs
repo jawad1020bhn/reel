@@ -258,3 +258,25 @@ test('toggling while an engine is loading cancels pending playback intent', asyn
   assert.equal(video.plays, 1, 'a later toggle can still play normally');
   handle.destroy();
 });
+
+test("a pooled element does not accumulate audio listeners across reuses", () => {
+  /* The audio ladder binds five listeners to the <video> element. destroy() unbinds them,
+     but poolDetach() — the exit that KEEPS the element alive — originally did not. A pooled
+     element is reused many times, so each reuse would stack another set: the track gets
+     paused, seeked and re-synced several times per event, and the symptom is audio drift
+     that only appears minutes in. Count the listeners rather than trusting the call order. */
+  const s = setup();
+  s.candidates = [{ url: "https://v.redd.it/x/CMAF_AUDIO_64.mp4", type: "audio/mp4" }];
+  const video = new FakeMedia("video");
+  /* Node's EventTarget has no listenerCount, so count the bindings as they happen. */
+  const bound = new Map();
+  const add = video.addEventListener.bind(video), remove = video.removeEventListener.bind(video);
+  video.addEventListener = (t, fn, o) => { bound.set(t, (bound.get(t) || 0) + 1); return add(t, fn, o); };
+  video.removeEventListener = (t, fn, o) => { if (bound.get(t)) bound.set(t, bound.get(t) - 1); return remove(t, fn, o); };
+  const h = playback_wire(s, video, videoMedia("https://v.redd.it/x/CMAF_AUDIO_64.mp4"));
+  const count = () => ["play", "pause", "ended", "seeked", "timeupdate"].reduce((n, t) => n + (bound.get(t) || 0), 0);
+  const before = count();
+  assert.ok(before > 0, "the audio ladder is bound in the first place");
+  h.poolDetach();
+  assert.equal(count(), 0, "poolDetach must unbind every video listener it owns");
+});

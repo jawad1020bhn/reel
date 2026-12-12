@@ -107,3 +107,19 @@ test('transport: play state, speed label and mute are reflected in aria, not jus
   t.setMuted(true);
   assert.equal(t.muteBtn.getAttribute('aria-label'), 'Unmute');
 });
+
+test('transport: progress is a composited transform, not a layout property', () => {
+  /* `width` on the fill/buffer triggers layout on the main thread on every timeupdate —
+     i.e. constantly, while a video is decoding. transform: scaleX() is composited, so the
+     bar can never be the reason playback stutters. This asserts the property, not the
+     number: a future change back to `style.width` would silently reintroduce the jank. */
+  const T = load();
+  const t = T.makeTransport({ getDuration: () => 100 });
+  t.setTime(25, 100);
+  const fill = t.el.querySelector('.transport-fill');
+  assert.match(fill.style.transform, /^scaleX\(0\.25\d*\)$/);
+  assert.equal(fill.style.width, undefined, 'width would be a layout pass per tick');
+  t.setBuffer(0.5);
+  const buffer = t.el.querySelector('.transport-buffer');
+  assert.match(buffer.style.transform, /^scaleX\(0\.50\d*\)$/);
+});
