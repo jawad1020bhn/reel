@@ -44,7 +44,6 @@ XR.define("shell.app", ["ui.dom", "ui.keys", "ui.toast", "ui.dialog", "ui.menu",
         nav.start(landing);
         outlet.start(layout.outlet);
         if (!catalog.size && nav.current?.name !== "import") nav.go("import", {}, {}, { replace: true });
-        offerEraseUndo();
         splash.hide();
         diag.mark("app:ready");
         document.documentElement.classList.add("app-ready");
@@ -63,24 +62,6 @@ XR.define("shell.app", ["ui.dom", "ui.keys", "ui.toast", "ui.dialog", "ui.menu",
         splash.clear();
         splash.fail(err);
       }
-    }
-
-    /* "Erase everything" reloads into the wiped app. The ledger from just before
-       the wipe was kept for this load only: offer it back, once, with a notice
-       that does not expire. Declining expiring is the same as deleting it. */
-    function offerEraseUndo() {
-      let saved = null;
-      try { saved = sessionStorage.getItem("xreels.erase.undo"); sessionStorage.removeItem("xreels.erase.undo"); } catch { return; }
-      if (!saved) return;
-      let snap = null;
-      try { snap = JSON.parse(saved); } catch { return; }
-      toast.show({
-        message: "Everything was erased",
-        kind: "info",
-        icon: "trash",
-        action: { label: "Undo", run: () => { activity.restore(snap); toast.toast("Your library is back", "success", { timeout: 2000 }); } },
-        timeout: 0,
-      });
     }
 
     function wireGlobals() {
