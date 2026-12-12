@@ -80,3 +80,52 @@ test('load failure cleans up old page and clears busy state', async () => {
   assert.equal(h.counts().unmounts, 1);
   assert.equal(h.outlet.current, null);
 });
+
+/* Characterization, not a regression guard: this already passed. It pins that the
+   FIRST navigation after boot runs a View Transition, which settles an argument
+   about where the "flash" came from — it is not a missing transition on the first
+   nav, so `booted` needs no change. Pinned so nobody "fixes" that flag and quietly
+   turns transitions off for the first switch. */
+function transitionHarness({ withTransition }) {
+  let outlet;
+  let started = 0;
+  const host = {
+    dataset: {}, attrs: {}, children: [], scrollTop: 0, firstElementChild: null,
+    setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; },
+    appendChild(n) { this.children.push(n); this.firstElementChild = n; },
+  };
+  const home = { id: 'home', title: 'Home', mount() { host.appendChild({ tag: 'home', style: {} }); }, unmount() {} };
+  const other = { id: 'other', title: 'Other', mount() { host.appendChild({ tag: 'other', style: {} }); }, unmount() {} };
+  const features = { get: (n) => (n === 'other' ? other : home), load: () => Promise.resolve() };
+  const deps = [
+    { h: (tag) => ({ tag, style: {} }), clear: () => { host.children = []; host.firstElementChild = null; },
+      replace: (_, n) => { host.children = [n]; host.firstElementChild = n; } },
+    { empty: (o) => ({ tag: 'error', o }) }, { install() {}, sweep() {} }, features,
+    { current: { name: 'home', params: {}, path: '/home' } }, { pauseAll() {} }, { setTitle() {} },
+    { bus: { on: (_, fn) => { listener = fn; } } }, { ROUTE_CHANGED: 'route' },
+  ];
+  let listener;
+  const doc = { documentElement: { dataset: {} }, visibilityState: 'visible' };
+  if (withTransition) doc.startViewTransition = (cb) => { started++; cb(); return { finished: Promise.resolve(), ready: Promise.resolve(), updateCallbackDone: Promise.resolve(), skipTransition() {} }; };
+  vm.runInNewContext(readFileSync(new URL('../src/shell/outlet.js', import.meta.url), 'utf8'), {
+    XR: { define: (_id, _d, factory) => { outlet = factory(...deps); }, resolve: () => ({ t: x => x }) },
+    document: doc, setTimeout: (fn) => { fn(); return 1; }, clearTimeout() {}, requestAnimationFrame() {}, console,
+  });
+  outlet.start(host);
+  /* A getter, not a snapshot: the counter is read after go(), and an arrow that
+     returned the number would freeze it at construction time. */
+  return { get started() { return started; }, go: (name) => listener({ route: { name, params: {}, path: '/' + name } }) };
+}
+
+test('the first navigation after boot transitions, instead of taking the flat fallback', () => {
+  const h = transitionHarness({ withTransition: true });
+  assert.equal(h.started, 0, 'boot itself is a mount, not a transition');
+  h.go('other');
+  assert.equal(h.started, 1, 'the first nav has a page to cross-fade FROM, so it must use the API');
+});
+
+test('without the API the outlet still swaps pages (no dead navigation)', () => {
+  const h = transitionHarness({ withTransition: false });
+  h.go('other');
+  assert.equal(h.started, 0);
+});

@@ -14,7 +14,13 @@
 ::view-transition-group(root) { animation: none; }
 ::view-transition-old(root) { display: none; }
 ::view-transition-new(root) { animation: none; }
-@keyframes page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+/* A page enters already painted. This used to start at opacity: 0, so every
+   navigation - and every first mount, which has no View Transition to cross-fade
+   from - began with the outlet blank and faded content in. On a phone that reads
+   as a page refresh, because a blank frame is exactly what a refresh looks like.
+   Motion stays: the 8px settle is the "arrived" cue. Opacity is not motion, and
+   fading from nothing is the thing that looked like the web. */
+@keyframes page-in { from { transform: translateY(8px); } to { transform: none; } }
 
 /* Route transitions: the outlet is its own snapshot, so the fixed header and the
    scrollbar never move. The new page cross-fades up over the old one in 240ms;
@@ -23,9 +29,14 @@
 @supports (view-transition-name: page) {
   ::view-transition-group(page) { animation-duration: 240ms; animation-timing-function: var(--ease); }
   ::view-transition-old(page) { animation: page-vt-out 180ms var(--ease-soft) both; }
-  ::view-transition-new(page) { animation: page-vt-in 240ms var(--ease) both; }
-  @keyframes page-vt-out { to { opacity: 0; transform: scale(1.006); } }
-  @keyframes page-vt-in { from { opacity: 0; transform: translateY(10px) scale(0.998); } }
+  ::view-transition-new(page) { animation: page-vt-in 220ms var(--ease) both; }
+  /* The outgoing snapshot may fade - it is being replaced, and letting it go is the
+     whole gesture. It must not scale: a 0.6% zoom of a full page reads as a bounce
+     of the entire screen, which is the "web page" tell this file exists to avoid. */
+  @keyframes page-vt-out { to { opacity: 0; } }
+  /* The incoming page is opaque from its first frame and settles 8px, matching
+     page-in. A cross-fade needs only one side to be transparent. */
+  @keyframes page-vt-in { from { transform: translateY(8px); } }
 }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(page), ::view-transition-old(page), ::view-transition-new(page) { animation: none !important; }
