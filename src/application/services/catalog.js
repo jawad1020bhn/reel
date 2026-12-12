@@ -115,6 +115,7 @@ XR.define("app.catalog", ["core.domain.model", "core.query.engine", "core.rankin
         dupOf: duplicates.dupOf, dupGroups: duplicates.dupGroups,
         source: { ...source, count: posts.length, loadedAt: Date.now() }, ready: true,
       });
+      railsGen++; railCache = null;
       events.bus.emit(EV.DATASET_CHANGED, { source: state.source, count: posts.length });
       return state.source;
     }
@@ -192,8 +193,19 @@ XR.define("app.catalog", ["core.domain.model", "core.query.engine", "core.rankin
       return list;
     }
     const topHashtags = (n = 30) => [...state.hashtags.entries()].sort((a, b) => b[1] - a[1]).slice(0, n);
-    const buildRails = (opts) => rails.build(state.posts, ctx, opts);
+    /* A page is 29 full-library queries: cache it on data generation, seed, shape and the
+       seen/starred/progress tallies its queries filter on (rails rounds `now` itself). */
+    let railsGen = 0, railCache = null;
+    const buildRails = (opts = {}) => {
+      const key = [railsGen, opts.seed, opts.limit, opts.count, tallies()].join("|");
+      if (railCache?.key === key) return railCache.rails;
+      return (railCache = { key, rails: rails.build(state.posts, ctx, opts) }).rails;
+    };
     const spotlight = (opts) => rails.spotlight(state.posts, ctx, opts);
+
+    /* Seen/starred/progress/collection counts: rails filter on them, so a change must
+       drop the cached page. O(keys), unlike a per-post pass over the library. */
+    const tallies = () => { const c = activity.counts(); return [c.seen, c.starred, c.progress, c.collections].join(":"); };
 
     /** Loaded posts per site, ignoring the Settings toggles (for Settings counts). */
     function countByPlatform() {

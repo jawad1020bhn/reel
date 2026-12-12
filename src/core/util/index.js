@@ -64,10 +64,19 @@ XR.define("core.util", [], function () {
     const d = new Date(ms);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
   }
+  /* One scratch Date, retimed in place: per-post, and two allocs a call was the hot spot. */
+  const _scratchDate = new Date();
   function sameMonthDay(ms, ref = Date.now()) {
     if (!ms) return false;
-    const a = new Date(ms), b = new Date(ref);
-    return a.getMonth() === b.getMonth() && a.getDate() === b.getDate() && a.getFullYear() !== b.getFullYear();
+    _scratchDate.setTime(ref);
+    const m = _scratchDate.getMonth(), d = _scratchDate.getDate(), y = _scratchDate.getFullYear();
+    _scratchDate.setTime(ms);
+    return _scratchDate.getMonth() === m && _scratchDate.getDate() === d && _scratchDate.getFullYear() !== y;
+  }
+  /** Hour of day in local time, without allocating a Date per post. */
+  function hourOf(ms) {
+    _scratchDate.setTime(ms);
+    return _scratchDate.getHours();
   }
   /** "3m", "90s", "1h30m", "2:15" → seconds. */
   function parseDurationSpec(str) {
@@ -170,7 +179,7 @@ XR.define("core.util", [], function () {
 
   return {
     fnv1a, seededRandom, shuffle, daySeed, seekCoalescer,
-    parseDate, monthKey, sameMonthDay, parseDurationSpec, MONTHS,
+    parseDate, monthKey, sameMonthDay, hourOf, parseDurationSpec, MONTHS,
     extractHashtags, cleanText, truncate, slug, toNumber, clamp, uniq, groupBy, debounce, throttle, uid,
   };
 });
