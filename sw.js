@@ -11,7 +11,11 @@
    Nothing here is allowed to break the app: every handler falls back to the network on
    any error, and unknown requests are passed straight through. */
 
-const VERSION = "v1";
+/* Bump whenever the shell changes. The handler is stale-while-revalidate: the
+   first load after a deploy is served the PREVIOUS stylesheet while a fresh copy
+   is fetched behind the user, so a CSS fix on its own looks like it did nothing
+   on an installed PWA. Renaming the cache also drops the old shell at activate. */
+const VERSION = "v2";
 const SHELL_CACHE = `xreels-shell-${VERSION}`;
 const MEDIA_CACHE = `xreels-media-${VERSION}`;
 const CURRENT = new Set([SHELL_CACHE, MEDIA_CACHE]);
