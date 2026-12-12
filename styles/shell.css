@@ -4,7 +4,11 @@
 .app { height: 100vh; height: 100dvh; width: 100%; overflow: hidden; background: var(--bg); }
 .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; position: relative; }
 .outlet { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; position: relative; }
+/* The skeleton is a placeholder, not a page arriving: giving it the entrance made it
+   fade up and then be replaced by the real page, which is a third visual state the user
+   reads as a flash. It appears instantly and is swapped instantly. */
 .outlet > * { animation: page-in 240ms var(--ease) both; }
+.outlet > .feature-loading { animation: none; }
 .feature-loading { min-height: 65vh; }
 .feature-loading-heading { width: min(240px, 55%); height: 32px; margin-bottom: 28px; }
 .feature-loading-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 18px; }
@@ -22,21 +26,43 @@
    fading from nothing is the thing that looked like the web. */
 @keyframes page-in { from { transform: translateY(8px); } to { transform: none; } }
 
-/* Route transitions: the outlet is its own snapshot, so the fixed header and the
-   scrollbar never move. The new page cross-fades up over the old one in 240ms;
-   shell/outlet.js only runs this when the user has not asked for reduced motion. */
+/* Route transitions. The outlet is its own snapshot, so the fixed header and the
+   scrollbar never move.
+
+   Not a cross-fade. Two semi-transparent pages over each other for ~150ms is a
+   double-exposure dip, and that dip is the single biggest "this is a website" tell:
+   no native app fades away the screen you were just looking at. So the incoming page
+   is opaque from its first frame and slides over the outgoing one, which only dims -
+   there is never a moment where both are see-through.
+
+   shell/outlet.js sets data-nav-kind (tab | push) and data-nav-dir (forward | back)
+   on <html> before startViewTransition, so the sign of the slide follows the app's
+   own stack: forward comes from the right, Back comes from the left, and a move
+   between two dock tabs is lateral - fade through, no overlap at all. */
 .outlet { view-transition-name: page; }
 @supports (view-transition-name: page) {
-  ::view-transition-group(page) { animation-duration: 240ms; animation-timing-function: var(--ease); }
-  ::view-transition-old(page) { animation: page-vt-out 180ms var(--ease-soft) both; }
-  ::view-transition-new(page) { animation: page-vt-in 220ms var(--ease) both; }
-  /* The outgoing snapshot may fade - it is being replaced, and letting it go is the
-     whole gesture. It must not scale: a 0.6% zoom of a full page reads as a bounce
-     of the entire screen, which is the "web page" tell this file exists to avoid. */
-  @keyframes page-vt-out { to { opacity: 0; } }
-  /* The incoming page is opaque from its first frame and settles 8px, matching
-     page-in. A cross-fade needs only one side to be transparent. */
-  @keyframes page-vt-in { from { transform: translateY(8px); } }
+  ::view-transition-group(page) { animation-duration: 300ms; animation-timing-function: var(--ease-emph-decel); }
+
+  /* --- push: the new page slides in over the old one ------------------------- */
+  ::view-transition-new(page) { animation: page-vt-in 300ms var(--ease-emph-decel) both; }
+  ::view-transition-old(page) { animation: page-vt-out 300ms var(--ease-emph-decel) both; }
+  @keyframes page-vt-in  { from { transform: translateX(30%); } }
+  @keyframes page-vt-out { to   { transform: translateX(-30%); opacity: 0.55; } }
+
+  /* Back is the mirror image: the page you came from returns from the left, and the
+     one you were on leaves to the right - exactly the direction of the stack. */
+  [data-nav-dir="back"]::view-transition-new(page) { animation-name: page-vt-in-back; }
+  [data-nav-dir="back"]::view-transition-old(page) { animation-name: page-vt-out-back; }
+  @keyframes page-vt-in-back  { from { transform: translateX(-30%); } }
+  @keyframes page-vt-out-back { to   { transform: translateX(30%); opacity: 0.55; } }
+
+  /* A move between two dock tabs is lateral, not a dive: fade through, the way
+     Material's top-level destinations do. The outgoing page is gone before the
+     incoming one starts, so the two never occupy the screen together. */
+  [data-nav-kind="tab"]::view-transition-old(page) { animation: tab-vt-out 90ms var(--ease-emph-accel) both; }
+  [data-nav-kind="tab"]::view-transition-new(page) { animation: tab-vt-in 150ms var(--ease-emph-decel) 90ms both; }
+  @keyframes tab-vt-out { to { opacity: 0; } }
+  @keyframes tab-vt-in  { from { opacity: 0; } }
 }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(page), ::view-transition-old(page), ::view-transition-new(page) { animation: none !important; }

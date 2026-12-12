@@ -182,8 +182,8 @@ for (const sheet of ["styles/components.css", "styles/shell.css", "styles/featur
    nothing but a decreasing opacity leaves the screen empty. */
 const entrance = read("styles/shell.css");
 for (const [name, block] of Object.entries({
-  "page-in": /@keyframes page-in \{([^}]*)\}/.exec(entrance)?.[1] || "",
-  "page-vt-in": /@keyframes page-vt-in \{([^}]*)\}/.exec(entrance)?.[1] || "",
+  "page-in": /@keyframes page-in\s*\{([^}]*)\}/.exec(entrance)?.[1] || "",
+  "page-vt-in": /@keyframes page-vt-in\s*\{([^}]*)\}/.exec(entrance)?.[1] || "",
 })) {
   check(block.length > 0, `shell.css: ${name} must exist (a page needs an entrance)`);
   check(!/from\s*\{[^}]*opacity:\s*0/.test(block),
@@ -201,6 +201,19 @@ check(/hlsFirst/.test(scanSrc),
   "scan.js: when the player uses the playlist, the guessed mp4 ladder must not condemn the post");
 check(/playlistFirst\s*=\s*(?:!!|Boolean\()\s*m\.hls/.test(scanSrc) && /m\.hlsFirst\.test ?===\s*true|m\.hlsFirst\s*===\s*true/.test(scanSrc),
   "scan.js: the playlist-first decision must stay wired to m.hls and m.hlsFirst (a guessed mp4 is not evidence)");
+
+/* 13d — the route transition must not be a cross-fade. Both snapshots semi-transparent
+   at once is a double-exposure dip, and that dip is the "website" tell. The incoming
+   page is opaque from its first frame; the outgoing one only moves and dims. */
+check(/@keyframes page-vt-in\s*\{[^}]*transform[^}]*\}/.test(entrance) &&
+      !/@keyframes page-vt-in\s*\{[^}]*opacity:/.test(entrance),
+  "shell.css: page-vt-in must arrive opaque (a cross-fade dips to a double exposure)");
+for (const kind of ["push", "tab", "back"]) {
+  const token = kind === "tab" ? "tab-vt-" : (kind === "back" ? "back" : "vt-");
+  check(entrance.includes(token), `shell.css: the ${kind} transition must be declared`);
+}
+check(/data-nav-dir="back"/.test(entrance) && /data-nav-kind="tab"/.test(entrance),
+  "shell.css: transitions must follow the app's own stack (back and lateral tab moves)");
 
 /* 14 — Material motion: an emphasized curve for arrivals, and a reduce path. */
 check(/--ease-emph:\s*cubic-bezier\(0\.2, 0, 0, 1\)/.test(tokensCss),

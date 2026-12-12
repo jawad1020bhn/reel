@@ -121,6 +121,12 @@ XR.define("shell.outlet", ["ui.dom", "ui.widgets", "ui.imageload", "app.features
     }
 
     function transitionTo(route) {
+      /* on <html> before startViewTransition: the snapshot captures the DOM right then.
+         Both ends primary (order < 100, the dock's own cut) = lateral tab move. */
+      const primary = (id) => (features.get(id)?.order ?? 999) < 100;
+      document.documentElement.dataset.navDir = nav.direction?.() < 0 ? "back" : "forward";
+      document.documentElement.dataset.navKind =
+        (current && current.id !== route.name && primary(current.id) && primary(route.name)) ? "tab" : "push";
       if (vtRunning) {
         /* a second navigation landed mid-animation: finish the old snapshot now,
            then run the new one from whatever is actually on screen */

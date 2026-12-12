@@ -4,22 +4,28 @@ XR.define("infra.router.hash", [], function () {
   "use strict";
   const listeners = new Set();
   let bound = false;
+  /* 1 = forward, -1 = back. hashchange cannot tell them apart; whoever knows records it. */
+  let direction = 1;
   const read = () => { const h = (location.hash || "").replace(/^#/, ""); return h.startsWith("/") ? h : "/" + h; };
   function bind() {
     if (bound || typeof window === "undefined") return;
     bound = true;
+    /* popstate fires for a hardware Back that never passes through back() */
+    window.addEventListener("popstate", () => { direction = -1; });
     window.addEventListener("hashchange", () => { const p = read(); for (const fn of [...listeners]) fn(p); });
   }
   return {
     current: read,
+    get direction() { return direction; },
     href: (path) => "#" + (path.startsWith("/") ? path : "/" + path),
     navigate(path, { replace = false } = {}) {
       const target = "#" + (path.startsWith("/") ? path : "/" + path);
       if (location.hash === target) { for (const fn of [...listeners]) fn(read()); return; }
+      direction = 1;
       if (replace) { const url = location.href.replace(/#.*$/, "") + target; location.replace(url); }
       else location.hash = target;
     },
-    back() { history.back(); },
+    back() { direction = -1; history.back(); },
     onChange(fn) { bind(); listeners.add(fn); return () => listeners.delete(fn); },
   };
 });
