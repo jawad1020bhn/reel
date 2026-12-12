@@ -1,13 +1,13 @@
 /* features.watch — the vertical, one-post-at-a-time feed (TikTok style).
    Virtualised: only the current cell ±2 exist. Navigation is transform based so
    wheel notches, swipes and keys all move exactly one post. */
-XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "ui.dom", "ui.icons", "ui.widgets", "ui.menu", "ui.postMenu", "ui.keys", "app.catalog", "app.activity", "app.actions", "app.feedContext", "app.playback", "app.prefs", "app.media", "app.nav", "app.ports.platform", "app.ports.mediaPrefetch", "app.ports.badge", "ui.imageWall", "ui.idle", "ui.videoPool", "core.events", "core.domain.events", "core.display.fit", "core.util"],
-  function (cellUI, gesture, dom, icons, W, menu, postMenu, keys, catalog, activity, actions, feed, playback, prefs, media, nav, platform, prefetch, badge, imageWall, idle, videoPool, events, EV, Fit, util) {
+XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "ui.dom", "ui.icons", "ui.widgets", "ui.menu", "ui.postMenu", "ui.keys", "app.catalog", "app.activity", "app.actions", "app.feedContext", "app.playback", "app.prefs", "app.media", "app.nav", "app.ports.platform", "app.ports.mediaPrefetch", "app.ports.badge", "ui.imageWall", "ui.idle", "ui.videoPool", "core.events", "core.domain.events", "core.display.fit", "core.util", "core.media.actions"],
+  function (cellUI, gesture, dom, icons, W, menu, postMenu, keys, catalog, activity, actions, feed, playback, prefs, media, nav, platform, prefetch, badge, imageWall, idle, videoPool, events, EV, Fit, util, msActions) {
     "use strict";
     const h = dom.h;
     const WINDOW = 2;
     const IDLE_AFTER = 3500;   // stillness before the chrome fades
-    const S = { host: null, root: null, track: null, ids: [], index: 0, cells: new Map(), label: "", spec: null, fitOverride: null, offs: [], seenTimer: 0, lastNav: 0, wheelAcc: 0, wheelTimer: 0, els: {}, endCard: null, infoOpen: false, nextCancelled: false, nextT: 0, nextEnd: 0, posAt: 0, visit: null, wall: null, wallEl: null, leaving: false };
+    const S = { host: null, root: null, track: null, ids: [], index: 0, cells: new Map(), label: "", spec: null, fitOverride: null, offs: [], seenTimer: 0, lastNav: 0, wheelAcc: 0, wheelTimer: 0, els: {}, endCard: null, infoOpen: false, nextCancelled: false, nextT: 0, nextEnd: 0, posAt: 0, visit: null, wall: null, wallEl: null, leaving: false, msBound: null };
 
     /* -------------------------------------------------------- attention -- */
     /* One visit = a post held the screen. The moment it stops being the active cell
@@ -214,9 +214,7 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       setWake(false);
       const ms = mediaApi();
       if (ms) {
-        for (const action of ["play", "pause", "previoustrack", "nexttrack", "seekbackward", "seekforward"]) {
-          try { ms.setActionHandler(action, null); } catch { /* action unsupported */ }
-        }
+        msActions.unmount(ms, S.msBound); S.msBound = null;
         try { ms.metadata = null; ms.playbackState = "none"; } catch { /* unsupported */ }
       }
       keys.pop("watch"); keys.unbindScope("watch");
@@ -328,6 +326,10 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       if (!reuse && S.visit?.id !== S.ids[S.index]) { endVisit(); beginVisit(); }
       feed.setIndex(S.index);
       syncMediaSession();
+      /* Position too, not just metadata: the lock-screen bar is draggable the moment
+         seekto is registered, so it must agree with the video before the first
+         progress tick — otherwise the first drag starts from 0. */
+      { const v = S.cells.get(S.index)?.video; if (v) syncMediaPosition(v); }
       warmWindow();
       /* A swipe between posts may land on a photo or an unstarted clip; the
          wake lock follows the active cell, not the previous one's events. */
@@ -561,15 +563,20 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       try { ms.setPositionState({ duration: d, playbackRate: video.playbackRate || 1, position: Math.min(video.currentTime || 0, d) }); } catch { /* ignore */ }
     }
 
+    /* The action map lives in core.media.actions so that what is bound and what is
+       unbound is one list. `S.msBound` is what mount() actually registered on this
+       browser — see unmount, which nulls exactly that. */
     function bindMediaSession() {
       const ms = mediaApi(); if (!ms) return;
-      const set = (name, fn) => { try { ms.setActionHandler(name, fn); } catch { /* action unsupported */ } };
-      set("play", () => { const v = S.cells.get(S.index)?.video; if (v) v.play(); });
-      set("pause", () => { const v = S.cells.get(S.index)?.video; if (v) v.pause(); });
-      set("previoustrack", () => go(-1));
-      set("nexttrack", () => go(1));
-      set("seekbackward", () => S.cells.get(S.index)?.seekBy(-10));
-      set("seekforward", () => S.cells.get(S.index)?.seekBy(10));
+      const cell = () => S.cells.get(S.index);
+      S.msBound = msActions.mount(ms, {
+        play: () => { const v = cell()?.video; if (v) v.play(); },
+        pause: () => { const v = cell()?.video; if (v) v.pause(); },
+        prev: () => go(-1),
+        next: () => go(1),
+        seekBy: (d) => cell()?.seekBy(d),
+        seekTo: (t) => cell()?.seekTo(t),
+      });
     }
     /* The chrome fade used to be a 700ms setInterval that ran for as long as Watch was
        mounted: a wakeup every 700ms reading classList and :focus-visible to answer a

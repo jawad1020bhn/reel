@@ -10,12 +10,24 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const watch = () => read("src/features/watch/index.js");
 
 test("M-15: every hardware key a lock screen offers reaches the feed", () => {
+  /* The action map moved to core.media.actions so that bind and unbind are one
+     list (sibling test: tests/media-actions.test.mjs). The intent is unchanged:
+     every key the lock screen can send must be handled. */
+  const actions = read("src/core/media/actions.js");
+  for (const action of ["play", "pause", "previoustrack", "nexttrack", "seekbackward", "seekforward", "seekto"]) {
+    assert.ok(actions.includes(`["${action}"`), `${action} must be handled`);
+  }
+  /* ...and Watch must give each of them something to do. A registered handler with
+     no command behind it is a dead button on the lock screen. */
   const src = watch();
-  for (const action of ["play", "pause", "previoustrack", "nexttrack", "seekbackward", "seekforward"]) {
-    assert.match(src, new RegExp(`set\\("${action}"`), `${action} must be handled`);
+  assert.match(src, /msActions\.mount\(ms,/);
+  for (const cmd of ["play:", "pause:", "prev:", "next:", "seekBy:", "seekTo:"]) {
+    assert.ok(src.includes(cmd), `watch must supply the ${cmd.replace(":", "")} command`);
   }
   assert.match(src, /MediaMetadata/, "the lock screen needs a title, not a blank card");
   assert.match(src, /setPositionState/, "the lock screen scrubber needs a position");
+  assert.match(src, /msActions\.unmount\(ms, S\.msBound\)/,
+    "teardown must null what was bound, not a hand-written second list");
 });
 
 test("M-14: the wake lock is taken while playing and given back on hide", () => {
