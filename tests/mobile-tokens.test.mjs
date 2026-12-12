@@ -39,3 +39,33 @@ test("watch: the phone bar pads for the home indicator", () => {
   const css = read("styles/features/watch.css");
   assert.match(css, /\.cell-bar \{[^}]*calc\(6px \+ var\(--inset-b\)\)/s);
 });
+
+test("forms: the touch rule covers every field, at 16px and a 44px target", () => {
+  const css = read("styles/components.css");
+  /* the rule M-02 landed, extended — find the one block that names .input */
+  const rule = [...css.matchAll(/\[data-touch="on"\] \.input[\s\S]*?\{[^}]*\}/g)].map((m) => m[0]).pop();
+  assert.ok(rule, "a touch field rule must exist");
+  assert.match(rule, /font-size: 16px/, "M-02: 16px, or iOS zooms on focus");
+  assert.match(rule, /min-height: (var\(--tap-min\)|44px)/, "M-12: a 44px target");
+  for (const field of [".select", ".lib-search", ".lib-sort"]) {
+    assert.ok(rule.includes(field), `${field} must be covered`);
+  }
+});
+
+test("forms: the library sort control is lifted on touch, not shrunk", () => {
+  /* It lives in library.css at 13px/40px for the desktop row. The touch layer in
+     components.css is what makes it a field a thumb can hit. */
+  const lib = read("styles/features/library.css");
+  assert.match(lib, /\.lib-controls \.select\.lib-sort \{[^}]*font-size: 13px/s,
+    "the desktop sizing stays as designed");
+  assert.match(lib, /\.lib-controls \.select\.lib-sort \{[^}]*height: 40px/s);
+  assert.match(read("styles/components.css"), /\[data-touch="on"\] \.lib-sort \{[^}]*font-size: 16px/,
+    "the touch layer lifts it to 16px / --tap-min");
+});
+
+test("motion: an emphasized curve exists for surfaces that enter", () => {
+  const css = read("styles/tokens.css");
+  assert.match(css, /--ease-emph: cubic-bezier\(0\.2, 0, 0, 1\)/);
+  assert.match(css, /--dur-enter: 300ms/);
+  assert.match(css, /--dur-exit: 160ms/);
+});

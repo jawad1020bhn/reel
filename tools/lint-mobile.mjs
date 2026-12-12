@@ -68,8 +68,9 @@ check(every(libraryCss, ".chip-row-body", (d) => /overscroll-behavior-(inline|x)
 
 /* 3 — fields stay 16px / 44px on touch (M-02, M-12). */
 const touchFields = rules(componentsCss).find((r) => r.selectors.includes('[data-touch="on"] .input'));
-check(has(touchFields?.decls, "font-size", "16px") && has(touchFields?.decls, "min-height", "44px"),
-  "components.css: [data-touch] .input/.select need 16px text and 44px height");
+check(has(touchFields?.decls, "font-size", "16px") &&
+      (has(touchFields?.decls, "min-height", "44px") || has(touchFields?.decls, "min-height", "var(--tap-min)")),
+  "components.css: [data-touch] .input/.select need 16px text and a 44px height (literal or --tap-min)");
 
 /* 4 — measured tap targets (M-12). */
 check(has(rule(componentsCss, '[data-touch="on"] .toast-x')?.decls, "width", "44px"),
@@ -134,6 +135,10 @@ check(/\.press-ink \{[^}]*animation: press-ink/s.test(componentsCss),
   "components.css: .press-ink must animate (a tap with no answer feels dead)");
 check(/prefers-reduced-motion: reduce[^{]*\{[^}]*\.press-ink \{ display: none; \}/s.test(componentsCss),
   "components.css: reduced motion must drop the ink, not just slow it");
+
+/* 14 — Material motion: an emphasized curve for arrivals, and a reduce path. */
+check(/--ease-emph:\s*cubic-bezier\(0\.2, 0, 0, 1\)/.test(tokensCss),
+  "tokens.css: --ease-emph is the Material decelerate curve");
 
 if (problems.length) {
   console.error("lint-mobile: " + problems.length + " problem(s)\n");

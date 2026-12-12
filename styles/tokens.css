@@ -122,6 +122,12 @@
      measured duration inline (features/watch quantises it from the throw
      velocity); this is the resting value every other path falls back to. */
   --watch-settle: 300ms;
+  /* Material's emphasized decelerate: quick off the mark, long settle, no
+     overshoot. Entering surfaces use this; leaving ones use --ease-soft, so a
+     dismissal never feels as slow as an arrival. */
+  --ease-emph: cubic-bezier(0.2, 0, 0, 1);
+  --dur-enter: 300ms;
+  --dur-exit: 160ms;
 
   --z-sticky: 10;
   --z-arrow: 20;
