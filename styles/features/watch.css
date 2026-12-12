@@ -2,11 +2,25 @@
 .watch { position: relative; width: 100%; height: 100%; min-height: 100%; background: #000; color: #fff; overflow: hidden; touch-action: manipulation; -webkit-user-select: none; user-select: none; outline: none; }
 .watch:fullscreen, .watch:-webkit-full-screen { width: 100vw; height: 100vh; height: 100dvh; background: #000; }
 .watch-track { position: absolute; inset: 0; }
+/* Pulled down out of the feed (first post, released downwards): the surface slides away
+   and the shell behind it is revealed, the way a sheet leaves. It is a transform on the
+   deck, not a route animation, so the back button and this gesture end in the same place. */
+.watch.is-leaving { transform: translate3d(0, 100%, 0); opacity: 0.4; transition: transform 240ms cubic-bezier(.32, .72, 0, 1), opacity 240ms var(--ease); will-change: transform; }
+@media (prefers-reduced-motion: reduce) { .watch.is-leaving { transition: opacity 120ms linear; transform: none; } }
 .watch-track.bounce .cell.is-active { animation: edge-nudge 260ms var(--ease-soft); }
 @keyframes edge-nudge { from { transform: translate3d(0, 14px, 0); } }
 
 /* cells */
-.cell { position: absolute; inset: 0; will-change: transform; transition: transform var(--watch-settle, 300ms) cubic-bezier(.22, 1, .36, 1); background: #000; overflow: hidden; }
+.cell { position: absolute; inset: 0; transition: transform var(--watch-settle, 300ms) cubic-bezier(.22, 1, .36, 1); background: #000; overflow: hidden; }
+/* The swipe moves a cell at a time, so all three mounted cells used to be promised a
+   layer for the whole session — three full-screen texture layers, which on a phone is
+   most of the decoder's budget spent on surfaces that are `visibility: hidden`.
+   The layer is now asked for only where the transform is actually in flight: the cell on
+   screen, and any cell while a drag is live (the drag moves every cell). Reduced motion
+   keeps the transition, so the promise stays too. */
+.cell.is-active { will-change: transform; }
+.watch-track.is-dragging .cell { will-change: transform; }
+@media (prefers-reduced-motion: reduce) { .cell.is-active, .watch-track.is-dragging .cell { will-change: auto; } }
 .cell.no-anim, .watch-track.is-dragging .cell { transition: none; }
 /* A feed keeps three cells mounted and shows one, and every cell is
    position:absolute + inset:0 — so a cell's size never depends on its contents
@@ -32,13 +46,39 @@
 .cell-pauseglyph { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; opacity: 0; transition: opacity 160ms var(--ease), transform 160ms var(--ease); transform: scale(0.8); }
 .cell-pauseglyph .icon { width: 84px; height: 84px; padding: 22px; border-radius: 50%; background: transparent; color: #fff; filter: drop-shadow(0 2px 10px rgb(0 0 0 / 0.72)); }
 .cell.is-paused .cell-pauseglyph { opacity: 1; transform: none; }
+/* The always-on caption: two lines, legible over any frame, sitting in the bottom band
+   above the transport. It is a button, so opening the full caption is one tap rather than
+   a hunt through the side rail. Pointer events land on the button only, so the swipe
+   gesture keeps the rest of the strip. */
+.watch-caption {
+  position: absolute; z-index: 4; left: max(14px, var(--inset-l));
+  right: calc(72px + var(--inset-r));
+  bottom: calc(56px + var(--inset-b));
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  max-height: 3.1em; overflow: hidden; text-align: left; color: #fff;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.75), 0 0 18px rgb(0 0 0 / 0.45);
+  transition: opacity 220ms var(--ease);
+}
+.watch-caption[hidden] { display: none; }
+.watch-caption-user { font-size: 13.5px; font-weight: 700; letter-spacing: 0.01em; }
+.watch-caption-text {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+  font-size: 13.5px; line-height: 1.32; color: rgb(255 255 255 / 0.92);
+  overflow: hidden; word-break: break-word;
+}
+/* Chrome hidden (a tap to watch): the caption goes with it, like every other overlay. */
+.chrome-hidden .watch-caption { opacity: 0; pointer-events: none; }
+@media (min-width: 900px) {
+  .watch-caption { left: 26px; right: 96px; bottom: 118px; max-width: 520px; }
+  .watch-caption-user, .watch-caption-text { font-size: 14.5px; }
+}
 .cell.is-posterless .cell-stage::before { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 50% at 50% 45%, var(--bg-3), #000); }
 .cell-unplayable { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgb(0 0 0 / 0.7); text-align: center; padding: 24px; }
 .cell.is-unplayable .cell-unplayable { display: flex; z-index: 2; }
 .cell-unplayable-actions { display: flex; gap: 8px; margin-top: 6px; }
 
 /* overlay meta (bottom-left) */
-.chrome-hidden .watch-side, .chrome-hidden .watch-top, .chrome-hidden .cell-bar, .chrome-hidden .watch-arrows { opacity: 0; pointer-events: none; }
+.chrome-hidden .watch-side, .chrome-hidden .watch-top, .chrome-hidden .cell-bar, .chrome-hidden .watch-arrows, .chrome-hidden .watch-upnext { opacity: 0; pointer-events: none; }
 .watch-side, .watch-top, .cell-bar, .watch-arrows { transition: opacity 250ms var(--ease); }
 
 /* Inspecting a still: the photo is transformed by ui.zoomGesture (pinch,
@@ -101,6 +141,15 @@
 .side-btn { display: flex; flex-direction: column; align-items: center; gap: 3px; color: #fff; filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.5)); transition: transform 120ms var(--ease); }
 .side-btn:hover { transform: scale(1.08); }
 .side-btn:active { transform: scale(0.94); }
+/* A save has to be legible at a glance: the icon fills, turns the accent and gets its own
+   ring. Colour alone is not the signal — the fill and `aria-pressed` carry it for anyone
+   who cannot see the colour. */
+.side-save .icon { transition: color 160ms var(--ease), transform 220ms var(--ease); }
+.side-save.is-on { color: var(--accent); }
+.side-save.is-on .icon { transform: scale(1.06); filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 55%, transparent)); }
+.side-save.is-on .icon svg { fill: currentColor; }
+@keyframes save-bump { 0% { transform: scale(1); } 32% { transform: scale(1.22); } 60% { transform: scale(0.96); } 100% { transform: scale(1.06); } }
+.side-save.is-on .icon { animation: save-bump 320ms var(--ease); }
 .side-btn .icon { width: 48px; height: 48px; padding: 11px; border-radius: 50%; background: transparent; filter: drop-shadow(0 1px 4px rgb(0 0 0 / 0.88)); }
 .side-btn.on .icon { color: var(--accent); background: transparent; }
 .side-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 8px; }
@@ -123,7 +172,10 @@
 
 /* up-next chip: a quiet glass pill above the caption (desktop + touch) */
 .watch-upnext {
-  position: absolute; left: 16px; bottom: 104px; z-index: 4;
+  /* Above the always-on caption (which occupies the 3-line band at the bottom): the chip
+     and the caption are both bottom-left, and a post with a caption would otherwise bury
+     "Up next". 104px was correct before the caption existed. */
+  position: absolute; left: 16px; bottom: 132px; z-index: 4;
   display: none; align-items: center; gap: 10px; max-width: 320px;
   padding: 6px 14px 6px 6px; border-radius: var(--r-pill); color: #fff;
   background: rgb(10 10 13 / 0.62); border: 1px solid rgb(255 255 255 / 0.12);
@@ -138,7 +190,7 @@
 .upnext-text i { font-style: normal; font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: rgb(255 255 255 / 0.62); }
 .upnext-text b { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @keyframes upnext-in { from { opacity: 0; transform: translateY(8px); } }
-@media (min-width: 900px) { .watch-upnext { left: 28px; bottom: 118px; } }
+@media (min-width: 900px) { .watch-upnext { left: 28px; bottom: 158px; } }
 
 /* unplayable: the poster stays as a dimmed still under a calm card */
 .cell-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; filter: brightness(0.5) saturate(0.75); animation: still-in 420ms var(--ease-soft) both; }

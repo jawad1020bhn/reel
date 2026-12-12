@@ -3,8 +3,8 @@
    with ZERO unwanted cropping or zooming. Information and actions float gracefully
    without eating valuable screen estate.
    Opened from anywhere through EV.VIEWER_OPEN { ids, index, label }. */
-XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedback", "ui.postMenu", "ui.tiles", "ui.keys", "ui.transport", "ui.imageWall", "ui.zoomGesture", "app.catalog", "app.activity", "app.actions", "app.playback", "app.prefs", "app.media", "app.ports.platform", "core.events", "core.domain.events", "core.display.fit", "core.util", "ui.zoomMath"],
-  function (dom, icons, W, mediaFeedback, postMenu, tiles, keys, transport, imageWall, zoomGesture, catalog, activity, actions, playback, prefs, media, platform, events, EV, Fit, util, Z) {
+XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedback", "ui.postMenu", "ui.tiles", "ui.keys", "ui.transport", "ui.imageWall", "ui.zoomGesture", "app.catalog", "app.activity", "app.actions", "app.playback", "app.prefs", "app.media", "app.ports.platform", "core.events", "core.domain.events", "core.display.fit", "core.util", "ui.zoomMath", "ui.viewerTransition"],
+  function (dom, icons, W, mediaFeedback, postMenu, tiles, keys, transport, imageWall, zoomGesture, catalog, activity, actions, playback, prefs, media, platform, events, EV, Fit, util, Z, viewerTransition) {
     "use strict";
     const h = dom.h;
     const S = {
@@ -119,9 +119,33 @@ XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedb
             h("div.viewer-info-card")),
           h("aside.viewer-rail")));
 
-      document.body.appendChild(S.el);
-      document.documentElement.classList.add("has-viewer");
-      requestAnimationFrame(() => S.el && S.el.classList.add("in"));
+      /* Shared-element open: the tile that was tapped is already named `media`, so naming
+         the picture box the same makes the browser morph one box into the other. The mount
+         happens inside the transition's callback, and the viewer is interactive as soon as
+         the DOM is in place — the morph is decoration over live content, not a blocker.
+         Without an origin (a keyboard open, a deep link, a browser without the API) this is
+         the plain append it always was. */
+      const mount = () => {
+        document.body.appendChild(S.el);
+        document.documentElement.classList.add("has-viewer");
+      };
+      /* The destination is the picture box, named the same as the tapped tile. */
+      viewerTransition.setStage(S.el.querySelector(".viewer-media-box"));
+      /* The viewer paints at opacity 0 and fades in. A morph snapshots the "after" state,
+         so it would capture an invisible stage and the picture would arrive as a blank
+         rectangle. When a morph is going to run, make the shell opaque FIRST and let the
+         stage's own snapshot carry the entrance. */
+      if (viewerTransition.canMorph()) S.el.classList.add("vt-morphed");
+      viewerTransition.run(mount).then((morphed) => {
+        if (!S.el) return;
+        if (morphed) S.el.classList.add("in");
+        else { S.el.classList.remove("vt-morphed"); requestAnimationFrame(() => S.el && S.el.classList.add("in")); }
+      }).catch((err) => {
+        /* The mount itself failed (the transition is only decoration around it). Leave the
+           app in a state it can recover from rather than a half-open viewer. */
+        console.error("[viewer] open failed", err);
+        if (S.el && !S.el.isConnected) { S.el = null; document.documentElement.classList.remove("has-viewer"); }
+      });
 
       bindKeys();
       bindGestures();
@@ -151,9 +175,17 @@ XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedb
       S.el = null;
       document.documentElement.classList.remove("has-viewer");
       if (animate) {
-        el.classList.remove("in");
-        setTimeout(() => el.remove(), 180);
+        /* Shrink back into the tile this was opened from, when that tile is still on
+           screen. If it scrolled away or the route changed, the origin is gone and the
+           plain fade is the honest exit. */
+        const stage = el.querySelector(".viewer-media-box");
+        viewerTransition.setStage(stage);
+        viewerTransition.run(() => { el.classList.remove("in"); el.remove(); }).then((morphed) => {
+          if (!morphed) { el.classList.remove("in"); setTimeout(() => el.remove(), 180); }
+          else if (el.isConnected) el.remove();
+        }).catch(() => { /* already gone; the element is detached and the classes are cleared */ });
       } else {
+        viewerTransition.release();
         el.remove();
       }
       events.bus.emit(EV.VIEWER_CLOSED, {});
@@ -164,6 +196,10 @@ XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedb
     function step(d) {
       const n = S.index + d;
       if (n < 0 || n >= S.ids.length) return;
+      /* Same pulse the feed gives a landed swipe: the two surfaces are the same gesture in
+         two places, so they should feel the same. Fires only on a real move, never on the
+         edge that returns early above. */
+      platform.vibrate?.(8);
       S.index = n;
       S.mediaIndex = 0;
       S.captionExpanded = false;
@@ -173,6 +209,7 @@ XR.define("features.viewer", ["ui.dom", "ui.icons", "ui.widgets", "ui.mediaFeedb
     function stepMedia(d) {
       const p = current();
       if (!p || p.media.length <= 1) return;
+      platform.vibrate?.(6);
       S.mediaIndex = (S.mediaIndex + d + p.media.length) % p.media.length;
       render();
     }

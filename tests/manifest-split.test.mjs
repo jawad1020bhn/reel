@@ -24,8 +24,19 @@ const M = (() => {
 
 const kb = (files) => files.reduce((a, f) => a + statSync(new URL("../" + f, import.meta.url)).size, 0) / 1024;
 
-/* Ceilings: the state after the lazy split. Raise these only with a reason in the commit. */
-const EAGER_SCRIPT_KB = 600;
+/* Ceilings: the state after the lazy split. Raise these only with a reason in the commit.
+   604 (was 600): the shared-element viewer opener (ui.viewer-transition, 4.5K) has to be in
+   the eager chain — ui.tile names the tapped tile at the moment of the tap, and tiles are
+   the app's first screen. The same change moved ui.charts (7.3K, used only by the lazy
+   Insights feature) out, so the net effect on first paint was a saving.
+   Ceiling unchanged since, deliberately: the always-on reel caption and the dismiss gesture
+   pushed the chain to 604.4K, so ui.rail (8.4K, needed only by the lazy Discover feature)
+   moved into Discover's bundle instead of raising this again.
+   Then the same audit at 596K found ui.masonry (8.1K), ui.tiles (2.9K) and
+   ui.pullToShuffle (2.2K) — named only by Discover, Library, Creators and Collections, all
+   lazy — still eager. Moving them into those bundles took first paint to ~583K. The
+   ceiling stays 604; the next addition is paid for the same way. */
+const EAGER_SCRIPT_KB = 604;
 const EAGER_STYLE_KB = 130;
 
 test("manifest: a feature's script does not appear in the eager chain", () => {

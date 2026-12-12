@@ -8,7 +8,7 @@
     opts : { width, shape: natural|portrait|poster|square, info: hover|always|never, blur, seenDim, hoverPreview, priority, vibrate(ms),
              tag, onOpen(post, e), onMenu(post, e), onStar(post), onHide(post), onCreator(username), index,
              selectActive(): bool, onToggleSelect(post, e), isSelected(post): bool } */
-XR.define("ui.tile", ["ui.dom", "ui.icons", "ui.preview"], function (dom, icons, preview) {
+XR.define("ui.tile", ["ui.dom", "ui.icons", "ui.preview", "ui.viewerTransition"], function (dom, icons, preview, viewerTransition) {
   "use strict";
   const h = dom.h;
 
@@ -89,6 +89,12 @@ XR.define("ui.tile", ["ui.dom", "ui.icons", "ui.preview"], function (dom, icons,
     syncInfo();
     const open = (e) => {
       if (opts.onToggleSelect && opts.selectActive?.()) { opts.onToggleSelect(post, e); return; }
+      /* Name this tile as the Viewer's origin before the open is dispatched. The browser
+         snapshots on the next frame, and the snapshot is only useful if the shared name is
+         already on the box the user touched. Harmless when the open turns out to be Watch
+         instead of the Viewer: ui.viewerTransition never sets a destination stage, so the
+         name is released without a transition running. */
+      if (!(e && (e.shiftKey || e.altKey)) && kind === "photo") viewerTransition.setOrigin(el);
       opts.onOpen?.(post, e);
     };
     el.addEventListener("click", open);

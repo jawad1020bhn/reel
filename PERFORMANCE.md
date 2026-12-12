@@ -1,9 +1,111 @@
 # Performance follow-up — 2026-11-26
 
+### Leaving the feed (the dismiss gesture)
+
+A downward pull on the first post used to end in the same place as every other downward
+pull: an edge bounce, because `release()` correctly refuses to step to a post that does not
+exist. That left the most universal gesture on a phone — pull down to get out — unimplemented
+on the one surface where a user most wants it.
+
+`gesture.dismiss(dy, velocity, height, atStart)` is the whole decision, and it is pure, so it
+is tested without a DOM: at the top of the feed only, downward only, a pull past
+`min(120px, 18% of the viewport)` or a confident flick (≥44px at >0.55px/ms). It reuses
+`offset()`'s existing rubber band, which already made an impossible pull feel heavy, so the
+gesture telegraphs itself before the release.
+
+On release the deck gets `.watch.is-leaving` — a 240ms transform of the surface itself, not a
+route animation — and then calls the same `nav.back("discover")` the Back button calls. Cost
+is one class and one timeout; reduce-motion skips the travel and fades.
+
+Two bugs avoided rather than created: the `leaving` latch is cleared in `unmount()` (the
+teardown outruns the animation's timers, and a stale flag would make the next visit
+undismissable), and `S.leaving` is reset in `mount()` for the same reason.
+
+### The always-on caption, and what it cost
+
+The caption lived only inside the "Caption & details" card, which is a sheet away. A reels
+feed puts it on the frame. Adding it, plus the dismiss gesture and the viewer's haptics, took
+the eager chain 0.4K past its ceiling.
+
+The ceiling was **not** raised this time. `ui.rail` (8.4K) is required only by the lazy
+Discover feature, so it moved into Discover's bundle; eager fell to ~596K against the same
+604K budget. That is the rule the budget is meant to enforce: an addition to first paint is
+paid for by moving something out. `tests/manifest-split.test.mjs` records both the move and
+the reasoning next to the constant.
+
 This pass preserves the vanilla runtime, file:// support, CSP, visual design,
 and existing Library state restoration. No runtime dependency or bundle was added.
 
+### Only what moves gets a layer
+
+`.cell` carried `will-change: transform` on every mounted cell, for the whole session. The
+feed mounts three, so a phone held three full-screen texture layers — and two of them were
+`visibility: hidden`, contributing nothing but memory the decoder wanted.
+
+The promise now follows the transform: `.cell.is-active` (the one being animated), plus
+every cell while `.watch-track.is-dragging` is set, because a drag moves the track's children
+rather than one cell. Reduced motion drops it entirely. Nothing about the animation changed;
+this is the same slide with a third of the surfaces reserved.
+
+The freeze-frame poster got the same treatment from the other side. `img.cell-frame-poster`
+had no decode hint at all, so a neighbour's 900px poster could decode on the main thread at
+the worst possible moment — mid-swipe. It is now `decoding="async"` with
+`fetchpriority="low"`, and `activate()` raises the one under the active clip to `high`.
+`loading="lazy"` is deliberately *not* used: the window keeps a post ahead warm on purpose,
+and a lazy poster would defer exactly until the swipe reveals it, which is a black frame.
+
+### Paying for first paint by moving, not raising
+
+The ceiling was not the only answer to a 0.4K overshoot. After `ui.rail`, the same audit
+found `ui.masonry` (8.1K), `ui.tiles` (2.9K) and `ui.pullToShuffle` (2.2K) still eager,
+although their only consumers are Discover, Library, Creators and Collections — all four
+lazy. Moving them into those bundles took the eager chain from 596K to **583K** against an
+unchanged 604K budget. `tests/mobile-perf.test.mjs` now fails if any of the three returns to
+the eager list, and checks that each lazy consumer still declares what it uses.
+
+### A note on a cleanup that was almost wrong
+
+An automated pass reported thirteen "dead" classes in `components.css`. Grepping the source
+showed ten of them were composed at runtime: `"btn-" + kind` in Discover (`btn-light`,
+`btn-glass`), `"toast-" + kind` in `ui/toast.js`, `"dialog-" + size` in `ui/dialog.js`, and
+`"rail-" + opts.size` in `ui/rail.js`. Deleting them would have broken Discover's spotlight
+buttons, every toast colour, and every dialog size — silently, since nothing names the class
+in source. Only `segmented-sm` was genuinely unreachable (no caller ever passes
+`size: "sm"` to a segmented control) and only 125 bytes went. The general lesson is recorded
+here because it will come up again: **a class name that appears nowhere in `src` is evidence
+of a string, not of dead code.**
+
 ## What changed
+
+### Swipe physics (the feel gap)
+
+Three details made the feed read as "web" next to a native one, and none of them was the
+animation vocabulary:
+
+- The settle was `remaining / velocity` with a 180ms floor. After a flick `remaining` is
+  almost the whole viewport, so **the harder you threw, the longer it took** — the opposite
+  of every native feed. It is now momentum-led: 340ms coasting, 110ms for a throw, bounded
+  by a distance term so a nudge from the edge is quicker than a full travel.
+- A landing now pulses 8ms on devices with a vibration motor. Confirmation you can feel is
+  most of what separates an app from a page, and it fires only on a committed move — not on
+  an edge bounce, not on a cancelled drag.
+- Save moved into the rail with a state you can see (filled icon, accent colour,
+  `aria-pressed`), instead of living only in a `⋯` menu behind a toast that disappears.
+
+### A shared-element Viewer
+
+Tapping a photo used to fade a new overlay in over a fresh DOM, which reads as a page
+appearing. Now the tapped tile and the viewer's picture box carry the same
+`view-transition-name`, so the browser interpolates one rectangle into the other and the
+pixels actually travel. `ui.viewerTransition` owns only that naming protocol — the tile and
+the viewer may not import each other, so neither can own it.
+
+Three guards worth keeping: the viewer pre-paints opaque when a morph is going to run (a
+snapshot of an `opacity: 0` stage would arrive as a blank rectangle); every enter is paired
+with a release that clears both names (`view-transition-name` promotes an element to its own
+snapshot, so a stale name on a recycled tile is a latent layout bug); and `run()` always
+returns a promise, never throws synchronously, so a failed mount reaches the caller's
+`catch` instead of becoming an unhandled rejection.
 
 ### A pool of warm decoders (the reels gap)
 
@@ -169,9 +271,13 @@ stay smooth, for a saving that does not exist here.
 
 ## Left on the table
 
-- **No minification.** 579K of source is served as written. A build step that only
-  concatenates and minifies the manifest lists would cut it to roughly a third
-  without changing a line of runtime code, but it breaks the file:// guarantee and
-  is a decision for the project, not a refactor.
-- **`ui/charts.js` (7.3K) is eager** for a module only Insights and History use.
-  Moving it needs the lazy feature's `scripts` order to carry a shared module.
+- **No minification.** ~583K of source is served as written. A build step that only
+  concatenates and minifies would cut it to roughly a third without changing a line of
+  runtime code, but it breaks the file:// guarantee and is a decision for the project, not
+  a refactor.
+- **The quiet half of the layer budget is now handled** (see "Only what moves gets a
+  layer"), and `ui.charts.js` was already moved into the Insights/History bundles.
+- **What is left is small.** `src/lazy`-adjacent modules reachable only through a lazy
+  feature are gone from the eager list; the remaining eager files are either boot
+  (kernel, shell, catalog, storage) or Watch itself. Further gains need a build step or a
+  feature split, not a manifest edit.

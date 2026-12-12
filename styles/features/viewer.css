@@ -713,3 +713,36 @@
 @media (max-width: 900px) {
   .viewer-wall { padding: max(10px, var(--inset-t)) 10px max(10px, var(--inset-b)); }
 }
+
+/* ---------------------------------------------------------- shared-element open --
+   The Viewer grows out of the tile that was opened and shrinks back into it. Both boxes
+   carry `view-transition-name: media` when the morph runs (ui.viewerTransition names
+   them), so the browser interpolates the tile's rect into the picture box's rect — the
+   pixels travel, which is the difference between "a page appeared" and "the photo opened".
+
+   The tile is a small, rounded, cropped card; the stage is a large, rounded, contained
+   box. Letting them morph directly is exactly the effect — no transform tricks, and the
+   box-shadow/radius come along for the ride. Duration is short on purpose: a morph that
+   outlasts the finger's expectation reads as a loading delay. */
+@supports (view-transition-name: media) {
+  ::view-transition-group(media) {
+    animation-duration: 260ms;
+    animation-timing-function: cubic-bezier(.22, 1, .36, 1);
+  }
+  ::view-transition-old(media),
+  ::view-transition-new(media) {
+    /* keep the contents crisp while the box changes size */
+    height: 100%; width: 100%;
+    object-fit: cover;
+    animation-duration: 200ms;
+  }
+  ::view-transition-old(media) { animation-timing-function: var(--ease-soft); }
+  ::view-transition-new(media) { animation-timing-function: var(--ease); }
+}
+/* During a morph the shell is opaque from the first frame (see the open path in
+   features/viewer): the entrance is the stage travelling from the tile, and a cross-fade
+   on top of it would double the motion. */
+.viewer.vt-morphed { opacity: 1; transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(media) { animation: none !important; }
+}

@@ -7,7 +7,7 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
     const h = dom.h;
     const WINDOW = 2;
     const IDLE_AFTER = 3500;   // stillness before the chrome fades
-    const S = { host: null, root: null, track: null, ids: [], index: 0, cells: new Map(), label: "", spec: null, fitOverride: null, offs: [], seenTimer: 0, lastNav: 0, wheelAcc: 0, wheelTimer: 0, els: {}, endCard: null, infoOpen: false, nextCancelled: false, nextT: 0, nextEnd: 0, posAt: 0, visit: null, wall: null, wallEl: null };
+    const S = { host: null, root: null, track: null, ids: [], index: 0, cells: new Map(), label: "", spec: null, fitOverride: null, offs: [], seenTimer: 0, lastNav: 0, wheelAcc: 0, wheelTimer: 0, els: {}, endCard: null, infoOpen: false, nextCancelled: false, nextT: 0, nextEnd: 0, posAt: 0, visit: null, wall: null, wallEl: null, leaving: false };
 
     /* -------------------------------------------------------- attention -- */
     /* One visit = a post held the screen. The moment it stops being the active cell
@@ -142,6 +142,7 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
     /* -------------------------------------------------------------- mount -- */
     function mount(outlet, route) {
       S.host = outlet;
+      S.leaving = false;
       resolveContext(route);
       S.fitOverride = null;
       const track = h("div.watch-track");
@@ -152,11 +153,25 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
           W.iconBtn("fit", "Fit / fill (x)", () => cycleFit(), { cls: "watch-fit" }),
           W.iconBtn("sliders", "Player options", () => playerOptions(), { cls: "watch-options" })));
       const side = h("div.watch-side",
+        /* Save sits in the rail, not only in the ⋯ menu: it is the one action a reels
+           feed is judged on, and it has to be one tap with a state you can see. The
+           button carries its own on/off affordance — the heart, the class, and
+           `aria-pressed` — so the confirmation is the control itself rather than a toast
+           that has to be read before it disappears. */
+        h("button.side-btn.side-save", { "aria-label": "Save", "aria-pressed": "false", title: "Save (s)", onclick: (e) => { e.stopPropagation(); toggleStar(); syncSave(); } },
+          icons.icon("heart", 26), h("span.side-label", "Save")),
         h("button.side-btn.side-mute", { "aria-label": "Mute / unmute", title: "Mute (m)", onclick: () => playback.toggleMuted() }, icons.icon(playback.muted ? "mute" : "volume", 26), h("span.side-label", "Sound")),
         h("button.side-btn.side-info", { "aria-label": "Caption and details", title: "Caption & details (i)", onclick: (e) => { e.stopPropagation(); toggleInfo(); } }, icons.icon("info", 26), h("span.side-label", "Info")),
         h("button.side-btn.side-options", { "aria-label": "Player options", title: "Player options", onclick: (e) => { e.stopPropagation(); playerOptions(); } }, icons.icon("sliders", 26), h("span.side-label", "Options")),
         h("button.side-btn", { "aria-label": "Post actions", title: "More", onclick: (e) => { const p = current(); if (p) postMenu.open(p, e.currentTarget, { ids: S.ids, index: S.index, label: S.label, noWatch: true, noOpen: true }); } }, icons.icon("more", 26), h("span.side-label", "More")));
       const arrows = h("div.watch-arrows", W.iconBtn("chevronUp", "Previous (↑)", () => go(-1), { cls: "watch-arrow watch-arrow-up", size: 24 }), W.iconBtn("chevronDown", "Next (↓)", () => go(1), { cls: "watch-arrow watch-arrow-down", size: 24 }));
+      /* The caption, always on screen, the way a reels feed shows it — not only inside a
+         card you have to find. Two lines by default, and the whole thing is a button: the
+         first tap opens the full caption rather than requiring a trip to the ⋯ menu. It
+         sits above the transport bar in normal flow of the bottom band so it can never
+         overlap the scrubber. */
+      const caption = h("button.watch-caption", { type: "button", onclick: (e) => { e.stopPropagation(); openInfo(); } },
+        h("b.watch-caption-user"), h("span.watch-caption-text"));
       const hud = h("div.watch-hud");
       const upnext = h("button.watch-upnext", { title: "Up next (↓)", onclick: () => go(1) });
       const info = h("div.watch-info-card");
@@ -168,7 +183,7 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
         h("div.nextup-actions",
           W.btn("Next", { icon: "chevronDown", kind: "primary", onClick: (e) => { e.stopPropagation(); fireNext(); } }),
           W.btn("Cancel", { icon: "x", onClick: (e) => { e.stopPropagation(); cancelNext(); } })));
-      const root = h("div.watch", { tabindex: "-1" }, track, top, side, arrows, hud, upnext, info, nextup, h("div.watch-heart", icons.icon("heart", 96, { filled: true })), h("div.watch-seekflash"));
+      const root = h("div.watch", { tabindex: "-1" }, track, top, side, arrows, caption, hud, upnext, info, nextup, h("div.watch-heart", icons.icon("heart", 96, { filled: true })), h("div.watch-seekflash"));
       outlet.appendChild(root);
       S.root = root; S.track = track; S.els = { top, side, arrows, hud, upnext, info, nextup, counter: top.querySelector(".watch-counter"), label: top.querySelector(".watch-label") };
       S.infoOpen = false; S.nextCancelled = false;
@@ -181,7 +196,7 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       S.offs = [
         unbindGestures,
         events.bus.on(EV.POST_DELETED, ({ id }) => { if (S.ids.includes(id)) { feed.clear(); nav.go("library"); } }),
-        events.bus.on(EV.ACTIVITY_CHANGED, () => { if (S.infoOpen) renderInfo(); }),
+        events.bus.on(EV.ACTIVITY_CHANGED, () => { if (S.infoOpen) renderInfo(); syncSave(); }),
         events.bus.on(EV.PLAYBACK_CHANGED, ({ muted }) => dom.replace(side.querySelector(".side-mute"), icons.icon(muted ? "mute" : "volume", 26), h("span.side-label", muted ? "Muted" : "Sound"))),
         events.bus.on(EV.PREFS_CHANGED, ({ patch }) => { if ("fit" in patch) { S.fitOverride = null; S.cells.forEach((c) => c.fit(fitMode())); } if ("preload" in patch || "preloadDepth" in patch) warmWindow(); }),
         dom.on(window, "resize", dom.rafThrottle(() => S.cells.forEach((c) => c.fit(fitMode())))),
@@ -223,6 +238,9 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       feed.setIndex(S.index);
       S.endCard?.remove(); S.endCard = null;
       closeWall();
+      /* the leave animation is waiting on timers that this teardown outruns; a stale flag
+         would make the next visit unable to dismiss */
+      S.leaving = false;
       S.root = null; S.host = null; S.track = null;
       idle.stop();
       killNextup(); S.infoOpen = false;
@@ -305,6 +323,8 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
         if (Math.abs(i - S.index) === 1 && i > S.index) c.prepare();
       }
       S.cells.get(S.index)?.activate();
+      syncSave();
+      syncCaption();
       S.els.counter.textContent = S.ids.length ? `${S.index + 1} / ${S.ids.length}` : "";
       renderUpNext();
       S.els.arrows.querySelector(".watch-arrow-up").disabled = S.index <= 0;
@@ -353,6 +373,11 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       if (next > S.ids.length) return false;
       if (next === S.ids.length && !S.endCard) return false;
       S.lastNav = Date.now();
+      /* A landing is confirmation, and on a phone confirmation is felt. The pulse fires on
+         a committed move only — not on an edge bounce, and not on a cancelled drag — so it
+         means exactly one thing. Cost is one call; the platform port already no-ops where
+         there is no vibration motor. */
+      platform.vibrate?.(8);
       if (moving) { S.infoOpen = false; S.els.info.classList.remove("on"); killNextup(); }
       endVisit();
       S.index = next;
@@ -371,6 +396,32 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
     }
     function jump(i) { endVisit(); S.index = util.clamp(i, 0, S.ids.length - 1); for (const c of S.cells.values()) c.destroy(); S.cells.clear(); renderWindow(); poke(); }
     function bounce() { const track = S.track; track?.classList.add("bounce"); setTimeout(() => track?.classList.remove("bounce"), 300); }
+    /* Released out of the feed: the whole surface slides down and the deck leaves, the way
+       a sheet is flicked away. The comment card is closed on the way out so a re-entry does
+       not open onto a stale card, and the route goes back the same way the Back button
+       does — this is the gesture for a button that already exists, not a new exit. */
+    function dismiss() {
+      if (S.leaving) return;
+      S.leaving = true;
+      const root = S.root;
+      const still = () => {
+        if (!S.leaving) return;
+        S.leaving = false;
+        S.root?.classList.remove("is-leaving");
+        if (S.infoOpen) closeInfo();
+        nav.back("discover");
+      };
+      if (!root || document.documentElement.dataset.motion === "reduce" || platform.reducedMotion?.()) {
+        root?.classList.add("is-leaving");
+        raf2(still);
+        return;
+      }
+      /* let the finger's throw finish the travel instead of snapping to a fixed slot */
+      root.style.setProperty("--watch-settle", "240ms");
+      raf2(() => { if (root) root.classList.add("is-leaving"); });
+      setTimeout(still, 240);
+    }
+    function raf2(fn) { requestAnimationFrame(() => requestAnimationFrame(fn)); }
     function endCard() {
       return h("section.cell.cell-end", h("div.end-card", icons.icon("check", 40), h("h2", "You're all caught up"), h("p.muted", `${S.ids.length} posts · ${S.label}`),
         h("div.end-actions", W.btn("Shuffle more", { icon: "shuffle", kind: "primary", onClick: () => actions.shufflePlay() }), W.btn("Unseen shorts", { icon: "zap", onClick: () => { const list = catalog.query({ kind: "short", state: "unseen", sort: "random", seed: Date.now() % 9999 }).items.map((p) => p.id); if (list.length) { feed.set(list, 0, { label: "Unseen shorts" }); jump(0); S.label = "Unseen shorts"; S.els.label.textContent = S.label; } else actions.toast("No unseen shorts left"); } }), W.btn("Back", { icon: "arrowLeft", onClick: () => nav.back("discover") }))));
@@ -559,6 +610,30 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       armIdle();
     }
     function toggleStar() { const p = current(); if (!p) return; const on = actions.star(p); if (on) heart(); }
+    /* The always-on caption. Empty text hides the whole band rather than leaving a gap,
+       and the caption is truncated with CSS (-webkit-line-clamp) so the DOM never carries
+       the full text twice — the card still has the readable version with links. */
+    function syncCaption() {
+      const el = S.root?.querySelector(".watch-caption");
+      if (!el) return;
+      const p = current();
+      const text = (p?.text || "").trim();
+      if (!p || !text) { el.hidden = true; return; }
+      el.hidden = false;
+      el.querySelector(".watch-caption-user").textContent = "@" + p.author.username;
+      el.querySelector(".watch-caption-text").textContent = text;
+      el.setAttribute("aria-label", `Caption from ${p.author.name || p.author.username} — open for details`);
+    }
+    /* The rail's save button reflects the post actually on screen — including when the
+       star came from somewhere else (keyboard, ⋯ menu, the tile behind it). */
+    function syncSave() {
+      const btn = S.root?.querySelector(".side-save");
+      if (!btn) return;
+      const on = !!current() && activity.isStarred(current().id);
+      btn.classList.toggle("is-on", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      btn.setAttribute("aria-label", on ? "Saved — tap to remove" : "Save");
+    }
     function heart() { const el = S.root.querySelector(".watch-heart"); el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); platform.vibrate(15); }   /* "mark": the same weight as any other save */
     /** double-tap feedback: a pill at the finger, pointing where the video went */
     function seekFlash(text, x, y, side) {
@@ -705,6 +780,9 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
              long one takes the time it needs. Reduce-motion snaps instead. */
           const reduced = platform.reducedMotion?.() || document.documentElement.dataset.motion === "reduce";
           root.style.setProperty("--watch-settle", (reduced ? 0 : gesture.duration(delta ? H() - Math.abs(shown) : shown, velocity)) + "ms");
+          /* released downwards on the first post: there is nothing above, so the pull
+             means "leave" rather than "go back one" */
+          if (gesture.dismiss(dy, velocity, H(), S.index === 0)) { dismiss(); return; }
           if (!delta || !go(delta)) position(0);
         } else if (d.axis === "x" && d.carousel) {
           const w = d.carousel.clientWidth;
@@ -806,7 +884,7 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       b("l", () => { S.cells.get(S.index)?.seekBy(10); flash("+10s"); }, "Seek +10s");
       b("q", () => queueSheet(), "Up next list");
       b("h", () => { S.cells.get(S.index)?.seekBy(-10); flash("−10s"); }, "Seek −10s");
-      b("s", () => toggleStar(), "Star");
+      b("s", () => { toggleStar(); syncSave(); }, "Star");
       b("c", () => { const p = current(); if (p) actions.addToCollection(p.id); }, "Add to collection");
       b("o", () => { const p = current(); if (p) actions.openOnX(p); }, "Open original post");
       b("m", () => playback.toggleMuted(), "Mute / unmute");

@@ -19,9 +19,9 @@ window.XREELS_MANIFEST = {
   /* Optional feature JS/CSS is loaded on first navigation (or palette use).
      Keeping paths here preserves the single-manifest and file:// guarantees. */
   lazyFeatures: [
-    { id: "creators", title: "Creators", icon: "users", route: "/creators/:user?", nav: true, order: 40, key: "c", back: true, scripts: ["src/features/creators/index.js"], styles: ["styles/features/creators.css"] },
-    { id: "collections", title: "Collections", icon: "folder", route: "/collections/:id?", nav: true, order: 50, key: "o", back: true, scripts: ["src/features/collections/index.js"], styles: ["styles/features/collections.css"] },
-    { id: "insights", title: "Insights", icon: "chart", route: "/insights", nav: true, order: 60, key: "i", scripts: ["src/features/insights/index.js"], styles: ["styles/features/insights.css"] },
+    { id: "creators", title: "Creators", icon: "users", route: "/creators/:user?", nav: true, order: 40, key: "c", back: true, scripts: ["src/ui/masonry.js", "src/ui/tiles.js", "src/features/creators/index.js"], styles: ["styles/features/creators.css"] },
+    { id: "collections", title: "Collections", icon: "folder", route: "/collections/:id?", nav: true, order: 50, key: "o", back: true, scripts: ["src/ui/masonry.js", "src/ui/tiles.js", "src/features/collections/index.js"], styles: ["styles/features/collections.css"] },
+    { id: "insights", title: "Insights", icon: "chart", route: "/insights", nav: true, order: 60, key: "i", scripts: ["src/ui/charts.js", "src/features/insights/index.js"], styles: ["styles/features/insights.css"] },
     /* secondary (order ≥ 100): it joins the header's utility icons, the tablet chip
        rail and the phone "More" sheet instead of squeezing a seventh link into the
        desktop nav, which is already at its width at 1024px */
@@ -36,8 +36,8 @@ window.XREELS_MANIFEST = {
        belongs to discover). /watch no longer pays for the library it will not show.
        The outlet renders a skeleton while a lazy route loads, and gives a cold deep
        link one immediately instead of an empty screen. */
-    { id: "discover", title: "Discover", icon: "compass", route: "/discover", nav: true, order: 10, key: "d", scripts: ["src/features/discover/index.js"], styles: ["styles/editorial.css", "styles/features/discover.css"] },
-    { id: "library", title: "Library", icon: "grid", route: "/library", nav: true, order: 20, key: "l", scripts: ["src/features/library/index.js"], styles: ["styles/features/library.css"] },
+    { id: "discover", title: "Discover", icon: "compass", route: "/discover", nav: true, order: 10, key: "d", scripts: ["src/ui/tiles.js", "src/ui/pull-to-shuffle.js", "src/ui/rail.js", "src/features/discover/index.js"], styles: ["styles/editorial.css", "styles/features/discover.css"] },
+    { id: "library", title: "Library", icon: "grid", route: "/library", nav: true, order: 20, key: "l", scripts: ["src/ui/masonry.js", "src/ui/tiles.js", "src/ui/pull-to-shuffle.js", "src/features/library/index.js"], styles: ["styles/features/library.css"] },
     { id: "import", title: "Import", icon: "upload", route: "/import", nav: true, order: 120, key: "m", scripts: ["src/features/import/index.js"], styles: ["styles/features/import.css"] },
     { id: "palette", title: "Command palette", icon: "command", route: null, nav: false, order: 950, scripts: ["src/features/palette/index.js"], styles: ["styles/features/palette.css"] },
   ],
@@ -107,6 +107,7 @@ window.XREELS_MANIFEST = {
     "src/ui/menu.js",
     "src/ui/idle.js",
     "src/ui/video-pool.js",
+    "src/ui/viewer-transition.js",
     "src/ui/press.js",
     "src/ui/widgets.js",
     "src/ui/media-feedback.js",
@@ -115,15 +116,10 @@ window.XREELS_MANIFEST = {
     "src/ui/image-wall.js",
     "src/ui/zoom-math.js",
     "src/ui/zoom-gesture.js",
-    "src/ui/charts.js",
     "src/ui/keys.js",
-    "src/ui/pull-to-shuffle.js",
     "src/ui/preview.js",
     "src/ui/tile.js",
-    "src/ui/masonry.js",
-    "src/ui/rail.js",
     "src/ui/post-menu.js",
-    "src/ui/tiles.js",
     "src/shell/theme.js",
     "src/shell/layout.js",
     "src/shell/outlet.js",
