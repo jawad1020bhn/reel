@@ -1541,7 +1541,8 @@ interface DomProps {
   class?: string;
   className?: string;
   id?: string;
-  style?: Record<string, string>;
+  /** A number is written as-is (`--i: 3`); null/undefined skips the property. */
+  style?: Record<string, string | number | null | undefined>;
   dataset?: Record<string, string>;
   html?: string;
   text?: string;
@@ -2029,4 +2030,246 @@ interface ViewerTransitionModule {
   release(): void;
   run(change: () => void, opts?: { onDone?(): void }): Promise<boolean>;
   isOrigin(el: Element | null): boolean;
+}
+
+/* --- ui.zoomMath / ui.imageWallMath -------------------------------------------- */
+
+interface ZoomMathModule {
+  MIN: number;
+  MAX: number;
+  STEPS: number[];
+  fitted(boxW: number, boxH: number, nw: number, nh: number): ZoomSize;
+  limits(boxW: number, boxH: number, drawnW: number, drawnH: number, scale: number): ZoomLimits;
+  clampPan(state: ZoomState, box: ZoomBox): ZoomState;
+  zoomAt(state: ZoomState, nextScale: number, px: number, py: number, box: ZoomBox): ZoomState;
+  zoomCenter(state: ZoomState, nextScale: number, box: ZoomBox): ZoomState;
+  toggleClimb(state: ZoomState, px: number, py: number, box: ZoomBox): ZoomState;
+  pan(state: ZoomState, dx: number, dy: number, box: ZoomBox): ZoomState;
+  reset(): ZoomState;
+  isZoomed(state: ZoomState | null | undefined): boolean;
+  settle(state: ZoomState, box: ZoomBox): ZoomState;
+  transform(state: ZoomState): string;
+  percent(state: ZoomState): number;
+  isTap(dt: number, travel: number): boolean;
+}
+
+/* --- ui.zoomGesture ------------------------------------------------------------ */
+
+interface ZoomGestureOptions {
+  img: HTMLImageElement;
+  /** Owns the coordinates and receives the pointer events. */
+  surface: HTMLElement | null;
+  onZoomChange?(state: ZoomState, zoomed: boolean): void;
+  /** A single tap that was not the first half of a double tap. */
+  onTap?(): void;
+  onHint?(): void;
+  /** The caller can veto every gesture (e.g. the feed is blocked). */
+  isZoomedOut?(): boolean;
+}
+
+interface ZoomGestureHandle {
+  box(): ZoomBox;
+  state(): ZoomState;
+  set(next: ZoomState): void;
+  zoomed(): boolean;
+  zoomBy(factor: number): void;
+  pan(dx: number, dy: number): void;
+  toggle(): void;
+  reset(): void;
+  destroy(): void;
+}
+
+interface ZoomGestureModule { bindZoomGesture(opts: ZoomGestureOptions): ZoomGestureHandle }
+
+/* --- ui.mediaFeedback ---------------------------------------------------------- */
+
+type MediaFeedbackPhase = "idle" | "loading" | "buffering" | "slow" | "offline" | "reconnect" | "error";
+
+interface MediaFeedbackState { phase: MediaFeedbackPhase; failed: boolean }
+
+interface MediaFeedbackObserveOptions {
+  image?: boolean;
+  fallback?: string;
+  onChange?(state: MediaFeedbackState): void;
+}
+
+interface MediaFeedbackControl {
+  readonly state: MediaFeedbackState;
+  begin(): void;
+  setActive(value: boolean): void;
+  destroy(): void;
+}
+
+interface MediaFeedbackCreateOptions extends MediaFeedbackObserveOptions {
+  retry?(): void;
+  next?(): void;
+  open?(): void;
+  openLabel?: string;
+  hide?(): void;
+  failureClass?: string;
+  actionsClass?: string;
+}
+
+interface MediaFeedbackHandle extends MediaFeedbackControl { el: HTMLElement }
+
+interface MediaFeedbackModule {
+  observe(target: HTMLImageElement | HTMLVideoElement, opts?: MediaFeedbackObserveOptions): MediaFeedbackControl;
+  create(target: HTMLImageElement | HTMLVideoElement, options?: MediaFeedbackCreateOptions): MediaFeedbackHandle;
+}
+
+/* --- ui.imageWallMath / ui.imageWall ------------------------------------------- */
+
+interface ImageWallMathModule {
+  window(length: number, index: number, size?: number): WallWindow;
+  columns(width: number, min?: number, max?: number): number;
+  move(cursor: number, key: string, columns: number, total: number): number;
+}
+
+interface ImageWallOptions {
+  ids: string[];
+  index: number;
+  label?: string;
+  host: HTMLElement;
+  media: { thumb(media: Media, width: number): string; lazy?(img: HTMLImageElement, src: string): void };
+  catalog: { post(id: string): Post | null };
+  render?: { icon(name: string, size?: number, opts?: { filled?: boolean }): SVGSVGElement };
+  /** The caller jumps its own stage; the wall has already closed. */
+  onPick?(index: number): void;
+  onClose?(): void;
+}
+
+interface ImageWallHandle {
+  el: HTMLElement;
+  build(from: number): void;
+  close(): void;
+  isOpen(): boolean;
+  readonly from: number;
+}
+
+interface ImageWallModule {
+  openImageWall(opts: ImageWallOptions): ImageWallHandle | null;
+  SIZE: number;
+}
+
+/* --- ui.charts ----------------------------------------------------------------- */
+
+interface ChartBar { label: string; value: number; hint?: string; short?: string; muted?: boolean; color?: string }
+
+interface ChartBarsOptions {
+  height?: number;
+  color?: string;
+  /** Bars become keyboard-reachable buttons when this is set. */
+  onClick?(d: ChartBar, i: number): void;
+  maxLabels?: number;
+  format?(v: number): string;
+  minBar?: number;
+  grid?: boolean;
+}
+
+interface ChartHbarsOptions {
+  color?: string;
+  onClick?(d: ChartBar): void;
+  format?(v: number): string;
+}
+
+interface ChartDonutOptions { size?: number; thickness?: number }
+
+interface ChartCalendarDay { date: Date; value: number }
+
+interface ChartCalendarOptions {
+  onClick?(d: ChartCalendarDay): void;
+  color?: string;
+}
+
+interface ChartsModule {
+  bars(data: ChartBar[], opts?: ChartBarsOptions): SVGSVGElement;
+  hbars(data: ChartBar[], opts?: ChartHbarsOptions): HTMLElement;
+  donut(data: ChartBar[], opts?: ChartDonutOptions): SVGSVGElement;
+  heat(values: number[], labels?: string[], opts?: { color?: string }): HTMLElement;
+  calendar(days: ChartCalendarDay[], opts?: ChartCalendarOptions): HTMLElement;
+  legend(data: ChartBar[]): HTMLElement;
+}
+
+/* --- ui.masonry ---------------------------------------------------------------- */
+
+/** What render() hands back: the root, and the two lifecycle hooks the layout calls. */
+interface MasonryItem {
+  el: HTMLElement;
+  update?(): void;
+  destroy?(): void;
+}
+
+interface MasonryRect { x: number; y: number; w: number; h: number }
+
+type MasonryDirection = "up" | "down" | "left" | "right";
+
+interface MasonryOptions<T> {
+  /** The scrolling element; defaults to the nearest overflow ancestor, else window. */
+  scroller?: HTMLElement | Window;
+  colMin?: number;
+  gap?: number;
+  minCols?: number;
+  maxCols?: number;
+  overscan?: number;
+  aspectOf?(item: T): number;
+  extraHeight?(item: T): number;
+  render(item: T, index: number, colWidth: number): MasonryItem;
+}
+
+interface MasonryHandle<T> {
+  readonly items: T[];
+  setItems(list: T[]): void;
+  relayout(): void;
+  refresh(): void;
+  each(fn: (api: MasonryItem, index: number) => void): void;
+  mounted(): number;
+  positionOf(index: number): MasonryRect | null;
+  scrollToIndex(index: number, opts?: { behavior?: ScrollBehavior }): void;
+  neighbour(index: number, dir: MasonryDirection): number;
+  focusIndex(index: number): void;
+  destroy(): void;
+}
+
+interface MasonryModule {
+  createMasonry<T>(host: HTMLElement, opts: MasonryOptions<T>): MasonryHandle<T>;
+}
+
+/* --- ui.rail ------------------------------------------------------------------- */
+
+interface RailAction {
+  label?: string;
+  icon?: string;
+  title?: string;
+  run(e: Event): void;
+}
+
+interface RailOptions<T> {
+  id?: string;
+  title: string;
+  hint?: string;
+  icon?: string;
+  actions?: RailAction[];
+  items?: T[];
+  size?: "sm" | "md" | "lg" | "";
+  rank?: number;
+  /** Paint shaped ghosts and build the real cards only as the shelf approaches. */
+  lazy?: boolean;
+  skeleton?: number;
+  render(item: T, i: number): MasonryItem;
+}
+
+interface RailHandle<T> {
+  el: HTMLElement;
+  track: HTMLElement;
+  items: T[];
+  setSkeleton(n: number): void;
+  setItems(items: T[]): void;
+  setItemsProgressively(items: T[], chunk?: number): void;
+  reveal(): void;
+  each(fn: (api: MasonryItem) => void): void;
+  destroy(): void;
+}
+
+interface RailModule {
+  createRail<T>(opts: RailOptions<T>): RailHandle<T>;
 }

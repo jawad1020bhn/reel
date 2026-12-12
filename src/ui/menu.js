@@ -1,5 +1,5 @@
-/* ui.menu — popover menus anchored to an element or a pointer position.
-   menu.open(anchorOrEvent, [{label, icon, run, danger, disabled, checked, sep}]) */
+/* ui.menu — popover menus anchored to an element or a pointer position; sheet mode
+   on touch and narrow screens. See MenuModule for the item shape. */
 XR.define("ui.menu", ["ui.dom", "ui.icons", "ui.overlayHistory", "core.i18n"], function (dom, icons, overlay, i18n) {
   /* On touch devices / narrow screens the menu renders as a bottom sheet (native-app feel). */
   "use strict";

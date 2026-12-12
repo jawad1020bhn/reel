@@ -1,7 +1,6 @@
-/* ui.tile — the post card used by rails and grids: a 10px-radius artwork card with an
-   always-on readability scrim, dark meta chips, a crimson corner tag for fresh saves,
-   and a 500ms hover-intent that opens the floating preview card (ui.preview) instead
-   of scaling the tile. See TileContext / TileOptions / TileHandle. */
+/* ui.tile — the post card used by rails and grids: artwork with an always-on scrim,
+   dark meta chips, a corner tag for fresh saves, and a 500ms hover-intent that opens
+   the floating preview (ui.preview) instead of scaling. See TileOptions. */
 XR.define("ui.tile", ["ui.dom", "ui.icons", "ui.preview", "ui.viewerTransition"], function (dom, icons, preview, viewerTransition) {
   "use strict";
   const h = dom.h;
@@ -65,9 +64,8 @@ XR.define("ui.tile", ["ui.dom", "ui.icons", "ui.preview", "ui.viewerTransition"]
     }, h("div.tile-media", h("span.tile-skel", { "aria-hidden": "true" }), img, h("div.tile-scrim"), badges, tag, star, progress, more, check, kind === "short" || kind === "long" ? h("span.tile-play", icons.icon("play", 24, { filled: true })) : null), info);
     const opener = h("button.tile-open", { type: "button", "aria-label": `${post.author.name}: ${post.text ? post.text.slice(0, 80) : kind}` });
     el.querySelector(".tile-media").prepend(opener);
-    /* Hover-only metadata is a closed supplementary interface, not invisible
-           interactive content. Make it inert until pointer/keyboard focus reveals
-           it. Compact phone rows and the explicit Always preference stay exposed. */
+    /* Hover-only metadata is supplementary, not invisible interactive content: inert
+           until pointer/keyboard focus reveals it. Compact phone rows and Always stay exposed. */
     let infoFocusFrame = 0;
     function syncInfo() {
       if (!info) return;

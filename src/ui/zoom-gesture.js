@@ -17,14 +17,15 @@
    The maths is ui.zoomMath (pure, unit-tested); this is the wiring. */
 XR.define("ui.zoomGesture", ["ui.zoomMath"], function (Z) {
   "use strict";
-
   function bindZoomGesture(opts) {
     const { img, surface } = opts;
     const listeners = [];
     let state = Z.reset();
-    let pinch = null, panning = null, lastTap = 0, tapStart = null;
+    let pinch = null;
+    let panning = null;
+    let lastTap = 0;
+    let tapStart = null;
     const pointers = new Map();
-
     const box = () => {
       const r = surface?.getBoundingClientRect?.() || { width: 0, height: 0 };
       return { w: r.width, h: r.height };
@@ -48,7 +49,6 @@ XR.define("ui.zoomGesture", ["ui.zoomMath"], function (Z) {
       state = Z.isZoomed(next) ? Z.clampPan(next, geom()) : Z.reset();
       paint();
     }
-
     const pointAt = (e) => {
       const r = surface?.getBoundingClientRect?.() || { left: 0, top: 0, width: 0, height: 0 };
       return { x: e.clientX - r.left - r.width / 2, y: e.clientY - r.top - r.height / 2 };
@@ -58,7 +58,6 @@ XR.define("ui.zoomGesture", ["ui.zoomMath"], function (Z) {
       const dx = a.x - b.x, dy = a.y - b.y;
       return { dist: Math.hypot(dx, dy) || 1, mid: pointAt({ clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 }) };
     };
-
     function down(e) {
       if (e.pointerType === "mouse" && e.button !== 0) return;
       if (opts.isZoomedOut?.()) return;
@@ -78,14 +77,14 @@ XR.define("ui.zoomGesture", ["ui.zoomMath"], function (Z) {
       if (!pointers.has(e.pointerId)) return;
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pinch && pointers.size >= 2) {
-        e.preventDefault?.();
+        e.preventDefault();
         const now = pinchState();
         state = Z.zoomAt(pinch.base, pinch.base.scale * (now.dist / pinch.dist), now.mid.x, now.mid.y, geom());
         paint();
         return;
       }
       if (panning) {
-        e.preventDefault?.();
+        e.preventDefault();
         state = Z.pan(panning.base, e.clientX - panning.x, e.clientY - panning.y, geom());
         paint();
       }
@@ -114,10 +113,11 @@ XR.define("ui.zoomGesture", ["ui.zoomMath"], function (Z) {
             set(Z.toggleClimb(state, p.x, p.y, geom()));
             lastTap = 0;
             opts.onHint?.();
-          } else {
+          }
+          else {
             lastTap = now;
             /* a single tap is the screen's own action (Viewer: fit; Watch: its
-               gesture layer decides) — never fired while inspecting a zoom */
+                           gesture layer decides) — never fired while inspecting a zoom */
             setTimeout(() => {
               if (lastTap !== now) return;
               lastTap = 0;
@@ -137,8 +137,8 @@ XR.define("ui.zoomGesture", ["ui.zoomMath"], function (Z) {
       set(Z.zoomAt(state, state.scale * factor, p.x, p.y, geom()));
     }
     /* no native drag ghost, no iOS long-press menu while inspecting */
-    const noContext = (e) => { if (Z.isZoomed(state)) e.preventDefault?.(); };
-
+    const noContext = (e) => { if (Z.isZoomed(state))
+      e.preventDefault(); };
     const o = { passive: false };
     img.addEventListener("pointerdown", down);
     img.addEventListener("pointermove", move, o);
@@ -146,13 +146,13 @@ XR.define("ui.zoomGesture", ["ui.zoomMath"], function (Z) {
     img.addEventListener("pointercancel", up);
     img.addEventListener("wheel", wheel, o);
     img.addEventListener("contextmenu", noContext);
-
     return {
       box: geom,
       state: () => state,
       set,
       zoomed: () => Z.isZoomed(state),
-      zoomBy(factor) { if (factor) set(Z.zoomCenter(state, state.scale * factor, geom())); },
+      zoomBy(factor) { if (factor)
+        set(Z.zoomCenter(state, state.scale * factor, geom())); },
       /* pan by a delta in box pixels — arrows, and anything else that nudges */
       pan(dx, dy) { set(Z.pan(state, dx, dy, geom())); },
       toggle() { set(Z.toggleClimb(state, 0, 0, geom())); },
@@ -169,6 +169,5 @@ XR.define("ui.zoomGesture", ["ui.zoomMath"], function (Z) {
       },
     };
   }
-
   return { bindZoomGesture };
 });
