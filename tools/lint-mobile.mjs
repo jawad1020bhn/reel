@@ -128,6 +128,13 @@ check(/\.mobile-nav \{[^}]*bottom: var\(--edge-b\)/s.test(shellCss),
 check(/\.cell-bar \{[^}]*var\(--inset-b\)/s.test(read("styles/features/watch.css")),
   "watch.css: the phone bar must pad for the home indicator");
 
+/* 13 — every tap gets an answer (MOBILE.md M-21). One press layer, one
+   selector list, CSS that survives a busy main thread. */
+check(/\.press-ink \{[^}]*animation: press-ink/s.test(componentsCss),
+  "components.css: .press-ink must animate (a tap with no answer feels dead)");
+check(/prefers-reduced-motion: reduce[^{]*\{[^}]*\.press-ink \{ display: none; \}/s.test(componentsCss),
+  "components.css: reduced motion must drop the ink, not just slow it");
+
 if (problems.length) {
   console.error("lint-mobile: " + problems.length + " problem(s)\n");
   for (const p of problems) console.error("  ✗ " + p);

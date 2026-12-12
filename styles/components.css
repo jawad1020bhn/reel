@@ -26,6 +26,30 @@
 .btn-danger { background: rgb(224 29 41 / 0.16); color: #ff6b74; border-color: transparent; }
 .btn-danger:hover { background: rgb(224 29 41 / 0.28); }
 .btn-sm { height: 30px; padding: 0 13px; font-size: 12.5px; gap: 6px; }
+
+/* ---------------------------------------------------------------- press --
+   The Material answer to a tap: the ink starts under the finger, expands to the
+   control's far corner, fades. Pure CSS so it survives a busy main thread —
+   exactly when a tap needs an answer. The host has to clip and position it,
+   which is why this list and ui.press's SELECTOR are kept in step. */
+.btn, .mobile-nav-link, .tile, .menu-item, .chip, .transport-play, .transport-mute, .transport-speed { position: relative; overflow: hidden; }
+.press-ink {
+  position: absolute; z-index: 0; pointer-events: none;
+  width: calc(var(--ink-r, 24px) * 2); height: calc(var(--ink-r, 24px) * 2);
+  margin: calc(var(--ink-r, 24px) * -1) 0 0 calc(var(--ink-r, 24px) * -1);
+  border-radius: 50%; background: rgb(255 255 255 / 0.16);
+  transform: scale(0); animation: press-ink 420ms var(--ease-soft) forwards;
+}
+@keyframes press-ink { to { transform: scale(1); opacity: 0; } }
+/* A finger gets the press squeeze now that :hover is not there to imply it.
+   Reduced motion keeps the colour change and drops the movement. */
+@media (hover: none) {
+  .btn:active, .mobile-nav-link:active, .menu-item:active, .chip:active { transform: scale(0.97); }
+}
+@media (prefers-reduced-motion: reduce), [data-motion="reduce"] {
+  .press-ink { display: none; }
+  .btn:active, .mobile-nav-link:active, .menu-item:active, .chip:active { transform: none; }
+}
 .btn-icon { width: 38px; padding: 0; border-radius: 50%; background: transparent; border-color: transparent; }
 .btn-icon:hover { background: rgb(255 255 255 / 0.12); }
 .btn-icon.btn-sm { width: 30px; }
