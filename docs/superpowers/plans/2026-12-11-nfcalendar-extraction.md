@@ -151,30 +151,47 @@ Each item is independently shippable and testable in this repo's style (a failin
 
 ### Tranche A — "it arrives, and it feels installed" (highest value, smallest risk)
 
-- [ ] **A1. One-shot `controllerchange` reload** in `src/infrastructure/media/offline-cache.js` (or the register site): `updateViaCache: "none"`, `reg.update()` on load, `refreshing` guard, `location.reload()` once. *Kills the entire class of "the fix didn't land" bugs.* Test: fake `navigator.serviceWorker` with a dispatching `controllerchange`; assert exactly one reload.
-- [ ] **A2. Manifest hardening**: `id`, `display_override`, `categories`, `lang`, `dir`, `prefer_related_applications`. Test: parse `manifest.webmanifest` and assert each key (the repo already has a manifest guard in `lint-mobile`).
-- [ ] **A3. `shortcuts` + `startup-intent`**: `/watch`, `/?shuffle=1`, `/library`. New `src/application/services/startup-intent.js` with pure `parse(search)`/`resolve(intent, saved)`; consumed by `shell.app` before the first route. Test: table-driven over query strings.
-- [ ] **A4. Badging**: `setAppBadge(unseenInDeck)` where the deck count already exists (`features/watch` knows `S.ids` and seen state); clear on leaving. Guard everything behind `'setAppBadge' in navigator`.
-- [ ] **A5. Install prompt**: capture `beforeinstallprompt`, `display-mode`/`navigator.standalone` check, persisted dismissal, a Settings row.
+- [x] **A1. One-shot `controllerchange` reload** in `src/infrastructure/media/offline-cache.js` (or the register site): `updateViaCache: "none"`, `reg.update()` on load, `refreshing` guard, `location.reload()` once. *Kills the entire class of "the fix didn't land" bugs.* Test: fake `navigator.serviceWorker` with a dispatching `controllerchange`; assert exactly one reload.
+- [x] **A2. Manifest hardening**: `id`, `display_override`, `categories`, `lang`, `dir`, `prefer_related_applications`. Test: parse `manifest.webmanifest` and assert each key (the repo already has a manifest guard in `lint-mobile`).
+- [x] **A3. `shortcuts` + `startup-intent`**: `/watch`, `/?shuffle=1`, `/library`. New `src/application/services/startup-intent.js` with pure `parse(search)`/`resolve(intent, saved)`; consumed by `shell.app` before the first route. Test: table-driven over query strings.
+- [x] **A4. Badging**: `setAppBadge(unseenInDeck)` where the deck count already exists (`features/watch` knows `S.ids` and seen state); clear on leaving. Guard everything behind `'setAppBadge' in navigator`.
+- [x] **A5. Install prompt**: capture `beforeinstallprompt`, `display-mode`/`navigator.standalone` check, persisted dismissal, a Settings row.
 
 ### Tranche B — "it moves like M3" (small CSS, ships fast)
 
-- [ ] **B1. The accelerate curves** (`--ease-emphasized-accelerate`, `--ease-standard-accelerate`) and use them for every exit: `.menu-sheet` dismissal, `.sheet-backdrop`, toast out, viewer close.
-- [ ] **B2. A named duration scale** and a guard against literal ms in feature sheets.
-- [ ] **B3. Haptic vocabulary**: `press.haptic(kind)` with `nav | mark | warn | error`, wired where those events exist.
+- [x] **B1. The accelerate curves** (`--ease-emphasized-accelerate`, `--ease-standard-accelerate`) and use them for every exit: `.menu-sheet` dismissal, `.sheet-backdrop`, toast out, viewer close.
+- [x] **B2. A named duration scale** and a guard against literal ms in feature sheets.
+- [x] **B3. Haptic vocabulary**: `press.haptic(kind)` with `nav | mark | warn | error`, wired where those events exist.
 
 ### Tranche C — "it does not waste frames" (needs care, own PR each)
 
-- [ ] **C1. Event-driven idle** replaces the 700 ms `setInterval` in `features/watch/index.js:498`.
-- [ ] **C2. CSS `@layer` ordering** across the 17 sheets; no visual change, ends the cascade-order bug class.
-- [ ] **C3. Verify/finish sheet drag-to-dismiss** (`components.css:214`).
+- [x] **C1. Event-driven idle** replaces the 700 ms `setInterval` in `features/watch/index.js:498`.
+- [x] **C2. CSS `@layer` ordering** across the 17 sheets; no visual change, ends the cascade-order bug class.
+- [x] **C3. Verify/finish sheet drag-to-dismiss** (`components.css:214`).
 
 ### Tranche D — investigate, don't promise
 
-- [ ] **D1. Boot budget**: 96 eager script files, 729 KB, 210 KB CSS, all before first paint. Measure with `performance.mark` around `manifest.js` → `shell.app` → first cell painted, and print it in `?diag=1`. You cannot optimize what you do not measure, and this repo has never measured it. *(Steady has 4 routes; we have 17 stylesheets for 9 screens. Splitting `styles/` per route the way `manifest.js` already splits feature JS is the likely first win.)*
+- [x] **D1. Boot budget**: 96 eager script files, 729 KB, 210 KB CSS, all before first paint. Measure with `performance.mark` around `manifest.js` → `shell.app` → first cell painted, and print it in `?diag=1`. You cannot optimize what you do not measure, and this repo has never measured it. *(Steady has 4 routes; we have 17 stylesheets for 9 screens. Splitting `styles/` per route the way `manifest.js` already splits feature JS is the likely first win.)*
 
----
+### Outcome (2026-12-11) — three plan items were wrong, one was worse than described
 
-## Recommendation
+Applied in full, with these corrections, each verified rather than assumed:
 
-Do **Tranche A** first. It is ~a day of work, every item is independently testable here, and A1 alone removes the most expensive failure mode this project has shown: three separate rounds in one session of shipping a CSS fix that the phone never received.
+- **C2 (`@layer`) was abandoned deliberately.** `src/kernel/loader.js` appends the
+  stylesheets as parallel `<link>` tags, so the order they apply is the network's, not
+  the manifest's. Layers do not fix that — inside a layer the last sheet to land still
+  wins — so the rewrite would only have made the wrong cascade dependable, at the cost
+  of serialising 17 stylesheets (first paint). Instead three `!important`s were paid
+  down for real and the remainder went on a shrink-only ratchet in `lint-mobile` block 21.
+  If the loader ever loads stylesheets in order, that lint fails and this is worth reopening.
+- **C3 was not a verification, it was a bug.** `close()` waited for `animationend` while
+  `.is-closing` declared a *transition* — no animation existed, so every close was a hard
+  cut via the fallback timer, and the fallback (260ms) was shorter than the transition it
+  replaced. A drag also left the sheet twice. See `tests/sheet-exit.test.mjs`, which is
+  4 failures of 6 against the pre-fix files.
+- **D1's premise was right, its mechanism was missing.** `diag.timingSummary()` only
+  understands `x:start`/`x:end` and every mark is `phase:event`, so it has always returned
+  `[]`. Nothing has ever measured boot. `?diag=1` did not exist either.
+- **A1/A2/A3/A4/A5, B1/B2/B3, C1** landed as written. B1's exit curve is what exposed C3.
+
+Test count: 247 → 278.
