@@ -3,9 +3,10 @@
    auto : <script src="data/posts.js"> injected at runtime (works on file://). Looks for
           window.XREELS_DATA, POSTS_DATA, POSTS, BOOKMARKS, xdashData. Falls back to
           fetch("data/x-posts.json") when running over http(s) — plus any continuation
-          files data/x-posts2.json, data/x-posts3.json … (numbered consecutively; the
-          first missing number ends the series). They are one library: the importer
-          merges them by post id. A missing continuation file is normal, not an error.
+          files data/x-posts2.json, data/x-posts3.json … up to x-posts24.json. Gaps are
+          irrelevant: every number in the window is probed and every file that answers is
+          read, whatever the numbering looks like. They are one library: the importer merges them by post id. A missing
+          continuation file is normal, not an error.
    file : File/Blob (drag-drop or picker). Reads .json and .js (window.X = {...}).
    text : pasted text (the importer parses it; this is a pass-through for symmetry).
    url  : fetch(url) — http(s) only; blocked on file:// by the browser.
@@ -16,7 +17,18 @@ XR.define("infra.datasources", [], function () {
   const GLOBALS = ["XREELS_DATA", "POSTS_DATA", "POSTS", "BOOKMARKS", "xdashData", "DATA"];
   const isFile = () => typeof location !== "undefined" && location.protocol === "file:";
   const X_POSTS = "data/x-posts.json";
-  const X_POSTS_MAX = 9;                                   // data/x-posts2.json … data/x-posts9.json
+  /* How far the numbering is probed. A static server serves whatever is committed and
+     cannot be asked what that is, so the only way to find a file is to try its name.
+     The rule used to be "the first missing number ends the series", which meant
+     data/x-posts5.json next to only the first file was never read: a single gap — an
+     exporter that skipped a number, a dump deleted by hand — silently hid every file after
+     it. There is no gap rule now. Every number in the window is probed, and every file
+     that answers is part of the library, whatever the holes look like.
+
+     The window is the whole cost: 23 extra requests, issued in parallel (a 404 is a cheap
+     one-line answer and the files that do exist are cached by HTTP), and it does not grow
+     with the number of files. Adding data/x-posts24.json means adding one number here. */
+  const X_POSTS_MAX = 24;                                  // data/x-posts2.json … data/x-posts24.json
   const xPostsPath = (n) => (n <= 1 ? X_POSTS : `data/x-posts${n}.json`);
   /** The text of a static JSON file, or null when it is absent/unreachable (404 is normal).
       `cache: default` lets the browser reuse its HTTP copy on a reload — the importer still
@@ -37,15 +49,16 @@ XR.define("infra.datasources", [], function () {
   const setRevalidate = (on) => { revalidate = !!on; };
 
   /** data/x-posts.json and its numbered continuations, in order. [] when none exists.
-      The continuations are fetched in PARALLEL (numbering stays consecutive: the first gap
-      ends the series), so a three-file library costs one round trip instead of three. */
+      The continuations are fetched in PARALLEL, so a whole library costs one round trip
+      instead of one per file, and every file that exists in the window is kept — a missing
+      number is not a terminator, so holes cannot hide the files behind them. */
   async function fetchXPosts() {
     const rest = await Promise.all(
       Array.from({ length: X_POSTS_MAX - 1 }, (_, i) => fetchText(xPostsPath(i + 2))),
     );
     const out = [];
     for (let i = 0; i < rest.length; i++) {
-      if (rest[i] == null) break;                            // consecutive numbering: the first gap ends the series
+      if (rest[i] == null) continue;                         // absent is normal; it ends nothing
       out.push({ text: rest[i], label: xPostsPath(i + 2) });
     }
     const primary = await fetchText(X_POSTS);

@@ -227,9 +227,14 @@ is exactly why the site password is a separate, deployment-wide thing.
 ### Adding more X posts later: `data/x-posts2.json`
 
 The X library does not have to be one file. Next to `data/x-posts.json` the
-app also reads `data/x-posts2.json`, then `data/x-posts3.json`, and so on, as
-long as the numbers are consecutive (the first missing number ends the series;
-up to `x-posts9.json`). Each file is a normal export in the same format as
+app also reads `data/x-posts2.json`, `data/x-posts3.json`, and so on up to
+`data/x-posts24.json`. **The numbers do not have to be consecutive**: every
+number in that range is checked and every file that exists is part of the
+library, so a skipped or deleted number does not hide the files after it.
+(Drop a file in as `x-posts7.json` and it is read — nothing to register, no
+list to edit.) Past 24, one number in
+`X_POSTS_MAX` (`src/infrastructure/datasources/index.js` and
+`server/library-store.cjs`) extends the range. Each file is a normal export in the same format as
 `data/x-posts.json` (`{"export_version": …, "bookmarks": [ … ]}`); the exporter
 can produce it as a separate, incremental dump — no need to merge files by hand.
 

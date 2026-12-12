@@ -4,7 +4,9 @@
 const { createHash, timingSafeEqual } = require("node:crypto");
 const LEDGER = "data/deleted-posts.js";
 const X_POSTS = "data/x-posts.json";
-const X_POSTS_MAX = 9;                     // data/x-posts2.json … data/x-posts9.json, numbered consecutively
+/* Must match src/infrastructure/datasources: the numbering is probed up to x-posts24.json
+   and a missing number ends nothing, so a gap cannot hide the files behind it. */
+const X_POSTS_MAX = 24;
 const fail = (status, message) => Object.assign(new Error(message), { status });
 
 function parseData(text) {
@@ -103,14 +105,16 @@ function createHandler({ env = process.env, fetch: request = globalThis.fetch } 
       const ref = `/git/refs/heads/${config.branch.split("/").map(encodeURIComponent).join("/")}`;
       const read = (path, sha, optional = false) => github(`/contents/${path}?ref=${encodeURIComponent(sha)}`, { raw: true, optional });
       /* Every file of the shared library, pinned to one commit: the configured file plus, for
-         data/x-posts.json, the continuation files the app merges with it (the first missing
-         number ends the series, exactly as in the browser). */
+         data/x-posts.json, the continuation files the app merges with it — every number in
+         the same window the browser probes, with a missing number ending nothing. Permanent
+         deletion must see exactly the files the browser reads, or a post in a file past a
+         gap would be undeletable. */
       async function readLibrary(head) {
         const files = [{ path: config.path, text: await read(config.path, head) }];
         if (config.path !== X_POSTS) return files;
         for (let n = 2; n <= X_POSTS_MAX; n++) {
           const path = `data/x-posts${n}.json`, text = await read(path, head, true);
-          if (text === null) break;
+          if (text === null) continue;
           files.push({ path, text });
         }
         return files;
