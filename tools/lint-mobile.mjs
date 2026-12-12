@@ -140,6 +140,16 @@ check(/prefers-reduced-motion: reduce[^{]*\{[^}]*\.press-ink \{ display: none; \
 check(/--ease-emph:\s*cubic-bezier\(0\.2, 0, 0, 1\)/.test(tokensCss),
   "tokens.css: --ease-emph is the Material decelerate curve");
 
+/* 16 — MOBILE.md M-01: the player roots own the gesture, the scrollers inside
+   them keep an axis. This is the bug the audit called "content that cannot be
+   scrolled is not content". */
+check(!/\.watch \{[^}]*touch-action: none/s.test(watchCss),
+  "watch.css: .watch must not set touch-action: none (M-01)");
+check(has(rule(watchCss, ".carousel")?.decls, "touch-action", "pan-x"),
+  "watch.css: an album's carousel is a horizontal scroller (M-01)");
+check(has(rule(watchCss, ".watch-info-card")?.decls, "touch-action", "pan-y"),
+  "watch.css: the caption card must be pannable (M-01)");
+
 if (problems.length) {
   console.error("lint-mobile: " + problems.length + " problem(s)\n");
   for (const p of problems) console.error("  ✗ " + p);
