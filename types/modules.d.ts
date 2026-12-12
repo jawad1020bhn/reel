@@ -298,3 +298,57 @@ interface AvailabilityModule {
   constants: Record<string, number | readonly number[]>;
   _internal: Record<string, (...args: any[]) => any>;
 }
+
+/* --- core.ranking.rails -------------------------------------------------------- */
+
+interface Rail {
+  id: string;
+  family: string;
+  /** i18n key; `{x}`/`{n}` placeholders are filled from params. */
+  title: string;
+  hint: string;
+  params?: Record<string, string | number>;
+  items: Post[];
+  /** What "Explore all" opens in Library, so rail and full list cannot disagree. */
+  spec: QuerySpec | null;
+  specDisabled?: boolean;
+  watchable: boolean;
+  layout: string;
+  min?: number;
+}
+
+/** The context a rail builder receives. */
+interface BuildContext {
+  posts: Post[];
+  ctx: QueryContext & SmartContext;
+  q(spec: QuerySpec): Post[];
+  qw(spec: QuerySpec, salt?: number): Post[];
+  rnd(): number;
+  seed: number;
+  now: number;
+  limit: number;
+  /** Creators/tags already spotlighted on this page. */
+  used: { creators: Set<string>; tags: Set<string> };
+}
+
+interface RailDefinition {
+  id: string;
+  family: string;
+  weight: number;
+  build(B: BuildContext): Partial<Rail> | null;
+}
+
+interface RailsModule {
+  build(posts: Post[], ctx: QueryContext & SmartContext, opts?: { now?: number; seed?: number; limit?: number; count?: number }): Rail[];
+  /** The post to feature at the top of Discover (not a rail). */
+  spotlight(posts: Post[], ctx: QueryContext, opts?: { seed?: number }): Post | null;
+  POOL: RailDefinition[];
+  LIMIT: number;
+  COUNT: number;
+}
+
+/** A collection as the rails see it. */
+interface CollectionRef { id: string; name: string; ids: string[] }
+
+/** A month bucket with its post count (catalog.months / catalog.savedMonths). */
+interface MonthCount { key: string; count: number; label: string }
