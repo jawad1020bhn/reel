@@ -112,3 +112,16 @@ test("videoPool: stats can answer whether pooling is working at all", () => {
   assert.equal(s.misses, 1);
   assert.equal(s.size, 1);
 });
+
+test("videoPool: a duplicate element for a pooled clip is refused, not silently orphaned", () => {
+  const { pool } = harness();
+  const first = video(), second = video();
+  pool.keep("m1", first);
+  /* keep() returning true here would make the caller park `second` in the pool host, where
+     nothing tracks or evicts it — a decoder leak with no owner. */
+  assert.equal(pool.keep("m1", second), false);
+  assert.equal(pool.size(), 1);
+  assert.equal(pool.take("m1").el, first);
+  /* handing the same element back twice is harmless and still true */
+  assert.equal(pool.keep("m1", first), true);
+});

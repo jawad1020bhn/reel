@@ -83,7 +83,11 @@ XR.define("ui.videoPool", ["ui.dom", "core.events", "core.domain.events"], funct
    */
   function keep(mediaId, el) {
     if (!mediaId || !el) return false;
-    if (entries.has(mediaId)) return true;
+    /* Same media, different element: two cells showing one clip (a repost, a duplicate).
+       The pool refuses the newcomer rather than answering "yes" — the caller parks the
+       element only when this returns true, so a yes here would leave an element in the
+       pool host that nothing ever evicts: a decoder leak with no owner. */
+    if (entries.has(mediaId)) return entries.get(mediaId).el === el;
     if (entries.size >= capacity() * 2) {
       /* hard ceiling before trimming: never let a pathological window hold 20 decoders */
       trim();
