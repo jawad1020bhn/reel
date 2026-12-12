@@ -314,7 +314,8 @@
 }
 .watch-nextup.on { display: flex; }
 .nextup-progress { position: absolute; top: 0; left: 0; right: 0; height: 3px; background: rgb(255 255 255 / 0.14); }
-.nextup-fill { height: 100%; width: 0; background: var(--accent); transition: width 160ms linear; }
+.nextup-fill { height: 100%; width: 100%; background: var(--accent);
+  transform: scaleX(0); transform-origin: left center; transition: transform 160ms linear; }
 .nextup-row { display: flex; align-items: center; gap: 10px; }
 .nextup-thumb { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; flex: none; }
 .nextup-text i { display: block; font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: rgb(255 255 255 / 0.68); }
@@ -369,3 +370,19 @@
 .cell-frame-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
 .cell[data-fit="cover"] .cell-frame-poster { object-fit: cover; }
 .cell-frame-poster[hidden] { display: none; }
+
+/* ---------------------------------------------------------------- video pool --
+   Pooled <video> elements live in #video-pool, in the document but out of flow.
+   They must stay in the document: a detached <video> can be garbage collected and
+   iPadOS has historically refused to decode off-document media. They must be
+   invisible: a paused warm decoder must never paint a stale frame anywhere. */
+#video-pool {
+  position: fixed; left: 0; top: 0; width: 1px; height: 1px;
+  overflow: hidden; opacity: 0; pointer-events: none; z-index: -1;
+  contain: strict;
+}
+.pool-video { width: 1px !important; height: 1px !important; opacity: 0; }
+
+/* A cell that received a warm element: suppress the "starting from nothing" look,
+   because there is nothing to start — the frame is already decoded. */
+.cell.is-pooled .cell-frame-poster { transition: opacity var(--dur-1) linear; }

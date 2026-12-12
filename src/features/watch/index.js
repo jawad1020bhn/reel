@@ -1,8 +1,8 @@
 /* features.watch — the vertical, one-post-at-a-time feed (TikTok style).
    Virtualised: only the current cell ±2 exist. Navigation is transform based so
    wheel notches, swipes and keys all move exactly one post. */
-XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "ui.dom", "ui.icons", "ui.widgets", "ui.menu", "ui.postMenu", "ui.keys", "app.catalog", "app.activity", "app.actions", "app.feedContext", "app.playback", "app.prefs", "app.media", "app.nav", "app.ports.platform", "app.ports.mediaPrefetch", "app.ports.badge", "ui.imageWall", "ui.idle", "core.events", "core.domain.events", "core.display.fit", "core.util"],
-  function (cellUI, gesture, dom, icons, W, menu, postMenu, keys, catalog, activity, actions, feed, playback, prefs, media, nav, platform, prefetch, badge, imageWall, idle, events, EV, Fit, util) {
+XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "ui.dom", "ui.icons", "ui.widgets", "ui.menu", "ui.postMenu", "ui.keys", "app.catalog", "app.activity", "app.actions", "app.feedContext", "app.playback", "app.prefs", "app.media", "app.nav", "app.ports.platform", "app.ports.mediaPrefetch", "app.ports.badge", "ui.imageWall", "ui.idle", "ui.videoPool", "core.events", "core.domain.events", "core.display.fit", "core.util"],
+  function (cellUI, gesture, dom, icons, W, menu, postMenu, keys, catalog, activity, actions, feed, playback, prefs, media, nav, platform, prefetch, badge, imageWall, idle, videoPool, events, EV, Fit, util) {
     "use strict";
     const h = dom.h;
     const WINDOW = 2;
@@ -215,6 +215,10 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       clearTimeout(S.seenTimer); clearTimeout(S.wheelTimer); clearTimeout(flashTimer);
       menu.close();
       for (const c of S.cells.values()) c.destroy(); S.cells.clear();
+      /* Leaving Watch releases its decoders. A pool is only useful for the surface that
+         swipes; holding 3-5 hardware decoders behind Library would take memory from the
+         grids and thumbnails that now need it. */
+      videoPool.clear();
       prefetch.retain?.([]);
       feed.setIndex(S.index);
       S.endCard?.remove(); S.endCard = null;
@@ -294,7 +298,11 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       position(0);
       // Stop all outgoing handles before activating a destination, regardless of DOM order.
       for (const [i, c] of S.cells) if (i !== S.index) {
-        c.deactivate(); if (Math.abs(i - S.index) === 1) c.prepare();
+        c.deactivate();
+        /* prepare() attaches a source now, so it is aimed at the direction of travel only:
+           the cell being left is animating out and already has its bytes retained by
+           warmWindow(), so attaching it would spend a decoder to warm a surface nobody sees. */
+        if (Math.abs(i - S.index) === 1 && i > S.index) c.prepare();
       }
       S.cells.get(S.index)?.activate();
       S.els.counter.textContent = S.ids.length ? `${S.index + 1} / ${S.ids.length}` : "";
@@ -314,6 +322,25 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       const active = S.cells.get(S.index);
       setWake(!!(active?.video && !active.video.paused));
     }
+    /* Gesture prediction.
+       The window already contains the next cell, and it was `prepare()`d while it was a
+       neighbour — so by the time a finger touches the screen, the clip behind that finger
+       can already be attached and decoded. Starting it on `pointerdown` (rather than on
+       release, or on the swipe's arrival) removes the last ordering gap: the transition
+       begins over a surface that is already showing a frame, instead of over a black box
+       that fills in afterwards. The prediction is cheap to be wrong about — `prepare()` is
+       a no-op when the element is already warm, and nothing here plays. */
+    let predicted = null;
+    function predict(target) {
+      if (predicted === target) return;
+      predicted = target;
+      const c = S.cells.get(target);
+      if (c) { c.prepare(); return; }
+      /* not in the window yet: warm the bytes so creating the cell has something to read */
+      const post = catalog.post(S.ids[target]);
+      if (post) warmPost(post, 0);
+    }
+    function unpredicted() { predicted = null; }
     function position(dragPx = 0) {
       S.track.classList.toggle("is-dragging", dragPx !== 0);
       for (const [i, c] of S.cells) c.el.style.transform = `translate3d(0, calc(${(i - S.index) * 100}% + ${dragPx}px), 0)`;
@@ -420,7 +447,7 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       card.classList.add("on");
       const secs = 6;
       S.nextEnd = Date.now() + secs * 1000;
-      card.querySelector(".nextup-fill").style.width = "0%";
+      card.querySelector(".nextup-fill").style.transform = "scaleX(0)";
       card.querySelector(".nextup-count").textContent = `starts in ${secs}s`;
       clearInterval(S.nextT);
       S.nextT = setInterval(() => {
@@ -428,7 +455,7 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
         const left = S.nextEnd - Date.now();
         if (left <= 0) { fireNext(); return; }
         const cardEl = S.els.nextup;
-        cardEl.querySelector(".nextup-fill").style.width = `${Math.min(100, (1 - left / (secs * 1000)) * 100).toFixed(1)}%`;
+        cardEl.querySelector(".nextup-fill").style.transform = `scaleX(${Math.min(1, 1 - left / (secs * 1000)).toFixed(4)})`;
         cardEl.querySelector(".nextup-count").textContent = `starts in ${Math.max(1, Math.ceil(left / 1000))}s`;
       }, 150);
     }
@@ -616,6 +643,7 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
         if (e.target.closest("button, a, .cell-bar, .watch-top, .watch-side, .watch-arrows, .watch-info-card, .watch-nextup, .carousel-arrow, .cell-unplayable")) return;
         const cell = S.cells.get(S.index);
         drag = { x0: e.clientX, y0: e.clientY, t0: Date.now(), samples: [{ y: e.clientY, at: Date.now() }], axis: null, id: e.pointerId, type: e.pointerType, cell, seekFrom: 0, dur: 0, moved: false, carousel: e.target.closest(".carousel"), wasIdle: root.classList.contains("is-idle") };
+        unpredicted();
         root.classList.remove("is-idle", "chrome-hidden");
         holding = false;
         clearTimeout(holdTimer);
@@ -645,7 +673,12 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
             root.setPointerCapture?.(e.pointerId);
           } else root.setPointerCapture?.(e.pointerId);
         }
-        if (drag.axis === "y") { position(gesture.offset(dy, H(), S.index === 0, S.index === S.ids.length)); }
+        if (drag.axis === "y") {
+          /* predict the destination from the direction the finger is already moving —
+             `release()` will decide the same thing on lift-off, this just starts earlier */
+          predict(S.index + (dy < 0 ? 1 : -1));
+          position(gesture.offset(dy, H(), S.index === 0, S.index === S.ids.length));
+        } else if (drag.axis) unpredicted();
         else if (drag.axis === "x" && drag.carousel) {
           drag.carousel.scrollLeft = drag.scrollFrom - dx;
         } else if (drag.axis === "x") {

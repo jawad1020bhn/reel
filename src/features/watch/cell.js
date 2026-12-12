@@ -1,7 +1,7 @@
 /* features.watch.cell — renders one post as a full-screen cell for the Watch feed.
    createCell(post, env) → { el, post, activate(), deactivate(), destroy(), fit(mode), carousel: {next, prev}|null, seekBy(s), togglePlay(), handle }
    env: { playback, media, prefs, catalog, onEnded(), onVideoEnded(), onProgress(t,d), onTap(), onOpenCreator(u), onTag(t), onUnplayable(), fitMode(), onZoomChange(zoomed, el) } */
-XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu", "ui.mediaFeedback", "ui.transport", "ui.zoomGesture", "core.display.fit", "core.util", "core.events", "core.domain.events", "core.domain.model"], function (dom, icons, W, menu, mediaFeedback, transport, zoomGesture, Fit, util, events, EV, model) {
+XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu", "ui.mediaFeedback", "ui.transport", "ui.zoomGesture", "ui.videoPool", "core.display.fit", "core.util", "core.events", "core.domain.events", "core.domain.model"], function (dom, icons, W, menu, mediaFeedback, transport, zoomGesture, videoPool, Fit, util, events, EV, model) {
   "use strict";
   const h = dom.h;
 
@@ -19,6 +19,8 @@ XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu",
     let zoomCtl = null;           // bound pinch/double-tap on the visible still
     const failedVideos = new WeakSet();
     let scrubbing = false, resumeAfterSeek = false, scrollT = 0;
+    /* <video> → media id, so destroy() can return a warm decoder to the pool */
+    const pointerOwners = new Map();
     const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
     /* The one shared playhead. Watch skins it (`.cell-bar`) and hands it the feed's
        own meaning for each control; the markup, the 44px drag band and the
@@ -83,7 +85,27 @@ XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu",
       return feedback;
     }
     function videoNode(m, { primary = true } = {}) {
-      const video = h("video.cell-video", { preload: "none", disablePictureInPicture: true, controlsList: "nodownload" });
+      /* Reuse a decoder that is already attached to this clip.
+         A swipe back to a post you just watched used to build a new <video>, re-negotiate
+         the codec and wait for a first frame — for a clip the GPU had decoded seconds
+         earlier. `take` returns that element warm (readyState >= 2 means a frame can be
+         presented immediately). The element is owned by the pool, so it is moved into this
+         cell's DOM rather than cloned, and it is NOT detached on destroy: `destroy` hands
+         it back with pool.keep().
+         Any video with a stable media id may pool, carousel slides included — keep() and
+         take() must agree on that, or carousel elements would occupy pool slots that
+         nothing ever reclaims. */
+      const warm = m.id ? videoPool.take(m.id) : null;
+      if (warm) el.classList.add("is-pooled");
+      const video = warm ? warm.el : h("video.cell-video", { preload: "none", disablePictureInPicture: true, controlsList: "nodownload" });
+      if (warm) {
+        /* Restore the presentation the pooled element lost when it was parked: its size
+           classes were stripped on the way into the pool, and it must be visible again. */
+        video.classList.add("cell-video");
+        video.classList.remove("pool-video");
+        delete video.dataset.pooled;
+        video.removeAttribute("style");
+      }
       const hd = playback.wire(video, m, {
         preload: "metadata",
         loop: prefs.get("loopShorts") && m.duration > 0 && m.duration <= 60 && !(isCarousel),
@@ -144,6 +166,8 @@ XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu",
       });
       if (primary) { handle = hd; selectedMediaEl = video; }
       addFeedback(video);
+      /* the pool needs to know which clip this element is bound to when it is handed back */
+      pointerOwners.set(video, m.id);
       return { video, hd, poster };
     }
     function imageNode(m, primary = true) {
@@ -272,14 +296,42 @@ XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu",
       bar.abort(); scrubbing = false; resumeAfterSeek = false; el.classList.remove("is-scrubbing");
       el.classList.remove("is-active", "is-paused");
       clearTimeout(imageTimer);
+      /* Leave the aggressive preload behind with the gesture that asked for it: a cell
+         that is merely in the window must not keep fetching. The attribute does not reset
+         a media element, so whichever bytes were already fetched stay available. */
+      if (handle && handle.video.preload === "auto") handle.video.preload = "metadata";
       if (handle) handle.deactivate();
       for (const s of slides) s.hd?.deactivate();
       syncControls();
     }
-    /** Warm neighbours through the bounded queue, without also fetching metadata/HLS. */
-    function prepare() { // preload neighbour
+    /** Warm a neighbour.
+     *
+     * Fetching the bytes is only half of it — the old version did that and nothing else
+     * (PERFORMANCE.md explains why: attaching metadata to every off-screen cell used to
+     * start HLS setup and compete with the clip that is playing). The missing half is that
+     * the FIRST FRAME was still negotiated after the swipe. So: attach the source here,
+     * stop at readyState 2, and stay paused. The decoder is then warm, which is what makes
+     * the swipe a compositor move.
+     */
+    function prepare() {
       if (!prefs.get("preload")) return;
       env.warm?.(post);
+      /* Only the immediate neighbour, only a plain video, and never while it is playing. */
+      if (!handle || active || destroyed) return;
+      try {
+        /* `preload="metadata"` stops at readyState 1, which is not a frame: decoding needs
+           permission to fetch the first GOP. `auto` is what makes readyState 2 reachable,
+           and it is scoped to this one neighbour — deactivate() puts it back. */
+        handle.video.preload = "auto";
+        handle.attach();
+        /* readyState 2 (HAVE_CURRENT_DATA) means a frame is available to present. */
+        if (handle.video.readyState < 2) {
+          const v = handle.video;
+          const done = () => { v.removeEventListener("loadeddata", done); v.removeEventListener("canplay", done); };
+          v.addEventListener("loadeddata", done, { once: true });
+          v.addEventListener("canplay", done, { once: true });
+        }
+      } catch { /* attach failure is not fatal: activate() retries through play() */ }
     }
     function destroy() {
       if (destroyed) return; destroyed = true;
@@ -288,9 +340,48 @@ XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu",
       for (const cleanup of frameCleanups) cleanup();
       for (const feedback of feedbacks.values()) feedback.destroy(); feedbacks.clear();
       unbindZoom();
-      if (handle) handle.destroy();
-      for (const s of slides) s.hd?.destroy();
+      /* Hand decoders back warm instead of destroying them.
+         This is the other half of the pool: the element keeps its decoder, its buffered
+         ranges and (crucially) its negotiated codec, so coming back to this post skips
+         element creation, source attach, codec negotiation and decoder init entirely.
+         Only elements the pool accepts are kept — everything else takes the old path. */
+      const keepWarm = (v) => {
+        if (!v) return false;
+        const mediaId = pointerOwners.get(v);
+        if (!mediaId) return false;
+        if (!videoPool.keep(mediaId, v)) return false;
+        pointerOwners.delete(v);
+        /* Leave the node in the document but out of the cell: a detached <video> can be
+           collected, and iPadOS has historically refused to decode off-document media.
+           A paused, hidden element in a pool host is both alive and invisible. */
+        v.classList.remove("cell-video");
+        v.classList.add("pool-video");
+        v.removeAttribute("style");
+        poolHost().appendChild(v);
+        return true;
+      };
+      const pooled = keepWarm(handle?.video);
+      if (handle && !pooled) handle.destroy();
+      else if (handle) handle.poolDetach?.();
+      for (const s of slides) {
+        /* On a carousel `handle` IS the visible slide's `hd`; it is already settled above,
+           and touching it again would be a second poolDetach() on a handle whose
+           `destroyed` flag is set. Correct, but pointless. */
+        if (!s.hd || s.hd === handle) continue;
+        if (keepWarm(s.hd.video)) s.hd.poolDetach?.();
+        else s.hd.destroy();
+      }
       el.remove();
+    }
+    /* A single hidden host for pooled elements: present in the document (so the decoder is
+       never collected) but out of flow, invisible and inert. */
+    function poolHost() {
+      let host = document.getElementById("video-pool");
+      if (!host) {
+        host = h("div#video-pool", { "aria-hidden": "true", inert: "" });
+        document.body.appendChild(host);
+      }
+      return host;
     }
     const api = {
       el, post, kind, isCarousel,

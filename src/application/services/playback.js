@@ -40,7 +40,19 @@ XR.define("app.playback", ["app.ports.playerEngine", "app.ports.mediaResolver", 
           if (destroyed) return null;
           if (attached) return engineAttachment;
           attached = true;
-          engineAttachment = engine.attach(video, media, { localDir: prefs.get("localMediaDir") });
+          /* A pooled element is already attached. engine.attach() starts with detach(),
+             so calling it again would clear src and load() — destroying the very decoder
+             that made the swipe instant. Adopt the live record instead. */
+          const live = engine.reuse ? engine.reuse(video) : null;
+          engineAttachment = live || engine.attach(video, media, { localDir: prefs.get("localMediaDir") });
+          if (live) {
+            /* A reused element keeps its position, which is right when progress is
+               remembered and wrong when it is not: the user asked for "start over", and a
+               recycled decoder would silently open mid-clip. */
+            if (opts.resume === false || !prefs.get("rememberProgress")) {
+              try { video.currentTime = 0; } catch { /* not seekable yet */ }
+            }
+          }
           if (opts.resume !== false && prefs.get("rememberProgress")) {
             const e = activity.progressEntry(media.id);
             if (e && e.t > 3) {
@@ -104,6 +116,31 @@ XR.define("app.playback", ["app.ports.playerEngine", "app.ports.mediaResolver", 
           video.removeEventListener("timeupdate", onTime);
           video.removeEventListener("ended", onEnded);
           engine.detach(video);
+        },
+        /**
+         * Release the handle but leave the element and its decoder intact, because
+         * ui.videoPool is keeping it warm. The difference from destroy() is exactly
+         * engine.detach(), whose last act is `removeAttribute("src"); load()` — that
+         * discards the decoder and every buffered byte, which is the cost the pool exists
+         * to avoid. Everything that would double-fire on a rebind is unbound here, so the
+         * element is inert while it sits in the pool.
+         */
+        poolDetach() {
+          if (destroyed) return;
+          destroyed = true;
+          clearTimeout(seenTimer);
+          ++playSeq; playPromise = null;
+          if (resumeListener) video.removeEventListener("loadedmetadata", resumeListener);
+          video.removeEventListener("timeupdate", onTime);
+          video.removeEventListener("ended", onEnded);
+          try { video.pause(); } catch { /* already paused */ }
+          killAudio(false);
+          if (state.active === h) { state.active = null; emit(); }
+          saveNow(true);
+          handles.delete(h);
+          /* NOTE: deliberately no engine.detach(video) — the source stays attached so the
+             decoder survives. engine.attach() calls detach() first, so re-wiring a pooled
+             element is still correct if it ever comes back through wire(). */
         },
       };
       function saveNow(force) {
@@ -188,15 +225,21 @@ XR.define("app.playback", ["app.ports.playerEngine", "app.ports.mediaResolver", 
       /* The handle grows audio awareness without the features knowing. */
       h.syncAudioTrack = () => { if (audioEl) { audioEl.muted = state.muted; audioEl.playbackRate = state.speed; } };
       const plainDestroy = h.destroy;
-      h.destroy = () => {
+      const plainPoolDetach = h.poolDetach;
+      /* One unbind, used by both exits. The audio ladder binds five listeners to the
+         video element; if a pooled element kept them, every reuse would add a second set
+         (and a third, and a fourth) and the audio track would be paused, seeked and
+         re-synced several times per event. */
+      const unbindAudio = () => {
         video.removeEventListener("play", runAudio);
         video.removeEventListener("pause", onAudioPause);
         video.removeEventListener("ended", onAudioPause);
         video.removeEventListener("seeked", onAudioSeeked);
         video.removeEventListener("timeupdate", onAudioDrift);
         killAudio(false);
-        plainDestroy();
       };
+      h.destroy = () => { unbindAudio(); plainDestroy(); };
+      h.poolDetach = () => { unbindAudio(); plainPoolDetach(); };
 
       video.addEventListener("timeupdate", onTime);
       video.addEventListener("ended", onEnded);

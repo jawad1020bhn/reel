@@ -65,14 +65,15 @@ XR.define("ui.transport", ["ui.dom", "ui.icons", "ui.widgets", "core.util"], fun
       }
       cur.textContent = dom.duration(now);
       durLabel.textContent = dom.duration(total);
-      if (total > 0) fill.style.width = util.clamp(now / total * 100, 0, 100) + "%";
+      /* scaleX, not width: a compositor property during playback */
+      if (total > 0) fill.style.transform = `scaleX(${util.clamp(now / total, 0, 1).toFixed(4)})`;
     }
     /* A clip that failed to load keeps its bar, but a dead range would still look
        seekable: the caller turns the control off instead of hiding it. */
     function setEnabled(on) { enabled = !!on; if (!enabled) seek.disabled = true; }
     function setBuffer(frac) {
       const f = util.clamp(Number(frac) || 0, 0, 1);
-      buffer.style.width = (f * 100).toFixed(2) + "%";
+      buffer.style.transform = `scaleX(${f.toFixed(4)})`;
     }
     function setPlaying(playing) {
       playBtn.replaceChildren?.(icons.icon(playing ? "pause" : "play", 18, { filled: true }));

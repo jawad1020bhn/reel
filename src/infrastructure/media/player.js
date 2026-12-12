@@ -177,7 +177,21 @@ XR.define("infra.media.player", ["app.ports.mediaResolver", "app.ports.mediaPref
     registry.delete(video);
     try { video.pause(); video.removeAttribute("src"); video.load(); } catch { /* ignore */ }
   }
+  /* Adopt an element that is still attached — the video pool keeps the source, the
+     decoder and the buffered ranges alive, so re-attaching would throw all three away
+     (attach() begins with detach(), which clears src and calls load()).
+     Returns the live record, or null when the element was never attached or was
+     detached behind our back. */
+  function reuse(video) {
+    const rec = registry.get(video);
+    if (!rec) return null;
+    /* A record whose element lost its source (iOS evicts aggressively under memory
+       pressure) is not reusable, whatever the registry says. */
+    const hasSource = rec.hls ? true : !!(rec.sources && rec.sources[rec.idx - 1]);
+    if (!hasSource) return null;
+    return rec;
+  }
   const currentSource = (video) => { const rec = registry.get(video); return rec ? (rec.hls ? { url: rec.hlsUrl, type: "hls" } : rec.sources[rec.idx - 1] || null) : null; };
 
-  return { attach, detach, currentSource, canHls: () => !!hlsJs() };
+  return { attach, detach, reuse, currentSource, canHls: () => !!hlsJs() };
 });

@@ -16,7 +16,7 @@ function makeDom() {
       this.attrs = {}; this.dataset = {}; this.style = { setProperty(k, v) { this[k] = v; } };
       this.disabled = false; this.hidden = false; this.textContent = ""; this.innerHTML = "";
       this.complete = true; this.naturalWidth = 1080; this.naturalHeight = 1920; this.value = "0";
-      this.offsetWidth = 10; this.scrollTop = 0; this.scrollLeft = 0; this.scrollHeight = 900; this.clientWidth = 400;
+      this.readyState = 4; this.paused = true; this.currentTime = 0; this.offsetWidth = 10; this.scrollTop = 0; this.scrollLeft = 0; this.scrollHeight = 900; this.clientWidth = 400;
       this.listeners = []; this._classes = new Set();
     }
     get classList() { return { add: (...c) => c.forEach((x) => this._classes.add(x)), remove: (...c) => c.forEach((x) => this._classes.delete(x)), toggle: (c, on) => (on === undefined ? (this._classes.has(c) ? this._classes.delete(c) : this._classes.add(c)) : on ? this._classes.add(c) : this._classes.delete(c)), contains: (c) => this._classes.has(c) }; }
@@ -27,6 +27,14 @@ function makeDom() {
     append(...cs) { cs.forEach((c) => this.appendChild(c)); return this; }
     removeChild(c) { const i = this.childNodes.indexOf(c); if (i >= 0) this.childNodes.splice(i, 1); c.parentNode = null; return c; }
     remove() { this.parentNode?.removeChild(this); }
+    /* <video> surface the playback service and the pool touch. readyState 4 means a
+       presentable frame is already there — the whole point of a pooled element. */
+    play() { this.paused = false; return Promise.resolve(); }
+    pause() { this.paused = true; }
+    load() { this.loads = (this.loads || 0) + 1; }
+    removeAttribute(k) { delete this.attrs[k]; if (k === "src") this.src = ""; }
+    requestVideoFrameCallback() { return 1; }
+    cancelVideoFrameCallback() {}
     replaceChildren(...cs) { this.childNodes = []; this.append(...cs); }
     insertBefore(c, r) { const i = this.childNodes.indexOf(r); this.childNodes.splice(i < 0 ? 0 : i, 0, c); c.parentNode = this; return c; }
     setAttribute(k, v) { this.attrs[k] = String(v); }
@@ -67,7 +75,7 @@ function boot() {
   };
   const fakeWindow = { addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: false }) };
   const ctx = { XR, console, document: globalThis.document, window: fakeWindow, navigator: { onLine: true }, URL, setTimeout, clearTimeout, requestAnimationFrame: (fn) => { fn(); return 1; }, cancelAnimationFrame() {}, matchMedia: () => ({ matches: false }), localStorage: { getItem: () => null, setItem() {} }, Image: class {}, Promise, JSON, Math, Date, Intl, Node: globalThis.Node };
-  for (const f of ["src/core/i18n/index.js", "src/core/events.js", "src/core/domain/events.js", "src/core/domain/model.js", "src/core/util/index.js", "src/core/display/fit.js", "src/ui/dom.js", "src/ui/icons.js", "src/ui/widgets.js", "src/ui/zoom-math.js", "src/ui/zoom-gesture.js", "src/ui/image-wall-math.js", "src/ui/image-wall.js", "src/ui/transport.js", "src/ui/overlay-history.js", "src/ui/menu.js", "src/ui/media-feedback.js", "src/features/watch/cell.js"]) {
+  for (const f of ["src/core/i18n/index.js", "src/core/events.js", "src/core/domain/events.js", "src/core/domain/model.js", "src/core/util/index.js", "src/core/display/fit.js", "src/ui/dom.js", "src/ui/icons.js", "src/ui/widgets.js", "src/ui/zoom-math.js", "src/ui/zoom-gesture.js", "src/ui/image-wall-math.js", "src/ui/image-wall.js", "src/ui/transport.js", "src/ui/overlay-history.js", "src/ui/menu.js", "src/ui/media-feedback.js", "src/ui/video-pool.js", "src/application/services/playback.js", "src/features/watch/cell.js"]) {
     runInNewContext(file(f), ctx);
   }
   return { XR };
@@ -138,4 +146,62 @@ test("ui.imageWall: mounts a bounded grid and reports the pick", () => {
   const again = wall.openImageWall({ ids: posts.map((p) => p.id), index: 0, host, media: { thumb: (m) => m.url }, catalog: { post: (id) => posts[Number(id.slice(1))] } });
   again.close(); again.close();
   assert.equal(again.isOpen(), false);
+});
+
+test("watch cell: destroying a video hands its decoder to the pool, and the next cell adopts it", () => {
+  makeDom();
+  const { XR } = boot();
+  const cellUI = XR.resolve("features.watch.cell");
+  const pool = XR.resolve("ui.videoPool");
+
+  /* The engine stand-in is the point of the test: it counts attach/reuse. A pooled element
+     must be ADOPTED (reuse), never attached — attach() begins with detach(), which clears
+     src and calls load(), i.e. throws away the decoder the pool exists to preserve. */
+  let attaches = 0, reuses = 0;
+  XR.provide("app.ports.playerEngine", {
+    attach: (v) => { attaches++; return { video: v }; },
+    reuse: (v) => { reuses++; return { video: v }; },
+    detach: () => {}, currentSource: () => null,
+  });
+  XR.provide("app.ports.mediaResolver", { audio: () => [], poster: () => "" });
+  XR.provide("app.ports.mediaPrefetch", { blobUrl: () => "", warm: async () => null, prefetch: async () => null, warmAhead() {}, stats: () => ({}), clear() {}, setEnabled() {} });
+  XR.provide("app.activity", { progressEntry: () => null, noteOpen: () => {}, saveProgress: () => {}, clearProgress: () => {} });
+  XR.provide("app.prefs", { get: () => undefined, set: () => {}, onChange: () => () => {} });
+  const playback = XR.resolve("app.playback");
+
+  const vpost = (i) => ({
+    id: "v" + i, author: { username: "u" }, text: "",
+    media: [{ id: "m" + i, postId: "v" + i, index: 0, kind: "video", aspect: 0.5625, duration: 30,
+      poster: "", sources: [{ url: `https://x/${i}.mp4`, type: "video/mp4" }], audio: "", hls: "", hlsFirst: false, thumb: "" }],
+    metrics: {}, flags: {}, hashtags: [],
+  });
+  const makeCell = (p) => cellUI.createCell(p, {
+    playback,
+    media: { full: (m) => m.sources[0].url, poster: () => "" },
+    prefs: { get: () => undefined },
+    catalog: { ctx: { kindOf: () => "video" } },
+    fitMode: () => "auto",
+  });
+
+  const first = makeCell(vpost(1));
+  document.body.appendChild(first.el);
+  first.activate();
+  const firstVideo = first.el.querySelector(".cell-video");
+  assert.ok(firstVideo, "a cold clip builds a fresh element");
+  first.deactivate();
+  first.destroy();
+
+  assert.equal(pool.size(), 1, "destroying the cell parked its element instead of discarding it");
+  assert.equal(pool.has("m1"), true, "keyed by media id, so only this clip can reclaim it");
+
+  /* Swiping back: the same element comes back out of the pool, already attached. */
+  const attachesBefore = attaches;
+  const second = makeCell(vpost(1));
+  document.body.appendChild(second.el);
+  assert.equal(second.el.querySelector(".cell-video"), firstVideo,
+    "the frame the user is shown is the one the GPU already decoded");
+  second.activate();
+  assert.ok(reuses > 0, "adoption goes through reuse()");
+  assert.equal(attaches, attachesBefore, "attach() would detach first and destroy the warm decoder");
+  second.destroy();
 });

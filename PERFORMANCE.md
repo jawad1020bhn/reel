@@ -5,13 +5,70 @@ and existing Library state restoration. No runtime dependency or bundle was adde
 
 ## What changed
 
+### A pool of warm decoders (the reels gap)
+
+Swiping used to *create and destroy* a `<video>` per cell. Every swipe therefore paid, in
+order: element allocation, source attach, codec negotiation, decoder init, first frame,
+then play. That is the difference that reads as "far behind" next to a native feed.
+
+`ui.videoPool` keeps 3 decoders on a coarse-pointer device and 5 on a fine-pointer one:
+
+- An element handed back with `pool.keep(mediaId, el)` keeps its source, its decoder and
+  its buffered ranges. It is parked in `#video-pool` (in the document, so it is never
+  collected and iOS/iPadOS still decodes it; invisible and inert) rather than destroyed.
+- `pool.take(mediaId)` returns it warm on the way back in. Reuse is keyed by media id:
+  serving another clip's element would be worse than a cold start.
+- Eviction is LRU and calls `removeAttribute("src")` + `load()`, which is what actually
+  releases the decoder and its bytes. A pool that forgets without clearing is a leak.
+- `playback.poolDetach()` unbinds every listener *without* `engine.detach()`.
+  `engine.reuse(el)` then adopts the live record, because `engine.attach()` begins with
+  `detach()` — calling attach on a pooled element would destroy the decoder the pool just
+  saved. That one line is the difference between the pool working and doing nothing.
+
+### Prediction, so the animation never waits on the decoder
+
+`prepare()` is now aimed by the gesture rather than only by the window:
+
+- On drag, the direction the finger is already moving picks the destination, and that cell
+  is prepared while the finger is still down. `release()` decides the same thing on lift-off;
+  this just starts it earlier. The prediction is cheap to be wrong about — preparing an
+  already-warm element is a no-op, and nothing plays.
+- After a swipe, only the cell *ahead* is prepared. The cell being left is animating out and
+  already has its bytes retained by `warmWindow()`, so attaching it would spend a decoder on
+  a surface nobody is looking at.
+- A prepared neighbour raises its own `preload` to `auto` (the only way to reach
+  `readyState 2`, which is a presentable frame rather than metadata) and drops back to
+  `metadata` when it leaves the window.
+
+The ordering this protects is the one that matters for perceived speed: a warm frame first,
+an animation second. Easing cannot hide a decoder that starts cold, so every transition in
+the feed now runs over a surface that is already showing pixels.
+
+### Composited progress
+
+Every progress bar that updates during playback (the shared transport, the tile takeover bar,
+the next-up countdown, the settings health check) is now a full-width element revealed with
+`transform: scaleX()`. They previously animated or wrote `width`, which is a layout pass on
+the main thread on every tick — i.e. exactly while a video is decoding and the compositor
+should be free. `width` remains for one-off measured placement (masonry, the nav pill), where
+it is written once per layout instead of once per frame.
+
+`preload="none"` on a fresh element is still right (it is not yet the neighbour); the
+neighbour path attaches explicitly in `prepare()`.
+
 ### Less competing network and decoder work
 
 - Source attachment no longer unconditionally starts a whole-file download
   alongside native streaming. After playback progresses, the existing warm-ahead
   policy can still cache a short clip for later seeking/replay.
-- Fresh off-screen Watch cells warm neighbours through the shared queue; they
-  no longer also attach native metadata sources (or start HLS setup) before activation.
+- Off-screen Watch cells warm neighbours through the shared queue **and** attach the
+  immediate neighbour's source, then stop at `readyState >= 2` while paused. This
+  deliberately reverses the earlier rule (which fetched bytes but attached nothing):
+  fetching alone still left codec negotiation, decoder init and the first frame on the
+  far side of the swipe, which was the visible gap against native reels. The decoder is
+  now warm *before* the gesture, so the swipe itself is a compositor move. Only the
+  immediate neighbour does this, only for plain video, and never while it is playing —
+  so the competing-work cost stays bounded to one element, not the whole window.
 - Reddit side-track elements use `preload="none"` and receive their audio source on
   first play, rather than downloading tracks for every off-screen cell.
 - All speculative paths (`warm`, `prefetch`, `warmAhead`) now share a strict
