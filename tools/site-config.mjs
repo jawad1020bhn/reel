@@ -42,7 +42,7 @@ const CLOSED_TEMPLATE = (c) => `/* saves — this deployment is CLOSED.
    a password again (npm run site:password -- "…" --reopen) and adding a
    dataset again — all of which were removed on purpose.
 
-   The fields below are kept so the file stays a valid config; see DEPLOY.md
+   The fields below are kept so the file stays a valid config; see README.md §6
    for what each one meant when the library was open. */
 window.XREELS_SITE = {
   closed: true,
@@ -63,7 +63,7 @@ const TEMPLATE = (c) => c.closed ? CLOSED_TEMPLATE(c) : `/* saves — the passwo
                          password before the app opens.
 
    Set it with:   npm run site:password -- "your password"
-   Read more in:  DEPLOY.md
+   Read more in:  README.md (section 6)
 
    Only the salted SHA-256 digest lives here — never the password itself.
    The digest is read by src/application/services/site.js and checked by

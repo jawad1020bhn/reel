@@ -160,7 +160,7 @@ XR.define("infra.datasources", [], function () {
     return { enabled: !!state?.enabled, deletedIds: [...new Set([...shipped, ...(state?.deletedIds || [])])] };
   }
   async function deletePost(id, password) {
-    if (isFile()) throw new Error("Permanent deletion requires the hosted app. See DEPLOY.md.");
+    if (isFile()) throw new Error("Permanent deletion requires the hosted app. See README.md §6.");
     const result = await deletionRequest({ method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, password }) });
     if (!result?.deleted || result.id !== id || !result.deletedIds.includes(id)) throw new Error("The server did not confirm deletion. Nothing was removed locally.");
     return result;

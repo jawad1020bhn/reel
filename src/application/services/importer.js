@@ -67,7 +67,7 @@ XR.define("app.importer", ["app.ports.storage", "app.ports.dataSources", "app.po
       // Deleting the last post leaves a valid, intentionally empty library.
       const rows = Array.isArray(json) ? json : json?.bookmarks ?? json?.posts ?? json?.tweets ?? json?.data ?? json?.items ?? json?.results ?? json?.list;
       if (!detected && Array.isArray(rows) && rows.length === 0) return { json, result: { posts: [], adapter: "empty", dropped: 0, textOnly: 0 }, detected: null };
-      if (!detected) throw new Error("Unrecognised format — see docs/DATA-FORMATS.md for the shapes saves understands.");
+      if (!detected) throw new Error("Unrecognised format — see README.md §3 for the shapes saves understands.");
       const approx = Array.isArray(json) ? json.length : (json.bookmarks || json.tweets || json.posts || json.data || []).length || 0;
       let result = null;
       if (approx >= WORKER_MIN && !platform.isFile() && typeof Worker === "function" && XR.has("infra.workers")) {
@@ -348,7 +348,7 @@ XR.define("app.importer", ["app.ports.storage", "app.ports.dataSources", "app.po
       return !!state?.enabled;
     }
     async function deletionReady() {
-      if (!await refreshDeletions()) throw new Error("Permanent deletion needs server setup. Open the hosted app after configuring it as described in DEPLOY.md.");
+      if (!await refreshDeletions()) throw new Error("Permanent deletion needs server setup. Open the hosted app after configuring it as described in README.md §6.");
     }
     let deleting = false;
     async function deletePost(id, password) {

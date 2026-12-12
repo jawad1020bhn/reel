@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* tools/lint-mobile.mjs — static guards for the mobile contract (MOBILE.md).
+/* tools/lint-mobile.mjs — static guards for the mobile contract (README.md §5, DESIGN law).
    No browser, no dependencies. Runs after lint-deps via `npm run check`.
    These do not prove the behaviour — they stop the specific regressions that
    made the mobile audit necessary from creeping back into the stylesheet. */
@@ -161,7 +161,7 @@ check(/\.mobile-nav \{[^}]*bottom: var\(--edge-b\)/s.test(shellCss),
 check(/\.cell-bar \{[^}]*var\(--inset-b\)/s.test(read("styles/features/watch.css")),
   "watch.css: the phone bar must pad for the home indicator");
 
-/* 13 — every tap gets an answer (MOBILE.md M-21). One press layer, one
+/* 13 — every tap gets an answer (README.md §6 protection rules). One press layer, one
    selector list, CSS that survives a busy main thread. */
 check(/\.press-ink \{[^}]*animation: press-ink/s.test(componentsCss),
   "components.css: .press-ink must animate (a tap with no answer feels dead)");
@@ -172,7 +172,7 @@ check(/prefers-reduced-motion: reduce[^{]*\{[^}]*\.press-ink \{ display: none; \
 check(/--ease-emph:\s*cubic-bezier\(0\.2, 0, 0, 1\)/.test(tokensCss),
   "tokens.css: --ease-emph is the Material decelerate curve");
 
-/* 16 — MOBILE.md M-01: the player roots own the gesture, the scrollers inside
+/* 16 — README.md §5: the player roots own the gesture, the scrollers inside
    them keep an axis. This is the bug the audit called "content that cannot be
    scrolled is not content". */
 check(!/\.watch \{[^}]*touch-action: none/s.test(watchCss),
@@ -182,7 +182,7 @@ check(has(rule(watchCss, ".carousel")?.decls, "touch-action", "pan-x"),
 check(has(rule(watchCss, ".watch-info-card")?.decls, "touch-action", "pan-y"),
   "watch.css: the caption card must be pannable (M-01)");
 
-/* 17 — MOBILE.md M-20: a height in bare vh overflows on a phone whose URL bar is
+/* 17 — README.md §5: a height in bare vh overflows on a phone whose URL bar is
    showing. Every vh height needs its dvh partner. */
 const bareVh = [];
 for (const m of componentsCss.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^\n{}]+)\{([^}]*)\}/g)) {

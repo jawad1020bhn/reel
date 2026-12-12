@@ -1,5 +1,5 @@
 /* The things a phone expects from a player, pinned so they are not lost again.
-   MOBILE.md listed M-14 (wake lock), M-15 (lock-screen keys) and M-17 (Share) as
+   README.md §5 lists M-14 (wake lock), M-15 (lock-screen keys) and M-17 (Share) as
    gaps; by the time of this plan all three were implemented but none was tested,
    because none of them had ever been exercised. This file is that exercise. */
 import { test } from "node:test";

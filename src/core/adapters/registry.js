@@ -50,7 +50,7 @@ XR.define("core.adapters.registry", ["core.domain.model"], function (model) {
   function normalize(input, options = {}) {
     const json = parseInput(input);
     const found = detect(json);
-    if (!found) throw new Error("Unrecognised format. Expected an X bookmarks export (see docs/DATA-FORMATS.md).");
+    if (!found) throw new Error("Unrecognised format. Expected an X bookmarks export (see README.md §3).");
     const raw = found.adapter.normalize(json) || [];
     const seen = new Set();
     const posts = [];
@@ -76,7 +76,7 @@ XR.define("core.adapters.registry", ["core.domain.model"], function (model) {
   async function normalizeAsync(input, options = {}, onProgress = null) {
     const json = parseInput(input);
     const found = detect(json);
-    if (!found) throw new Error("Unrecognised format. Expected an X bookmarks export (see docs/DATA-FORMATS.md).");
+    if (!found) throw new Error("Unrecognised format. Expected an X bookmarks export (see README.md §3).");
     const raw = found.adapter.normalize(json) || [];
     const chunk = options.chunk || 400;
     const seen = new Set();

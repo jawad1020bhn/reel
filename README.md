@@ -4,9 +4,8 @@ A local-first, cinematic viewer for your own X (Twitter) bookmarks. Double-click
 `index.html` and it runs — no server, no login, no build step, no sync. The
 library is a JSON export sitting next to the files.
 
-**Read this file first. It is the whole orientation.** Deeper detail lives in
-`DESIGN.md` (visual rules), `PERFORMANCE.md` (the budget rules), `DEPLOY.md`
-(hosting), `MOBILE.md` §7 + §9 (mobile decisions, current only).
+**This file is the whole documentation.** It replaced six separate docs; there is
+nothing else to read.
 
 ---
 
@@ -50,8 +49,31 @@ features.    screens; may not import each other     (15)
 - **Boot order** (`src/shell/app.js`): storage → prefs → theme → activity →
   unreachable (media verdicts, before the first query) → lock → catalog data →
   features → layout → router → outlet.
-- **Tests** load modules into a VM with a tiny `XR` shim (`tests/helpers/xr.mjs`).
+- **Tests** load modules in a VM with a tiny `XR` shim (`tests/helpers/xr.mjs`).
   Pure logic lives in dependency-free modules precisely so it can be tested this way.
+
+### The performance rules
+
+- **A screen pays only for itself.** Shell + Watch are eager; Discover, Library,
+  Import, Collections, Creators, Insights, History, Settings, Viewer, Unreachable
+  and the palette are in `lazyFeatures` and fetched on first navigation. A feature
+  in that list may also carry shared modules it needs (`ui.rail` ships with
+  Discover; `ui.masonry`/`ui.tiles`/`ui.pullToShuffle` with the four grid screens).
+- **An addition to first paint is paid for by moving something out**, not by
+  raising the ceiling in `tests/manifest-split.test.mjs`. Historic moves that
+  bought the current headroom are recorded next to that constant.
+- **Only what moves gets a layer.** `.cell` reserves `will-change: transform` on
+  the active cell and during a drag — not on all three mounted cells all session.
+- **Artwork decodes off the main thread** and at the right priority: `decoding="async"`
+  everywhere, `loading="lazy"` for grids, `fetchpriority` low→high on the cell
+  that becomes active. Never `lazy` for the next post's poster: that defers it to
+  exactly the moment of the swipe.
+- **Unreachable is a filter, never a deletion.** A post is out of the feeds while
+  the switch is on and the last scan called its media dead; stars, collections and
+  progress survive and the post is still openable. Posts never scanned are never
+  excluded.
+- Long lists use `content-visibility: auto` **with** an accurate
+  `contain-intrinsic-size`, or the scrollbar jumps.
 
 ## 3. Data
 
@@ -69,8 +91,8 @@ One library, spread over files. All are optional; absent files are normal.
 - Merging is by post id; the most recent capture wins. A broken continuation file
   is skipped with a warning; a broken main file is an error.
 - Formats are detected in `src/core/adapters/registry.js`. A new export format =
-  one new adapter file. (Some error messages point at `docs/DATA-FORMATS.md`,
-  which no longer exists — this table is the current statement of the shapes.)
+  one new adapter file. If an error message names `docs/DATA-FORMATS.md`, it means
+  this table — that file does not exist.
 - `xextension/` is a **separate Chrome extension** that produces these exports. It
   is not part of the app and the app never loads it.
 
@@ -88,7 +110,7 @@ npm run site:hours              # configure the password's opening hours
 `npm ci` installs **dev-only** browser test tools (puppeteer-core, axe-core) — they
 are not app dependencies. Nothing is bundled; nothing ships from `node_modules`.
 
-## 5. Design law (`DESIGN.md` has the detail)
+## 5. Design law
 
 - **"The Private Cinema."** Near-black surfaces (`#000` / `#18181b`) because the
   artwork is authored for black. Large artwork, thin chrome.
@@ -97,19 +119,46 @@ are not app dependencies. Nothing is bundled; nothing ships from `node_modules`.
 - One motion curve: `cubic-bezier(.22,1,.36,1)`; fast out ~200ms, long settle ~550ms.
 - Crimson `#e50914` (`--accent`) is for **fills, borders and marks only**. Crimson
   *text* must use `--accent-text` (`#ff6b74`) — `#e50914` only reaches 4.2:1 on
-  near-black. (DESIGN.md §6 calls this token `crimson-tint`; that name does not
-  exist in `styles/tokens.css`. Use `--accent-text`.)
+  near-black. Some older notes call this token `crimson-tint`; that custom
+  property does not exist. Use `--accent-text`.
 - No light theme, no accent picker, no gradient text, no card-in-card, no modal
   when an inline surface exists. Functional text ≥ 11px; touch targets ≥ 44×44.
+- Palette lives in `styles/tokens.css`; text/keys **use the tokens, never hex**.
+  The ones that matter: `--accent` `#e50914`, `--accent-text` `#ff6b74`,
+  `--bg` `#000`, `--bg-2` `#18181b`, `--ink` `#f8f8f8`, `--ink-muted` `#9b9b9b`,
+  `--line` `#222`, `--warn` `#ffb547`, `--teal` `#54b9c5`.
+- **Anti-references** (these are the failure modes): generic SaaS dashboard,
+  clutter of a bookmark manager (link tables, checkbox toolbars), cheap hacker
+  terminal (neon green, scanlines), gradient text, glassmorphism by default,
+  identical icon-card grids, modal-first thinking.
+- **The media is the interface.** If a screenshot's brightest zone is not the
+  artwork, the chrome is wrong.
+- Accessibility is not optional: `prefers-reduced-motion`, keyboard operation,
+  WCAG AA on text over media (scrims are part of the system), `aria-label` on
+  every icon-only control, visible focus ring (one focus language).
 
-## 6. Deployment (short version — `DEPLOY.md` for the rest)
+## 6. Deployment
 
-Static host serves the folder. `site.config.js` intentionally carries only a
-salted SHA-256 digest, never the password. It can also close the library
-entirely (`closed: true`) or restrict the password to derived opening hours.
+Static host serves the folder. Nothing is built.
 
-Permanent "delete from library" needs the serverless function in `api/` plus
-these environment variables:
+**`site.config.js`** carries only a salted SHA-256 digest, never a password. Set it
+with `npm run site:password -- "pw"`. The same file can:
+
+- **close the library entirely** (`closed: true`) — nothing boots, no passcode is
+  asked, no dataset is fetched, anywhere including local `file://`. Only
+  `npm run site:password -- "new pw" --reopen` opens it again.
+- **restrict the password to opening hours** (`availability`, derived
+  deterministically from the digest — `npm run site:hours` shows the calendar).
+
+**The password gate is not access control.** It lives in the browser: anyone who
+knows the path can fetch `data/x-posts.json` directly and the prompt never runs for
+them. To actually protect the data, either keep the export out of the deployment
+(import it by drag-and-drop instead), or put a real server-side gate in front
+(hosting-level auth / WAF). Pushing a password does not un-publish an export that
+is already in git history.
+
+Permanent "delete from library" needs the serverless function in `api/` and these
+environment variables:
 
 | Variable | Meaning |
 |---|---|
@@ -119,10 +168,32 @@ these environment variables:
 | `LIBRARY_DELETE_PASSWORD` | separate deletion password, ≥16 chars |
 | `LIBRARY_DATA_PATH` | optional: `data/x-posts.json` (default) or `data/posts.js` |
 
+Deletion edits every continuation file that holds the post and commits a ledger, so
+the post cannot return when files are merged.
+
+**When something looks wrong:**
+
+| Symptom | Cause |
+|---|---|
+| Page only says "Closed." | `closed: true` — reopen with `--reopen`, restore the dataset |
+| Opens without asking | empty `hash`, or the change was never redeployed |
+| Right password refused ("closed right now") | opening hours are on — check `npm run site:hours` |
+| Asks again after every reload | expected; nothing about the unlock is stored |
+| Blank page / red error | a file failed to load — the error names file and line |
+
+The shipped `site.config.js` has an empty hash on purpose: double-clicking
+`index.html` keeps working with no prompt and no network.
+
 ## 7. Known rough edges
 
-- `sw.js` `VERSION` only bumps when the cache contract changes — bumping it alone
-  does nothing useful.
-- Nothing in this repo was verified on physical hardware; the mobile work is
-  pinned by static guards and unit tests, not by a device.
-- The media-availability scan probes live CDNs, so it cannot be covered by tests.
+- **Nothing was verified on physical hardware.** The mobile work is pinned by
+  static guards (`tools/lint-mobile.mjs`) and unit tests, not by a device. Treat
+  touch behaviour as unproven until it is felt.
+- **The live-media scan cannot be unit tested** — it probes real CDNs. Its
+  decision logic is tested; its network behaviour is not.
+- `sw.js` `VERSION` (`v5`) only changes when the cache contract changes; bumping
+  it alone does nothing useful.
+- A few error messages still name paths for a format doc that this README
+  replaced; the shapes are in §3.
+- `src/core/availability.js` (the passcode's opening hours) is deliberately
+  involved and has its own tests — read them before touching it.

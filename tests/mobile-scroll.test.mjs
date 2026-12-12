@@ -1,4 +1,4 @@
-/* MOBILE.md M-01: touch-action on an ancestor wins over a descendant's
+/* README.md §5: touch-action on an ancestor wins over a descendant's
    overflow. The player roots must own the gesture, and the scrollers inside
    them must be handed their own axis back — otherwise a long caption and a
    40-thumbnail strip simply cannot be moved with a finger. */

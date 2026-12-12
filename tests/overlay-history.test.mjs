@@ -1,4 +1,4 @@
-/* ui.overlayHistory — MOBILE.md M-04: Android Back must close the top overlay
+/* ui.overlayHistory — README.md §5: Android Back must close the top overlay
    before it navigates, and must close it exactly once. A close that runs twice
    is a visible bug (a menu that re-closes another menu, a route that jumps). */
 import { test } from "node:test";
