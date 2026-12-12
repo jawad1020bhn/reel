@@ -21,6 +21,9 @@
 .cell.is-active { z-index: 1; visibility: visible; }
 .cell-stage { position: absolute; inset: 0; display: grid; place-items: center; touch-action: none; }
 .cell-bg { position: absolute; inset: -30px; background-size: cover; background-position: center; filter: blur(40px) brightness(0.45) saturate(1.3); transform: scale(1.1); opacity: 0; transition: opacity 400ms var(--ease); }
+/* The letterbox fill. Under `contain` this blurred, dimmed copy of the clip's own poster
+   sits behind it, so a landscape video is framed by its own colours instead of black —
+   and it is one static image at 300px, not a second video pipeline. */
 .cell[data-fit="contain"] .cell-bg { opacity: 1; }
 .cell-fit { position: absolute; inset: 0; }
 .cell-video, .cell-img { width: 100%; height: 100%; object-fit: contain; background: transparent; }

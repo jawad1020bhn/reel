@@ -38,20 +38,32 @@ XR.define("core.display.fit", [], function () {
 
   /**
    * The object-fit to draw with.
-   * - `auto`   letterbox: the safe default, nothing is ever cut off
-   * - `cover`  fill the screen, except for vertical (reels-format) media, which the
-   *            platform already framed — cropping those cuts the subject, so a
-   *            portrait clip stays letterboxed whatever the preference says
+   * - `auto`   adaptive, the way a reels player should behave. Everything is contained
+   *            except portrait, which keeps the look it has always had. The change is
+   *            landscape: under the old rule a 16:9 clip resolved to `cover`, so a
+   *            vertical frame cropped most of its width and it read as "zoomed in". A wide
+   *            clip can only be shown whole inside a 9:16 box by being contained, so it
+   *            letterboxes — bars above and below, exactly like a native reels player.
+   * - `cover`  fill the screen, except for vertical media, which the platform already
+   *            framed — cropping those cuts the subject, so a portrait clip stays
+   *            letterboxed whatever the preference says
    * @param {string} mode the preference (any value; it is normalised)
    * @param {object|number} mediaOrAspect the item being shown, or its aspect ratio
    * @returns {"contain"|"cover"}
    */
   function resolve(mode, mediaOrAspect) {
-    if (normalize(mode) === "contain") return "contain";
+    const wanted = normalize(mode);
+    if (wanted === "contain") return "contain";
     if (mediaOrAspect == null) return "contain";
     if (typeof mediaOrAspect === "object" && !knownShape(mediaOrAspect)) return "contain";
     const aspect = typeof mediaOrAspect === "number" ? mediaOrAspect : aspectOf(mediaOrAspect);
-    return aspect > 0 && aspect < 0.95 ? "contain" : "cover";
+    /* Portrait keeps its existing look whatever the preference says: it is already framed
+       for a vertical box, and cropping it cuts the subject. */
+    if (aspect > 0 && aspect < 0.95) return "contain";
+    /* Landscape and square: letterbox under auto. The frame is vertical, so a wide clip
+       can only be shown whole by being contained; cropping it (the old rule) threw away
+       most of the width and read as "zoomed in". Fill remains an explicit opt-in. */
+    return wanted === "cover" ? "cover" : "contain";
   }
 
   /** Whether an item says how big it is. Unmeasured media is never cropped blind. */

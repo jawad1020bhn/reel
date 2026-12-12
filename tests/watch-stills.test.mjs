@@ -13,7 +13,7 @@ function makeDom() {
   class El {
     constructor(tag) {
       this.tag = tag; this.tagName = String(tag).toUpperCase(); this.childNodes = []; this.parentNode = null;
-      this.attrs = {}; this.dataset = {}; this.style = { setProperty(k, v) { this[k] = v; } };
+      this.attrs = {}; this.dataset = {}; this.style = { setProperty(k, v) { this[k] = v; }, getPropertyValue(k) { return this[k] || ""; } };
       this.disabled = false; this.hidden = false; this.textContent = ""; this.innerHTML = "";
       this.complete = true; this.naturalWidth = 1080; this.naturalHeight = 1920; this.value = "0";
       this.readyState = 4; this.paused = true; this.currentTime = 0; this.offsetWidth = 10; this.scrollTop = 0; this.scrollLeft = 0; this.scrollHeight = 900; this.clientWidth = 400;
@@ -204,4 +204,114 @@ test("watch cell: destroying a video hands its decoder to the pool, and the next
   assert.ok(reuses > 0, "adoption goes through reuse()");
   assert.equal(attaches, attachesBefore, "attach() would detach first and destroy the warm decoder");
   second.destroy();
+});
+
+test("watch cell: a landscape clip is letterboxed, and the decoder's own dimensions win", () => {
+  /* The reported bug: a 16:9 clip in a 9:16 frame was `object-fit: cover`, which crops
+     most of the width and looks zoomed in. It must letterbox.
+     The second half is the harder case — the stored metadata often omits width/height or
+     carries a stale aspect, so the decision cannot rest on it. A <video> reports its real
+     shape at loadedmetadata; that is the value the cell must re-resolve against. */
+  makeDom();
+  const { XR } = boot();
+  const cellUI = XR.resolve("features.watch.cell");
+  XR.provide("app.ports.playerEngine", { attach: (v) => ({ video: v }), reuse: (v) => ({ video: v }), detach: () => {}, currentSource: () => null });
+  XR.provide("app.ports.mediaResolver", { audio: () => [], poster: () => "" });
+  XR.provide("app.ports.mediaPrefetch", { blobUrl: () => "", warm: async () => null, prefetch: async () => null, warmAhead() {}, stats: () => ({}), clear() {}, setEnabled() {} });
+  XR.provide("app.activity", { progressEntry: () => null, noteOpen: () => {}, saveProgress: () => {}, clearProgress: () => {} });
+  XR.provide("app.prefs", { get: () => undefined, set: () => {}, onChange: () => () => {} });
+  const playback = XR.resolve("app.playback");
+
+  /* The stored record claims PORTRAIT; the file on the server is 16:9. Without the
+     decoder's own dimensions the cell would keep filling the frame and crop the clip —
+     which is the same bug wearing a different hat. */
+  const clip = { id: "w:0", postId: "w", index: 0, kind: "video", aspect: 9 / 16,
+    poster: "", sources: [{ url: "https://x/w.mp4", type: "video/mp4" }], audio: "", hls: "", hlsFirst: false, thumb: "" };
+  const post = { id: "w", author: { username: "u" }, text: "", media: [clip], metrics: {}, flags: {}, hashtags: [] };
+
+  const cell = cellUI.createCell(post, {
+    playback, media: { full: (m) => m.sources[0].url, poster: () => "" },
+    prefs: { get: () => undefined }, catalog: { ctx: { kindOf: () => "video" } },
+    fitMode: () => "auto",
+  });
+  document.body.appendChild(cell.el);
+  cell.activate();
+
+  /* Metadata says portrait, so before a frame arrives the cell believes it — and fills the
+     frame. This is the half of the bug that metadata alone cannot catch. */
+  assert.equal(cell.el.dataset.aspect, "portrait", "the stored shape is trusted until the decoder reports");
+  assert.equal(cell.el.dataset.fit, "contain");
+
+  /* The decoder disagrees: the real file is 16:9. loadedmetadata is the correction. */
+  const video = cell.el.querySelector(".cell-video");
+  video.videoWidth = 1920; video.videoHeight = 1080;
+  video.dispatch("loadedmetadata", {});
+  assert.equal(cell.el.dataset.aspect, "landscape", "the decoder's dimensions override stale metadata");
+  assert.equal(cell.el.dataset.fit, "contain", "16:9 is letterboxed, never cropped to fill");
+
+  /* A 4:3 file, arriving through a rendition switch rather than a first load. */
+  video.videoWidth = 640; video.videoHeight = 480;
+  video.dispatch("resize", {});
+  assert.equal(cell.el.dataset.aspect, "landscape", "4:3 counts as landscape");
+  assert.equal(cell.el.style.getPropertyValue("--ar"), (4 / 3).toFixed(4), "and the ratio is the ratio");
+
+  /* And a genuine portrait file keeps exactly the look it has today. */
+  video.videoWidth = 1080; video.videoHeight = 1920;
+  video.dispatch("resize", {});
+  assert.equal(cell.el.dataset.aspect, "portrait");
+  assert.equal(cell.el.dataset.fit, "contain", "portrait is unchanged");
+  cell.destroy();
+});
+
+test("watch cell: a square clip letterboxes rather than cropping a third of itself", () => {
+  makeDom();
+  const { XR } = boot();
+  const cellUI = XR.resolve("features.watch.cell");
+  const sq = { id: "s:0", postId: "s", index: 0, kind: "video", width: 1080, height: 1080, aspect: 1,
+    poster: "", sources: [{ url: "https://x/s.mp4", type: "video/mp4" }], audio: "", hls: "", hlsFirst: false, thumb: "" };
+  const post = { id: "s", author: { username: "u" }, text: "", media: [sq], metrics: {}, flags: {}, hashtags: [] };
+  const cell = cellUI.createCell(post, {
+    playback: { wire: () => ({ video: { paused: true, currentTime: 0, addEventListener() {}, removeEventListener() {} }, attach() {}, activate() {}, deactivate() {}, destroy() {}, poolDetach() {}, toggle() {}, seek() {}, play() {}, pause() {} }), speed: 1 },
+    media: { full: (m) => m.sources[0].url, poster: () => "" },
+    prefs: { get: () => undefined }, catalog: { ctx: { kindOf: () => "video" } },
+    fitMode: () => "auto",
+  });
+  document.body.appendChild(cell.el);
+  cell.activate();
+  assert.equal(cell.el.dataset.fit, "contain");
+  cell.destroy();
+});
+
+test("watch cell: the four acceptance shapes, measured through the real cell", () => {
+  /* Portrait keeps today's appearance; 16:9, 4:3 and 1:1 are shown whole, centred, with
+     letterboxing. The frame itself is never resized — `.cell-fit` is `inset: 0` — so the
+     only thing that can change per shape is the object-fit and the published ratio. */
+  makeDom();
+  const { XR } = boot();
+  const cellUI = XR.resolve("features.watch.cell");
+  const cases = [
+    { name: "9:16 portrait", w: 1080, h: 1920, fit: "contain", aspect: "portrait" },
+    { name: "16:9 landscape", w: 1920, h: 1080, fit: "contain", aspect: "landscape" },
+    { name: "4:3 landscape", w: 1440, h: 1080, fit: "contain", aspect: "landscape" },
+    { name: "1:1 square", w: 1080, h: 1080, fit: "contain", aspect: "square" },
+  ];
+  for (const [i, c] of cases.entries()) {
+    const m = { id: `q${i}:0`, postId: `q${i}`, index: 0, kind: "video", width: c.w, height: c.h,
+      aspect: c.w / c.h, poster: "", sources: [{ url: `https://x/${i}.mp4`, type: "video/mp4" }],
+      audio: "", hls: "", hlsFirst: false, thumb: "" };
+    const post = { id: `q${i}`, author: { username: "u" }, text: "", media: [m], metrics: {}, flags: {}, hashtags: [] };
+    const reply = () => ({ video: { paused: true, currentTime: 0, addEventListener() {}, removeEventListener() {} }, attach() {}, activate() {}, deactivate() {}, destroy() {}, poolDetach() {}, toggle() {}, seek() {}, play() {}, pause() {} });
+    const cell = cellUI.createCell(post, {
+      playback: { wire: reply, speed: 1 },
+      media: { full: (x) => x.sources[0].url, poster: () => "" },
+      prefs: { get: () => undefined }, catalog: { ctx: { kindOf: () => "video" } },
+      fitMode: () => "auto",
+    });
+    document.body.appendChild(cell.el);
+    cell.activate();
+    assert.equal(cell.el.dataset.fit, c.fit, `${c.name}: object-fit`);
+    assert.equal(cell.el.dataset.aspect, c.aspect, `${c.name}: published category`);
+    assert.equal(cell.el.style.getPropertyValue("--ar"), (c.w / c.h).toFixed(4), `${c.name}: ratio`);
+    cell.destroy();
+  }
 });
