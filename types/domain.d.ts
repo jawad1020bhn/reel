@@ -30,6 +30,8 @@ interface Media {
   /** Seconds; 0 for stills. */
   duration: number;
   alt: string;
+  /** Only a poster frame survived: the playable file is not known (see adapters/common). */
+  posterOnly?: boolean;
 }
 
 interface MediaVariant {
@@ -169,7 +171,8 @@ interface EventPayloads {
   "playback:changed": { muted: boolean; speed: number; active: string };
   "lock:locked": Record<string, never>;
   "lock:unlocked": Record<string, never>;
-  "collection:pick": { postId: string };
+  /* actions.addToCollection normalises one id into a list before emitting. */
+  "collection:pick": { ids: string[] };
   "ui:resize": { width: number; height: number };
 }
 

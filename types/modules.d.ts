@@ -1550,8 +1550,12 @@ interface DomProps {
   [key: string]: unknown;
 }
 
+/** `"div.a"` → the DOM interface for the tag before the first dot. */
+type TagOf<S extends string> = S extends `${infer T}.${string}` ? T : S;
+type ElOf<S extends string> = TagOf<S> extends keyof HTMLElementTagNameMap ? HTMLElementTagNameMap[TagOf<S>] : HTMLElement;
+
 interface DomModule {
-  h(spec: string, props?: DomProps | DomChild | DomChild[] | null, ...children: DomChild[]): HTMLElement;
+  h<S extends string>(spec: S, props?: DomProps | DomChild | DomChild[] | null, ...children: DomChild[]): ElOf<S>;
   frag(...children: DomChild[]): DocumentFragment;
   clear<T extends Element>(el: T): T;
   replace(el: Element, ...children: DomChild[]): Element | DocumentFragment;
@@ -1783,4 +1787,246 @@ interface DialogModule {
   choose(title: string, items: ChoiceItem[], opts?: { multi?: boolean; ok?: string; empty?: string; extra?: DomChild }): Promise<unknown>;
   closeAll(): void;
   readonly depth: number;
+}
+
+/* --- ui.videoPool --------------------------------------------------------------- */
+
+interface PoolEntry { el: HTMLVideoElement; addedAt: number; lastUsed: number; touches: number }
+
+interface PoolTake { el: HTMLVideoElement; ready: boolean; entry: PoolEntry }
+
+interface VideoPoolStats {
+  size: number;
+  capacity: number;
+  hits: number;
+  misses: number;
+  ids: string[];
+}
+
+interface VideoPoolModule {
+  take(mediaId: string): PoolTake | null;
+  keep(mediaId: string, el: HTMLVideoElement): boolean;
+  forget(mediaId: string): void;
+  clear(): void;
+  has(mediaId: string): boolean;
+  size(): number;
+  stats(): VideoPoolStats;
+  capacity(): number;
+}
+
+/* --- ui.transport --------------------------------------------------------------- */
+
+interface TransportOptions {
+  kind?: string;
+  cls?: string;
+  /** false/omitted: the bar has no mute button. */
+  menu?: boolean;
+  speed?: number;
+  unmuted?: boolean;
+  getCurrentTime?(): number;
+  getDuration?(): number;
+  speedLabel?(n: number): string;
+  onSeek?(t: number): void;
+  onScrub?(scrubbing: boolean): void;
+  onTogglePlay?(): void;
+  onToggleMute?(): void;
+  onSpeed?(btn: HTMLButtonElement): void;
+}
+
+interface TransportHandle {
+  el: HTMLElement;
+  seek: HTMLInputElement;
+  scrub: HTMLElement;
+  buffer: HTMLElement;
+  fill: HTMLElement;
+  time: HTMLElement;
+  playBtn: HTMLButtonElement;
+  speedBtn: HTMLButtonElement;
+  muteBtn: HTMLButtonElement | null;
+  setTime(t: number, d: number): void;
+  setBuffer(frac: number): void;
+  setPlaying(playing: boolean): void;
+  setSpeed(n: number): void;
+  setMuted(muted: boolean): void;
+  setEnabled(on: boolean): void;
+  flush(): void;
+  abort(): void;
+  readonly scrubbing: boolean;
+  destroy(): void;
+}
+
+interface TransportModule { makeTransport(opts?: TransportOptions): TransportHandle }
+
+/* --- ui.preview ---------------------------------------------------------------- */
+
+interface PreviewContext {
+  thumb?(media: Media, width: number): string;
+  sources?(media: Media): MediaVariant[];
+  progressEntry?(mediaId: string): ProgressEntry | null;
+}
+
+interface PreviewOptions {
+  /** Called when the card itself is clicked (not one of its buttons). */
+  onOpen?(post: Post, e: Event): void;
+  /** The tile's own options, forwarded by ui.tile; unused by the card. */
+  width?: number;
+  [forwarded: string]: unknown;
+}
+
+interface PreviewOpenArgs {
+  el: Element;
+  post: Post;
+  ctx: PreviewContext;
+  opts?: PreviewOptions;
+}
+
+interface PreviewModule {
+  open(args: PreviewOpenArgs): void;
+  close(): void;
+  scheduleHide(): void;
+  cancelHide(): void;
+  isOpenFor(key: string): boolean;
+}
+
+/* --- ui.menu ------------------------------------------------------------------- */
+
+interface MenuItem {
+  /** Omitted only on a separator. */
+  label?: string;
+  icon?: string;
+  hint?: string;
+  danger?: boolean;
+  disabled?: boolean;
+  checked?: boolean;
+  /** A separator rather than an item; every other field is ignored. */
+  sep?: boolean;
+  run?(e: Event): void;
+}
+
+interface MenuOpenOptions {
+  title?: string;
+  align?: "start" | "end";
+  className?: string;
+  onClose?: (() => void) | null;
+}
+
+interface MenuHandle { el: HTMLElement; close(): void }
+
+interface MenuModule {
+  open(anchor: Element | MouseEvent | null, items: (MenuItem | null)[], opts?: MenuOpenOptions): MenuHandle;
+  close(): void;
+  readonly isOpen: boolean;
+}
+
+/* --- ui.postMenu --------------------------------------------------------------- */
+
+interface PostMenuOptions {
+  ids?: string[];
+  index?: number;
+  label?: string;
+  title?: string;
+  mediaIndex?: number;
+  noOpen?: boolean;
+  noWatch?: boolean;
+  extra?: (MenuItem | null)[];
+}
+
+interface PostMenuModule {
+  items(post: Post, opts?: PostMenuOptions): (MenuItem | null)[];
+  open(post: Post, anchor: Element | MouseEvent | null, opts?: PostMenuOptions): MenuHandle;
+  pick(ids: string[]): Promise<void>;
+}
+
+/* --- ui.tile ------------------------------------------------------------------- */
+
+type TileShape = "natural" | "portrait" | "poster" | "square" | "wide";
+
+interface TileContext {
+  thumb(media: Media, width: number): string;
+  avatar(post: Post, px: number): string;
+  isSeen(id: string): boolean;
+  isStarred(id: string): boolean;
+  progressOf(post: Post): number;
+  kindOf(post: Post): PostKind;
+  progressEntry?(id: string): ProgressEntry | null;
+  sources?(media: Media): MediaVariant[];
+  /* Present only where the caller can honour them. */
+  lazy?(img: HTMLImageElement, src: string): void;
+  unlazy?(img: HTMLImageElement): void;
+  isUnavailable?(id: string): boolean;
+  isDuplicate?(id: string): boolean;
+}
+
+interface TileOptions {
+  width?: number;
+  index?: number;
+  shape?: TileShape | string;
+  info?: "hover" | "always" | "never" | string;
+  blur?: boolean;
+  seenDim?: boolean;
+  hoverPreview?: boolean;
+  priority?: boolean;
+  lazy?: boolean;
+  tag?: DomChild;
+  onOpen?(post: Post, e: MouseEvent): void;
+  onMenu?(post: Post, e: MouseEvent): void;
+  onStar?(post: Post): void;
+  onHide?(post: Post): void;
+  onCreator?(username: string): void;
+  vibrate?(ms: number): void;
+  selectActive?(): boolean;
+  onToggleSelect?(post: Post, e: MouseEvent): void;
+  isSelected?(post: Post): boolean;
+}
+
+interface TileHandle {
+  el: HTMLElement;
+  post: Post;
+  update(): void;
+  destroy(): void;
+}
+
+interface TileModule {
+  createTile(post: Post, ctx: TileContext, opts?: TileOptions): TileHandle;
+  aspectFor(post: Post, shape?: TileShape | string): number;
+}
+
+/* --- ui.tiles ------------------------------------------------------------------ */
+
+interface TilesMakeOptions {
+  ids?: string[];
+  index?: number;
+  label?: string;
+  width?: number;
+  shape?: TileShape | string;
+  info?: string;
+  priority?: boolean;
+  lazy?: boolean;
+  tag?: DomChild;
+  hoverPreview?: boolean;
+  onOpen?(post: Post, e: MouseEvent): void;
+  selectActive?(): boolean;
+  onToggleSelect?(post: Post, e: MouseEvent): void;
+  isSelected?(post: Post): boolean;
+}
+
+interface TilesModule {
+  make(post: Post, o?: TilesMakeOptions): TileHandle;
+  ctx: TileContext;
+  aspectOf(post: Post): number;
+  infoHeight(post: Post): number;
+}
+
+/* --- ui.viewerTransition ------------------------------------------------------- */
+
+interface ViewerTransitionModule {
+  NAME: string;
+  supported(): boolean;
+  canMorph(): boolean;
+  /** false when the browser cannot morph: the viewer should just fade. */
+  setOrigin(el: Element | null): boolean;
+  setStage(el: Element | null): boolean;
+  release(): void;
+  run(change: () => void, opts?: { onDone?(): void }): Promise<boolean>;
+  isOrigin(el: Element | null): boolean;
 }

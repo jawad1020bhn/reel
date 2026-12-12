@@ -15,12 +15,12 @@ XR.define("ui.widgets", ["ui.dom", "ui.icons", "core.i18n"], function (dom: DomM
     const el = h("div.segmented", { class: cls + (size ? " segmented-" + size : ""), role: "radiogroup" });
     const render = (): void => { dom.replace(el, options.map((o) => h("button.seg", { role: "radio", class: o.value === value ? "active" : "", "aria-checked": o.value === value ? "true" : "false", title: t(o.title || o.label), onclick: () => { if (o.value !== value) { value = o.value; render(); onChange(value); } } }, o.icon ? icons.icon(o.icon, 15) : null, o.label ? h("span", t(o.label)) : null))); };
     render();
-    (el as SegmentedElement).set = (v): void => { value = v; render(); };
+    (el as unknown as SegmentedElement).set = (v): void => { value = v; render(); };
     return el;
   }
   function toggle(checked: boolean, onChange: (checked: boolean) => void, { label = "", disabled = false }: { label?: string; disabled?: boolean } = {}): HTMLElement {
     const input = h("input", { type: "checkbox", checked: !!checked, onchange: () => onChange((input as HTMLInputElement).checked) });
-    const el = h("label.switch", input, h("span.switch-track", h("span.switch-thumb")), label ? h("span.switch-label", t(label)) : null) as ToggleElement;
+    const el = h("label.switch", input, h("span.switch-track", h("span.switch-thumb")), label ? h("span.switch-label", t(label)) : null) as unknown as ToggleElement;
     el.set = (v: boolean): void => { (input as HTMLInputElement).checked = !!v; };
     /* A switch that depends on another one (a sub-option) greys out instead of vanishing,
        so the option stays discoverable; its value is kept for when the parent comes back. */
