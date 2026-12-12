@@ -14,16 +14,15 @@
    touches the DOM beyond creating throwaway elements, so it is safe to import anywhere. */
 XR.define("core.unreachable.scan", [], function () {
   "use strict";
-
   const TIMEOUT = 12000;
-
   /** @returns {Promise<true|false|null>} true = loads, false = gone, null = no answer */
   function probeImage(url, timeout = TIMEOUT) {
     return new Promise((resolve) => {
       if (!url) return resolve(false);
       const img = new Image();
       let settled = false;
-      const done = (v) => { if (settled) return; settled = true; clearTimeout(t); resolve(v); };
+      const done = (v) => { if (settled)
+        return; settled = true; clearTimeout(t); resolve(v); };
       const t = setTimeout(() => { img.src = ""; done(null); }, timeout);
       img.onload = () => done(true);
       img.onerror = () => done(false);
@@ -31,12 +30,11 @@ XR.define("core.unreachable.scan", [], function () {
       img.src = url;
     });
   }
-
   /**
-   * Does the clip answer? A media element that fires `error` before `loadedmetadata` is a
-   * dead source; one that reaches `loadedmetadata` is alive even if it is paused and empty.
-   * @returns {Promise<true|false|null>}
-   */
+     * Does the clip answer? A media element that fires `error` before `loadedmetadata` is a
+     * dead source; one that reaches `loadedmetadata` is alive even if it is paused and empty.
+     * @returns {Promise<true|false|null>}
+     */
   function probeVideo(url, timeout = TIMEOUT) {
     return new Promise((resolve) => {
       if (!url) return resolve(false);
@@ -45,9 +43,14 @@ XR.define("core.unreachable.scan", [], function () {
       const cleanup = () => {
         v.removeEventListener("loadedmetadata", onOk);
         v.removeEventListener("error", onErr);
-        try { v.removeAttribute("src"); v.load(); } catch { /* already gone */ }
+        try {
+          v.removeAttribute("src");
+          v.load();
+        }
+        catch { /* already gone */ }
       };
-      const done = (value) => { if (settled) return; settled = true; clearTimeout(t); cleanup(); resolve(value); };
+      const done = (value) => { if (settled)
+        return; settled = true; clearTimeout(t); cleanup(); resolve(value); };
       const onOk = () => done(true);
       const onErr = () => done(false);
       const t = setTimeout(() => done(null), timeout);
@@ -56,32 +59,35 @@ XR.define("core.unreachable.scan", [], function () {
       v.playsInline = true;
       v.addEventListener("loadedmetadata", onOk, { once: true });
       v.addEventListener("error", onErr, { once: true });
-      try { v.src = url; v.load(); } catch { done(false); }
+      try {
+        v.src = url;
+        v.load();
+      }
+      catch {
+        done(false);
+      }
     });
   }
-
   /* A playlist is not something a plain <video> can prove in Chromium: the element
-     errors on a format the real player handles through hls.js. Never a probe target.
-     `media.hls` is deliberately absent from sourceUrl for the same reason - see
-     tests/unreachable.test.mjs, "a Reddit v2 clip ... is not declared missing". */
+       errors on a format the real player handles through hls.js. Never a probe target.
+       `media.hls` is deliberately absent from sourceUrl for the same reason - see
+       tests/unreachable.test.mjs, "a Reddit v2 clip ... is not declared missing". */
   const isHls = (url) => /\.m3u8(\?|$)/i.test(String(url || ""));
-
   function sourceUrl(media) {
     const list = media?.sources || [];
     const pick = list.find((s) => s && s.url && !isHls(s.url)) || list[0];
     const url = pick?.url || media?.url || "";
     return isHls(url) ? "" : url;
   }
-
   /**
-   * Probe one post. What counts as "the media" follows the post's own first item, which is
-   * what every surface shows first — a carousel is unreachable when its first slide is,
-   * because that is the one that fails on screen.
-   *
-   * @param {any} post
-   * @param {{image?: typeof probeImage, video?: typeof probeVideo, timeout?: number}} [deps]
-   * @returns {Promise<{id: string, reachable: boolean|null, reason: string}>}
-   */
+     * Probe one post. What counts as "the media" follows the post's own first item, which is
+     * what every surface shows first — a carousel is unreachable when its first slide is,
+     * because that is the one that fails on screen.
+     *
+     * @param {any} post
+     * @param {{image?: typeof probeImage, video?: typeof probeVideo, timeout?: number}} [deps]
+     * @returns {Promise<{id: string, reachable: boolean|null, reason: string}>}
+     */
   async function probePost(post, deps = {}) {
     const probeImg = deps.image || probeImage;
     const probeVid = deps.video || probeVideo;
@@ -89,14 +95,13 @@ XR.define("core.unreachable.scan", [], function () {
     const m = post?.media?.[0];
     const id = post?.id;
     if (!m) return { id, reachable: null, reason: "empty" };
-
     /* A video needs BOTH: the poster is what the feed shows, the file is what the player
-       needs. Checking only the poster is the bug that marks every clip "fine". */
+           needs. Checking only the poster is the bug that marks every clip "fine". */
     if (m.kind === "video" || m.kind === "gif" || (m.sources && m.sources.length && m.kind !== "photo")) {
       const url = sourceUrl(m);
       /* hlsFirst: the player uses the playlist, so the mp4 ladder is a guess and a dead
-         mp4 proves nothing. The poster is then the only witness; no poster is "no
-         answer", never "dead". (Why: tests/unreachable.test.mjs.) */
+               mp4 proves nothing. The poster is then the only witness; no poster is "no
+               answer", never "dead". (Why: tests/unreachable.test.mjs.) */
       const playlistFirst = !!m.hls && (m.hlsFirst === true || !url);
       if (!url || playlistFirst) {
         const witness = m.poster || m.thumb || "";
@@ -117,21 +122,20 @@ XR.define("core.unreachable.scan", [], function () {
     if (ok === null) return { id, reachable: null, reason: "timeout" };
     return { id, reachable: !!ok, reason: ok ? "ok" : "missing" };
   }
-
   /**
-   * Probe many posts with limited concurrency, cancellable, reporting progress.
-   *
-   * @param {Array} posts
-   * @param {{concurrency?: number, onProgress?: Function, signal?: {cancelled: boolean}, deps?: object}} opts
-   * @returns {Promise<{checked: number, results: Array, cancelled: boolean}>}
-   */
+     * Probe many posts with limited concurrency, cancellable, reporting progress.
+     *
+     * @param {Array} posts
+     * @param {{concurrency?: number, onProgress?: Function, signal?: {cancelled: boolean}, deps?: object}} opts
+     * @returns {Promise<{checked: number, results: Array, cancelled: boolean}>}
+     */
   async function scan(posts, opts = {}) {
     const list = posts || [];
     const concurrency = Math.max(1, Math.min(opts.concurrency || 6, 12));
     const results = [];
     let cursor = 0;
     let done = 0;
-    let dead = 0;   /* a counter, not results.filter() per tick: that was O(n²) */
+    let dead = 0; /* a counter, not results.filter() per tick: that was O(n²) */
     const cancelled = () => !!opts.signal && opts.signal.cancelled === true;
     async function worker() {
       while (!cancelled() && cursor < list.length) {
@@ -139,8 +143,9 @@ XR.define("core.unreachable.scan", [], function () {
         let r;
         try {
           r = await probePost(post, opts.deps || {});
-        } catch (err) {
-          r = { id: post?.id, reachable: null, reason: "error", error: String(err && err.message || err) };
+        }
+        catch (err) {
+          r = { id: post?.id, reachable: null, reason: "error", error: String(err?.message || err) };
         }
         results.push(r);
         done++;
@@ -151,6 +156,5 @@ XR.define("core.unreachable.scan", [], function () {
     await Promise.all(Array.from({ length: Math.min(concurrency, list.length) }, worker));
     return { checked: done, results, cancelled: cancelled() };
   }
-
   return { probeImage, probeVideo, probePost, sourceUrl, scan, TIMEOUT };
 });

@@ -9,10 +9,8 @@
 
    commands: { play, pause, next, prev, seekBy(delta), seekTo(sec) }, each optional.
    Runs under test with a fake session; see tests/media-actions.test.mjs. */
-
 XR.define("core.media.actions", [], function () {
   "use strict";
-
   const ACTIONS = [
     ["play", (c) => () => c.play && c.play()],
     ["pause", (c) => () => c.pause && c.pause()],
@@ -21,32 +19,34 @@ XR.define("core.media.actions", [], function () {
     ["seekbackward", (c) => () => c.seekBy && c.seekBy(-10)],
     ["seekforward", (c) => () => c.seekBy && c.seekBy(10)],
     /* details.seekTime is seconds from the start. A non-finite value is a browser
-       bug, not a seek, and clamping it would silently jump to the beginning. */
+           bug, not a seek, and clamping it would silently jump to the beginning. */
     ["seekto", (c) => (details) => {
-      const t = details && details.seekTime;
-      if (c.seekTo && typeof t === "number" && Number.isFinite(t)) c.seekTo(t);
-    }],
+        const t = details && details.seekTime;
+        if (c.seekTo && typeof t === "number" && Number.isFinite(t)) c.seekTo(t);
+      }],
   ];
-
   const NAMES = ACTIONS.map((a) => a[0]);
-
   function mount(session, commands) {
     const bound = [];
     if (!session || typeof session.setActionHandler !== "function") return bound;
     const c = commands || {};
     for (const [name, make] of ACTIONS) {
-      try { session.setActionHandler(name, make(c)); bound.push(name); }
+      try {
+        session.setActionHandler(name, make(c));
+        bound.push(name);
+      }
       catch { /* this browser does not know the action (Safari on seekto) */ }
     }
     return bound;
   }
-
   function unmount(session, bound) {
     if (!session || typeof session.setActionHandler !== "function") return;
     for (const name of bound || []) {
-      try { session.setActionHandler(name, null); } catch { /* already gone */ }
+      try {
+        session.setActionHandler(name, null);
+      }
+      catch { /* already gone */ }
     }
   }
-
   return { ACTIONS: NAMES, mount, unmount };
 });

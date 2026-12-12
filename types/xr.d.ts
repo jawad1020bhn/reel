@@ -24,14 +24,40 @@ interface XRSystem {
 
 declare var XR: XRSystem;
 
+/** One lazy feature: its manifest, its payload, and the route it answers. */
+interface XreelsLazyFeature {
+  id: string;
+  title?: string;
+  icon?: string;
+  /** Omitted (not null) for a feature that has no route of its own. */
+  route?: string;
+  nav?: boolean;
+  order?: number;
+  key?: string;
+  back?: boolean;
+  scripts?: string[];
+  styles?: string[];
+}
+
+/** src/manifest.ts — the single list of stylesheets and scripts, in load order. */
+interface XreelsManifest {
+  version: string;
+  styles: string[];
+  vendor: string[];
+  lazyFeatures: XreelsLazyFeature[];
+  scripts: string[];
+}
+
 interface Window {
   XR: XRSystem;
-  XREELS_MANIFEST?: { scripts: string[]; styles: string[]; vendor?: string[]; version?: string; lazyFeatures?: Array<{ id: string; title?: string; icon?: string; route?: string; nav?: boolean; order?: number; scripts?: string[]; styles?: string[] }> };
+  XREELS_MANIFEST?: XreelsManifest;
   XREELS_SITE?: SiteConfig;
   Hls?: { isSupported?(): boolean };
   /** The shared deletion ledger shipped with a deployment (data/deleted.js). */
   XREELS_DELETED_IDS?: string[];
   XREELS_READY?: boolean;
+  /** Set by tests/index.html: the suite must never touch the real library. */
+  XREELS_TEST?: { memoryStorage?: boolean } | null;
   XREELS_LOAD_ERRORS?: Array<{ file: string; message: string; line?: number }>;
 }
 

@@ -32,6 +32,8 @@ interface Media {
   alt: string;
   /** Only a poster frame survived: the playable file is not known (see adapters/common). */
   posterOnly?: boolean;
+  /** Legacy single-source URL some stored exports still carry; scans fall back to it. */
+  url?: string;
 }
 
 interface MediaVariant {

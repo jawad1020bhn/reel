@@ -783,13 +783,20 @@ interface ShuffleModule {
 
 /* --- app.media ------------------------------------------------------------------ */
 
+/** Anything fit can measure: a Media, or the stub the cell rebuilds from the stream. */
+interface MediaShape { width?: number; height?: number; aspect?: number }
+
 interface FitModule {
   MODES: readonly string[];
+  /** What the Fit button cycles through (not the same order as MODES). */
+  ORDER: readonly string[];
   normalize(mode?: string): string;
   cycle(mode?: string): string;
   /** Short human name for the mode, shown in the Fit button's flash. */
   label(mode?: string): string;
   aspectOf(m?: { width?: number; height?: number; aspect?: number } | null): number;
+  /** Whether the item says how big it is. Unmeasured media is never cropped blind. */
+  knownShape(m?: { width?: number; height?: number; aspect?: number } | null): boolean;
   /** The object-fit to draw with, for this mode and this shape. */
   /** Second argument: a media shape or a bare aspect ratio. */
   resolve(mode?: string, mediaOrAspect?: { width?: number; height?: number; aspect?: number } | number | null): string;
@@ -1138,7 +1145,7 @@ interface UnreachableCounts {
   scanned: number;
 }
 
-interface ScanOutcome { id: string; reachable: boolean | null; reason?: string; at?: number }
+interface ScanOutcome { id: string; reachable: boolean | null; reason?: string; at?: number; error?: string }
 
 interface ScanReport {
   checked: number;
@@ -1160,9 +1167,25 @@ interface UnreachablePolicyModule {
   headline(s: { total: number; unreachable: number; lastScan: number }): string;
 }
 
+/** true = loads, false = gone, null = no answer (a timeout is not a finding). */
+type ProbeResult = boolean | null;
+
+interface ProbeDeps {
+  image?: (url: string, timeout?: number) => Promise<ProbeResult>;
+  video?: (url: string, timeout?: number) => Promise<ProbeResult>;
+  timeout?: number;
+}
+
+interface ScanRun { checked: number; results: ScanOutcome[]; cancelled: boolean }
+
 interface UnreachableScanModule {
-  scan(list: Post[], opts: { concurrency?: number; signal?: { cancelled: boolean }; onProgress?: (done: number, total: number, dead: number) => void }): Promise<ScanReport>;
-  probePost(post: Post, opts?: Record<string, unknown>): Promise<ScanOutcome>;
+  /** Raw probe run. app.unreachable folds these into a ScanReport. */
+  scan(list: Post[], opts: { concurrency?: number; signal?: { cancelled: boolean }; onProgress?: (done: number, total: number, dead: number) => void; deps?: ProbeDeps }): Promise<ScanRun>;
+  probeImage(url: string, timeout?: number): Promise<ProbeResult>;
+  probeVideo(url: string, timeout?: number): Promise<ProbeResult>;
+  probePost(post: Post, deps?: ProbeDeps): Promise<ScanOutcome>;
+  /** The file a probe should ask for: the first non-playlist source. */
+  sourceUrl(media: Media): string;
   TIMEOUT: number;
 }
 
@@ -1702,14 +1725,15 @@ interface I18nModule {
   /** Plural-aware: tn(n, "one post", "{n} posts"). */
   tn(n: number, one: string, many: string): string;
   register(code: string, dict: Record<string, unknown>, meta?: Record<string, unknown>): void;
-  setLocale(code: string): void;
+  /** Never resolves to "auto": a missing dictionary is "en". */
+  setLocale(code?: string | null): void;
   readonly locale: string;
   dir(): "ltr" | "rtl";
   isRTL(): boolean;
-  locales(): string[];
+  locales(): Array<{ code: string; name: string; dir: string }>;
   onChange(fn: (code: string) => void): () => void;
   number(n: number): string;
-  date(ts: number): string;
+  date(ts: number, opts?: Intl.DateTimeFormatOptions): string;
   has(code: string): boolean;
 }
 
