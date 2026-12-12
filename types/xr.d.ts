@@ -24,7 +24,9 @@ declare var XR: XRSystem;
 
 interface Window {
   XR: XRSystem;
-  XREELS_MANIFEST?: { scripts: string[]; styles: string[]; vendor?: string[] };
+  XREELS_MANIFEST?: { scripts: string[]; styles: string[]; vendor?: string[]; version?: string; lazyFeatures?: Array<{ id: string; title?: string; icon?: string; route?: string; nav?: boolean; order?: number; scripts?: string[]; styles?: string[] }> };
+  XREELS_SITE?: SiteConfig;
+  Hls?: unknown;
   XREELS_READY?: boolean;
   XREELS_LOAD_ERRORS?: Array<{ file: string; message: string; line?: number }>;
 }

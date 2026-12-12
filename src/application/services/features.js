@@ -23,7 +23,6 @@ XR.define("app.features", ["app.nav", "core.util"], function (nav, util) {
   const loadedScripts = new Set();
   const loadedStyles = new Set();
   const styleLoads = new Map();
-
   function register(manifest) {
     if (!manifest || !manifest.id) throw new Error("Feature manifest needs an id");
     const existing = byId.get(manifest.id);
@@ -41,14 +40,14 @@ XR.define("app.features", ["app.nav", "core.util"], function (nav, util) {
       return existing;
     }
     const m = { nav: false, order: 100, icon: "sparkles", title: manifest.id, ...manifest };
-    list.push(m); byId.set(m.id, m);
+    list.push(m);
+    byId.set(m.id, m);
     if (m.route) nav.register(m.id, m.route);
     list.sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
     return m;
   }
-
   function loadScript(src) {
-    if (loadedScripts.has(src)) return Promise.resolve();
+    if (loadedScripts.has(src)) return Promise.resolve(undefined);
     return new Promise((resolve, reject) => {
       const script = document.createElement("script");
       script.src = src;
@@ -58,15 +57,14 @@ XR.define("app.features", ["app.nav", "core.util"], function (nav, util) {
       document.head.appendChild(script);
     });
   }
-
   function loadStyle(href) {
-    if (loadedStyles.has(href)) return Promise.resolve();
+    if (loadedStyles.has(href)) return Promise.resolve(undefined);
     if (styleLoads.has(href)) return styleLoads.get(href);
     const promise = new Promise((resolve, reject) => {
       const link = document.createElement("link");
       link.rel = "stylesheet";
       link.href = href;
-      link.onload = () => { loadedStyles.add(href); resolve(); };
+      link.onload = () => { loadedStyles.add(href); resolve(undefined); };
       link.onerror = () => { link.remove(); reject(new Error(`Could not load ${href}`)); };
       document.head.appendChild(link);
     });
@@ -74,39 +72,45 @@ XR.define("app.features", ["app.nav", "core.util"], function (nav, util) {
     promise.then(() => styleLoads.delete(href), () => styleLoads.delete(href));
     return promise;
   }
-
   /** Load an optional feature's stylesheet and classic script(s), then register it. */
   function load(id) {
     const feature = byId.get(id);
     if (!feature) return Promise.reject(new Error(`Unknown feature "${id}"`));
     if (!feature.lazy) return Promise.resolve(feature);
     if (loading.has(id)) return loading.get(id);
-
     const promise = (async () => {
       await Promise.all((feature.styles || []).map(loadStyle));
       for (const src of feature.scripts || []) await loadScript(src);
       const manifest = XR.resolve(`features.${id}`);
       const registered = register(manifest);
-      try { registered.init?.(); } catch (err) { console.error(`[features] init ${id} failed`, err); }
+      try {
+        registered.init?.();
+      }
+      catch (err) {
+        console.error(`[features] init ${id} failed`, err);
+      }
       return registered;
     })();
     loading.set(id, promise);
-    const clear = () => { if (loading.get(id) === promise) loading.delete(id); };
+    const clear = () => { if (loading.get(id) === promise)
+      loading.delete(id); };
     promise.then(clear, clear);
     return promise;
   }
-
   /** The command palette uses this on demand so commands from unloaded features remain discoverable. */
   function loadAll() {
-    return Promise.all(list.filter((feature) => feature.lazy).map((feature) =>
-      load(feature.id).catch((err) => { console.error(`[features] load ${feature.id} failed`, err); return null; })));
+    return Promise.all(list.filter((feature) => feature.lazy).map((feature) => load(feature.id).catch((err) => { console.error(`[features] load ${feature.id} failed`, err); return null; })));
   }
-
   /** Boot helper: resolve eager modules, then register lightweight nav descriptors for lazy ones. */
   function registerAll() {
     for (const name of XR.names("features.").filter((n) => n.split(".").length === 2)) {
-      try { const manifest = XR.resolve(name); if (manifest && manifest.id) register(manifest); }
-      catch (err) { console.error(`[features] failed to load ${name}`, err); }
+      try {
+        const manifest = XR.resolve(name);
+        if (manifest && manifest.id) register(manifest);
+      }
+      catch (err) {
+        console.error(`[features] failed to load ${name}`, err);
+      }
     }
     const lazyFeatures = typeof window === "undefined" ? [] : (window.XREELS_MANIFEST?.lazyFeatures || []);
     for (const descriptor of lazyFeatures) {
@@ -119,7 +123,15 @@ XR.define("app.features", ["app.nav", "core.util"], function (nav, util) {
   const navItems = () => list.filter((m) => m.nav);
   function commands() {
     const out = [];
-    for (const m of list) if (typeof m.commands === "function") { try { out.push(...(m.commands() || []).map((c) => ({ ...c, feature: m.id }))); } catch (err) { console.error(err); } }
+    for (const m of list)
+      if (typeof m.commands === "function") {
+        try {
+          out.push(...(m.commands() || []).map((c) => ({ ...c, feature: m.id })));
+        }
+        catch (err) {
+          console.error(err);
+        }
+      }
     return util.uniq(out, (c) => c.id);
   }
   return { register, registerAll, get, all, navItems, commands, load, loadAll };

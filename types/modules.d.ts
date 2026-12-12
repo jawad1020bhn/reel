@@ -421,7 +421,7 @@ interface StoragePort {
   set(key: string, value: any): Promise<unknown>;
   remove(key: string): Promise<unknown>;
   keys?(): Promise<string[]>;
-  estimate?(): Promise<{ usage: number; quota: number } | null>;
+  estimate(): Promise<{ usage: number; quota: number } | null>;
 }
 
 /* --- app.prefs ----------------------------------------------------------------- */
@@ -772,7 +772,8 @@ interface PlatformPort {
   vibrate(pattern: number | number[]): boolean;
   sha256(text: string): Promise<string>;
   randomId(bytes?: number): string;
-  isFile(value: unknown): boolean;
+  /** No argument: reports whether the page itself is a file:// copy. */
+  isFile(): boolean;
 }
 
 interface MediaModule {
@@ -847,15 +848,23 @@ interface FeatureManifest {
   [extra: string]: any;
 }
 
+/** A manifest after register(): nav/order/icon/title are always filled in. */
+interface RegisteredFeature extends FeatureManifest {
+  nav: boolean;
+  order: number;
+  icon: string;
+  title: string;
+}
+
 interface FeaturesModule {
-  register(manifest: FeatureManifest): FeatureManifest;
-  registerAll(manifests: FeatureManifest[]): void;
-  get(id: string): FeatureManifest | undefined;
-  all(): FeatureManifest[];
-  navItems(): FeatureManifest[];
+  register(manifest: FeatureManifest): RegisteredFeature;
+  registerAll(): RegisteredFeature[];
+  get(id: string): RegisteredFeature | undefined;
+  all(): RegisteredFeature[];
+  navItems(): RegisteredFeature[];
   commands(): Array<{ id: string; title: string; hint?: string; run(): void; keys?: string }>;
-  load(id: string): Promise<unknown>;
-  loadAll(): Promise<unknown>;
+  load(id: string): Promise<RegisteredFeature>;
+  loadAll(): Promise<Array<RegisteredFeature | null>>;
 }
 
 /* --- app.feedContext module surface --- */
@@ -913,4 +922,119 @@ interface ActionsModule {
   addToCollection(postIds: string | string[]): void;
   shufflePlay(limit?: number, spec?: QuerySpec): void;
   toast(message: string, kind?: "info" | "success" | "error", extra?: { icon?: string; timeout?: number; action?: { label: string; run(): void } }): void;
+}
+
+/* --- app.diagnostics ------------------------------------------------------------ */
+
+/** The browser's own view of the same boot; null where the API does not exist. */
+interface NavigationTiming {
+  fetchMs: number | null;
+  scriptEvalMs: number | null;
+  domContentLoadedMs: number | null;
+  firstPaintMs: number | null;
+  firstContentfulPaintMs: number | null;
+  transferKB: number | null;
+}
+
+interface BootBudget {
+  budgetMs: number;
+  /** False when the boot stopped before the last step: a shorter, faster-looking number. */
+  complete: boolean;
+  totalMs: number;
+  phases: Array<{ from: string; to: string; ms: number }>;
+  slowest: { from: string; to: string; ms: number } | null;
+  withinBudget: boolean | null;
+  overByMs: number;
+  /** Script fetch, reported beside the app cost rather than folded into it. */
+  networkMs: number | null;
+  appMs: number;
+  toFirstScreenMs: number;
+  steps: Array<{ name: string; at: number }>;
+}
+
+interface DiagnosticsEnv {
+  version: string;
+  protocol: string;
+  storage: string;
+  touch: boolean;
+  dpr: number;
+  reducedMotion: boolean;
+  viewport: string;
+  ua: string;
+  memory: string;
+  hls: boolean;
+  h264: string;
+}
+
+interface DiagnosticsModule {
+  mark(name: string): void;
+  markAt(at: number, name: string): void;
+  marks(): Array<{ name: string; at: number }>;
+  log(): Array<{ at: number; name: string; info: string }>;
+  env(): DiagnosticsEnv;
+  snapshot(extra?: Record<string, unknown>): Promise<Record<string, unknown>>;
+  timingSummary(): Array<{ name: string; durationMs: number }>;
+  bootBudget(opts?: { budgetMs?: number; navigation?: NavigationTiming | null }): BootBudget;
+  navigationTiming(): NavigationTiming | null;
+  bootReport(opts?: { budgetMs?: number }): { budget: BootBudget; navigation: NavigationTiming | null; env: DiagnosticsEnv };
+}
+
+/* --- site.config.js ------------------------------------------------------------- */
+
+interface SiteConfig {
+  closed?: boolean;
+  closedNotice?: string;
+  salt?: string;
+  hash?: string;
+  password?: string;
+  hint?: string;
+  title?: string;
+  availability?: AvailabilityConfigRaw;
+}
+
+/** Where the clock stands: open, and until when. `always` = no schedule configured. */
+interface SiteStatus {
+  open: boolean;
+  working: boolean;
+  window: unknown;
+  until: Date | null;
+  remaining: number;
+  daysAhead: number;
+  always?: boolean;
+  forced?: boolean;
+}
+
+interface SiteCheck {
+  ok: boolean;
+  reason: null | "wrong" | "closed";
+  status: SiteStatus | null;
+  streak?: number;
+  tries?: number;
+  forced?: boolean;
+}
+
+interface SiteModule {
+  config(): SiteConfig;
+  isClosed(): boolean;
+  closedNotice(): string;
+  isEnabled(): boolean;
+  applies(): boolean;
+  isLocalFile(): boolean;
+  hint(): string;
+  title(): string;
+  salt(): string;
+  digest(password: string): Promise<string>;
+  expected(): Promise<string>;
+  check(password: string, now?: Date): Promise<SiteCheck>;
+  verify(password: string, now?: Date): Promise<boolean>;
+  schedule(): AvailabilityConfig;
+  scheduled(): boolean;
+  seed(): string;
+  graceMinutes(): number;
+  status(now?: Date): SiteStatus;
+  phase(s?: SiteStatus): AvailabilityPhase;
+  forceTries(): number;
+  forceMinutes(): number;
+  forced(now?: Date): SiteStatus | null;
+  streak(): number;
 }

@@ -26,6 +26,23 @@ if (!target) {
   process.exit(2);
 }
 
+/* A dep that is not part of the comparison: any property access returns a function that
+   reports an empty shape, so a module that only touches it cannot crash the run. */
+function stub(name) {
+  /* Callable AND indexable: `events.bus.tap` needs the same object to be both. */
+  const fn = () => stub(name);
+  return new Proxy(fn, {
+    get(target, key) {
+      if (key === "kind") return "stub";
+      if (key === "__name") return name;
+      if (key === Symbol.toPrimitive) return () => `stub:${name}`;
+      if (key in target) return target[key];
+      return stub(`${name}.${String(key)}`);
+    },
+    apply() { return stub(name); },
+  });
+}
+
 function loadInVm(source) {
   const modules = new Map();
   /* A clock that only moves when the module asks for it: Date.now() and `new Date()` both
@@ -44,13 +61,26 @@ function loadInVm(source) {
     performance: { now: () => 0 },
   });
   ctx.window = ctx;
+  /* A factory runs at module definition time when the module subscribes on load (the
+     diagnostics event tap does), so deps are resolved through the same registry. A dep
+     this harness does not load gets a silent stub rather than throwing at import. */
   ctx.XR = {
-    define(name, deps, factory) { modules.set(name, factory); },
-    bind() {}, resolve() { throw new Error("no services in an equivalence run"); },
+    define(name, deps, factory) { modules.set(name, { deps, factory }); },
+    bind() {},
+    resolve(name) {
+      if (modules.has(name)) return load(name);
+      return stub(name);
+    },
+  };
+  const load = (name) => {
+    const m = modules.get(name);
+    if (m.api) return m.api;
+    m.api = m.factory(...m.deps.map((d) => ctx.XR.resolve(d)));
+    return m.api;
   };
   runInContext(source, ctx, { filename: "module.js" });
   const out = {};
-  for (const [name, factory] of modules) out[name] = factory();
+  for (const name of modules.keys()) out[name] = load(name);
   return out;
 }
 
