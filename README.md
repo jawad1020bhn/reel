@@ -141,6 +141,14 @@ are not app dependencies. Nothing is bundled; nothing ships from `node_modules`.
   clip. Hover lift is pointer-only: `[data-hover="on"]` gates every
   `translateY`, or a tapped card stays lifted until something else is pressed.
   A tile answers with a 10% dim of its artwork, which costs no layout.
+- **A page enters already painted.** `page-in` and `page-vt-in` never start at
+  `opacity: 0`: a blank frame is what a page *refresh* looks like, and that is the
+  difference between an app switch and a website. The entrance is an 8px settle.
+  Guarded by `lint-mobile` (13b). The outgoing snapshot may fade; it must not scale.
+- **Nothing replaces a mounted page until a chunk has plainly been slow.** The old
+  page holds for 400ms before a skeleton appears, because a skeleton is a third
+  visual state and a warm chunk used to flash one. The three dock destinations are
+  also prefetched on idle so the first tap on them has no fetch at all.
 - **MediaSession is the lock screen, not a bonus.** `core/media/actions.js` owns the
   action list and `mount()` returns what it bound so teardown can null exactly
   that — never a second hand-written list. `seekto` is required for Android to make

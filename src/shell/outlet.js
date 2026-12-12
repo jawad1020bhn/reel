@@ -13,6 +13,10 @@ XR.define("shell.outlet", ["ui.dom", "ui.widgets", "ui.imageload", "app.features
     const scrollMemo = new Map();
     const mq = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
     let vtRunning = null, vtSeq = 0, loadingTimer = null;
+    /* How long the previous page may hold the screen before a skeleton replaces it.
+       Long enough that a warm chunk never flashes one; short enough that a cold one
+       is not mistaken for a frozen app. */
+    const SKELETON_AFTER = 400;
 
     const pageKeyOf = (route) => route.name + JSON.stringify(route.params);
     const keyOf = (route) => pageKeyOf(route) + JSON.stringify(Object.entries(route.query || {}).sort(([a], [b]) => a.localeCompare(b)));
@@ -173,9 +177,14 @@ XR.define("shell.outlet", ["ui.dom", "ui.widgets", "ui.imageload", "app.features
            keep, so the outlet would stay blank until the script lands. Skeleton
            immediately in that case: blank is the one thing a fast load cannot fix. */
         if (!current) showLazyLoading(f);
+        /* The old page holds the screen while the chunk loads. A skeleton is a third
+           visual state - page, then placeholder, then page - and at 150ms a warm chunk
+           on a phone landed right on the boundary and flashed one. Nothing may replace
+           a mounted page until a chunk has plainly failed to be quick; by then the
+           wait is real and a skeleton is the honest answer. */
         else loadingTimer = setTimeout(() => {
           if (seq === routeLoadSeq && route === wanted) showLazyLoading(f);
-        }, 150);
+        }, SKELETON_AFTER);
         features.load(route.name).then(() => {
           if (seq !== routeLoadSeq || route !== wanted) return;
           clearTimeout(loadingTimer);

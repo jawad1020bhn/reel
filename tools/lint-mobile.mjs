@@ -176,6 +176,20 @@ for (const sheet of ["styles/components.css", "styles/shell.css", "styles/featur
     `${sheet}: no scale on :active — press is a colour, not a squeeze`);
 }
 
+/* 13b — a page enters already painted. An entrance that starts at opacity: 0 is a
+   blank frame, and a blank frame is what a page refresh looks like: this is the
+   difference between "app switch" and "website". Motion (a translate) is fine;
+   nothing but a decreasing opacity leaves the screen empty. */
+const entrance = read("styles/shell.css");
+for (const [name, block] of Object.entries({
+  "page-in": /@keyframes page-in \{([^}]*)\}/.exec(entrance)?.[1] || "",
+  "page-vt-in": /@keyframes page-vt-in \{([^}]*)\}/.exec(entrance)?.[1] || "",
+})) {
+  check(block.length > 0, `shell.css: ${name} must exist (a page needs an entrance)`);
+  check(!/from\s*\{[^}]*opacity:\s*0/.test(block),
+    `shell.css: ${name} must not start at opacity: 0 (a blank frame reads as a page refresh)`);
+}
+
 /* 14 — Material motion: an emphasized curve for arrivals, and a reduce path. */
 check(/--ease-emph:\s*cubic-bezier\(0\.2, 0, 0, 1\)/.test(tokensCss),
   "tokens.css: --ease-emph is the Material decelerate curve");

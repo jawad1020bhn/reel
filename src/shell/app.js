@@ -59,6 +59,13 @@ XR.define("shell.app", ["ui.dom", "ui.keys", "ui.toast", "ui.dialog", "ui.menu",
         splash.hide();
         diag.mark("app:ready");
         document.documentElement.classList.add("app-ready");
+        /* Warm the screens a thumb reaches first, one chunk at a time, when the phone
+           is otherwise idle. Every one of them is lazy, so the first tap on Discover
+           or Library used to pay for a network fetch and a skeleton. This changes
+           *when* code loads, never what works: a missing chunk still loads on demand
+           through the same features.load the route uses. After idle and in order, so
+           it never competes with the paint that just happened. */
+        prefetchRoutes(["discover", "library", "import"]);
         /* Only now, with the app on screen, may the service worker take over: registering
            earlier would put a worker install in front of the first paint. */
         try { offline.start({ enabled: prefs.get("offlineCache") !== false }); } catch (err) { console.warn("[app] offline cache unavailable", err); }
@@ -159,6 +166,22 @@ XR.define("shell.app", ["ui.dom", "ui.keys", "ui.toast", "ui.dialog", "ui.menu",
       events.bus.on(EV.PLAYBACK_CHANGED, ({ muted }) => { if (muted && !warned && playback.userUnmuted) { warned = true; } });
       events.bus.on(EV.DATASET_ERROR, ({ error }) => toast.toast(String(error?.message || error), "error", { timeout: 6000 }));
     }
+    /* One chunk per idle period, never in parallel with itself. requestIdleCallback is
+       absent in Safari: a plain timeout is the same intent, just less polite. */
+    const idleWhen = typeof requestIdleCallback === "function"
+      ? (fn) => requestIdleCallback(fn, { timeout: 2500 })
+      : (fn) => setTimeout(fn, 1200);
+    function prefetchRoutes(ids) {
+      const queue = ids.slice();
+      const next = () => {
+        const id = queue.shift();
+        if (!id) return;
+        features.load(id).catch(() => { /* a failed prefetch is not an error: the route will retry */ });
+        idleWhen(next);
+      };
+      idleWhen(next);
+    }
+
     const hasFiles = (e) => !!(e.dataTransfer && [...e.dataTransfer.types || []].includes("Files"));
 
     return { start };
