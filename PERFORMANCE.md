@@ -5,6 +5,36 @@ and existing Library state restoration. No runtime dependency or bundle was adde
 
 ## What changed
 
+### Swipe physics (the feel gap)
+
+Three details made the feed read as "web" next to a native one, and none of them was the
+animation vocabulary:
+
+- The settle was `remaining / velocity` with a 180ms floor. After a flick `remaining` is
+  almost the whole viewport, so **the harder you threw, the longer it took** — the opposite
+  of every native feed. It is now momentum-led: 340ms coasting, 110ms for a throw, bounded
+  by a distance term so a nudge from the edge is quicker than a full travel.
+- A landing now pulses 8ms on devices with a vibration motor. Confirmation you can feel is
+  most of what separates an app from a page, and it fires only on a committed move — not on
+  an edge bounce, not on a cancelled drag.
+- Save moved into the rail with a state you can see (filled icon, accent colour,
+  `aria-pressed`), instead of living only in a `⋯` menu behind a toast that disappears.
+
+### A shared-element Viewer
+
+Tapping a photo used to fade a new overlay in over a fresh DOM, which reads as a page
+appearing. Now the tapped tile and the viewer's picture box carry the same
+`view-transition-name`, so the browser interpolates one rectangle into the other and the
+pixels actually travel. `ui.viewerTransition` owns only that naming protocol — the tile and
+the viewer may not import each other, so neither can own it.
+
+Three guards worth keeping: the viewer pre-paints opaque when a morph is going to run (a
+snapshot of an `opacity: 0` stage would arrive as a blank rectangle); every enter is paired
+with a release that clears both names (`view-transition-name` promotes an element to its own
+snapshot, so a stale name on a recycled tile is a latent layout bug); and `run()` always
+returns a promise, never throws synchronously, so a failed mount reaches the caller's
+`catch` instead of becoming an unhandled rejection.
+
 ### A pool of warm decoders (the reels gap)
 
 Swiping used to *create and destroy* a `<video>` per cell. Every swipe therefore paid, in

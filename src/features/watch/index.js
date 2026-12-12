@@ -152,6 +152,13 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
           W.iconBtn("fit", "Fit / fill (x)", () => cycleFit(), { cls: "watch-fit" }),
           W.iconBtn("sliders", "Player options", () => playerOptions(), { cls: "watch-options" })));
       const side = h("div.watch-side",
+        /* Save sits in the rail, not only in the ⋯ menu: it is the one action a reels
+           feed is judged on, and it has to be one tap with a state you can see. The
+           button carries its own on/off affordance — the heart, the class, and
+           `aria-pressed` — so the confirmation is the control itself rather than a toast
+           that has to be read before it disappears. */
+        h("button.side-btn.side-save", { "aria-label": "Save", "aria-pressed": "false", title: "Save (s)", onclick: (e) => { e.stopPropagation(); toggleStar(); syncSave(); } },
+          icons.icon("heart", 26), h("span.side-label", "Save")),
         h("button.side-btn.side-mute", { "aria-label": "Mute / unmute", title: "Mute (m)", onclick: () => playback.toggleMuted() }, icons.icon(playback.muted ? "mute" : "volume", 26), h("span.side-label", "Sound")),
         h("button.side-btn.side-info", { "aria-label": "Caption and details", title: "Caption & details (i)", onclick: (e) => { e.stopPropagation(); toggleInfo(); } }, icons.icon("info", 26), h("span.side-label", "Info")),
         h("button.side-btn.side-options", { "aria-label": "Player options", title: "Player options", onclick: (e) => { e.stopPropagation(); playerOptions(); } }, icons.icon("sliders", 26), h("span.side-label", "Options")),
@@ -181,7 +188,7 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       S.offs = [
         unbindGestures,
         events.bus.on(EV.POST_DELETED, ({ id }) => { if (S.ids.includes(id)) { feed.clear(); nav.go("library"); } }),
-        events.bus.on(EV.ACTIVITY_CHANGED, () => { if (S.infoOpen) renderInfo(); }),
+        events.bus.on(EV.ACTIVITY_CHANGED, () => { if (S.infoOpen) renderInfo(); syncSave(); }),
         events.bus.on(EV.PLAYBACK_CHANGED, ({ muted }) => dom.replace(side.querySelector(".side-mute"), icons.icon(muted ? "mute" : "volume", 26), h("span.side-label", muted ? "Muted" : "Sound"))),
         events.bus.on(EV.PREFS_CHANGED, ({ patch }) => { if ("fit" in patch) { S.fitOverride = null; S.cells.forEach((c) => c.fit(fitMode())); } if ("preload" in patch || "preloadDepth" in patch) warmWindow(); }),
         dom.on(window, "resize", dom.rafThrottle(() => S.cells.forEach((c) => c.fit(fitMode())))),
@@ -305,6 +312,7 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
         if (Math.abs(i - S.index) === 1 && i > S.index) c.prepare();
       }
       S.cells.get(S.index)?.activate();
+      syncSave();
       S.els.counter.textContent = S.ids.length ? `${S.index + 1} / ${S.ids.length}` : "";
       renderUpNext();
       S.els.arrows.querySelector(".watch-arrow-up").disabled = S.index <= 0;
@@ -353,6 +361,11 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       if (next > S.ids.length) return false;
       if (next === S.ids.length && !S.endCard) return false;
       S.lastNav = Date.now();
+      /* A landing is confirmation, and on a phone confirmation is felt. The pulse fires on
+         a committed move only — not on an edge bounce, and not on a cancelled drag — so it
+         means exactly one thing. Cost is one call; the platform port already no-ops where
+         there is no vibration motor. */
+      platform.vibrate?.(8);
       if (moving) { S.infoOpen = false; S.els.info.classList.remove("on"); killNextup(); }
       endVisit();
       S.index = next;
@@ -559,6 +572,16 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       armIdle();
     }
     function toggleStar() { const p = current(); if (!p) return; const on = actions.star(p); if (on) heart(); }
+    /* The rail's save button reflects the post actually on screen — including when the
+       star came from somewhere else (keyboard, ⋯ menu, the tile behind it). */
+    function syncSave() {
+      const btn = S.root?.querySelector(".side-save");
+      if (!btn) return;
+      const on = !!current() && activity.isStarred(current().id);
+      btn.classList.toggle("is-on", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      btn.setAttribute("aria-label", on ? "Saved — tap to remove" : "Save");
+    }
     function heart() { const el = S.root.querySelector(".watch-heart"); el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); platform.vibrate(15); }   /* "mark": the same weight as any other save */
     /** double-tap feedback: a pill at the finger, pointing where the video went */
     function seekFlash(text, x, y, side) {
@@ -806,7 +829,7 @@ XR.define("features.watch", ["features.watch.cell", "features.watch.gesture", "u
       b("l", () => { S.cells.get(S.index)?.seekBy(10); flash("+10s"); }, "Seek +10s");
       b("q", () => queueSheet(), "Up next list");
       b("h", () => { S.cells.get(S.index)?.seekBy(-10); flash("−10s"); }, "Seek −10s");
-      b("s", () => toggleStar(), "Star");
+      b("s", () => { toggleStar(); syncSave(); }, "Star");
       b("c", () => { const p = current(); if (p) actions.addToCollection(p.id); }, "Add to collection");
       b("o", () => { const p = current(); if (p) actions.openOnX(p); }, "Open original post");
       b("m", () => playback.toggleMuted(), "Mute / unmute");

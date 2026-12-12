@@ -21,7 +21,7 @@ window.XREELS_MANIFEST = {
   lazyFeatures: [
     { id: "creators", title: "Creators", icon: "users", route: "/creators/:user?", nav: true, order: 40, key: "c", back: true, scripts: ["src/features/creators/index.js"], styles: ["styles/features/creators.css"] },
     { id: "collections", title: "Collections", icon: "folder", route: "/collections/:id?", nav: true, order: 50, key: "o", back: true, scripts: ["src/features/collections/index.js"], styles: ["styles/features/collections.css"] },
-    { id: "insights", title: "Insights", icon: "chart", route: "/insights", nav: true, order: 60, key: "i", scripts: ["src/features/insights/index.js"], styles: ["styles/features/insights.css"] },
+    { id: "insights", title: "Insights", icon: "chart", route: "/insights", nav: true, order: 60, key: "i", scripts: ["src/ui/charts.js", "src/features/insights/index.js"], styles: ["styles/features/insights.css"] },
     /* secondary (order ≥ 100): it joins the header's utility icons, the tablet chip
        rail and the phone "More" sheet instead of squeezing a seventh link into the
        desktop nav, which is already at its width at 1024px */
@@ -107,6 +107,7 @@ window.XREELS_MANIFEST = {
     "src/ui/menu.js",
     "src/ui/idle.js",
     "src/ui/video-pool.js",
+    "src/ui/viewer-transition.js",
     "src/ui/press.js",
     "src/ui/widgets.js",
     "src/ui/media-feedback.js",
@@ -115,7 +116,6 @@ window.XREELS_MANIFEST = {
     "src/ui/image-wall.js",
     "src/ui/zoom-math.js",
     "src/ui/zoom-gesture.js",
-    "src/ui/charts.js",
     "src/ui/keys.js",
     "src/ui/pull-to-shuffle.js",
     "src/ui/preview.js",

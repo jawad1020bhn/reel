@@ -17,8 +17,31 @@ XR.define("features.watch.gesture", [], function () {
     const advance = !reversed && (Math.abs(dy) > Math.min(90, height * 0.15) || (Math.abs(dy) >= 24 && Math.abs(velocity) > 0.6));
     return advance ? (dy < 0 ? 1 : -1) : 0;
   }
+  /**
+   * How long the settle takes to travel `remaining` px, given the release velocity.
+   *
+   * Two numbers used to be wrong here. The floor was 180ms for every release, so a flick
+   * that had already committed still crawled in. And the shape was `remaining / velocity`,
+   * which is backwards after a flick: `remaining` is then almost the whole viewport, so the
+   * harder you threw, the longer it took. Both are why the swipe read as web rather than
+   * native. The settle is now led by momentum — 340ms coasting down to 110ms for a throw —
+   * and bounded by a distance term so a nudge from the edge is quicker than a full travel.
+   *
+   * @param {number} remaining px left to travel (signed or not; magnitude is used)
+   * @param {number} velocity px/ms at release
+   */
   function duration(remaining, velocity) {
-    return Math.round(Math.max(180, Math.min(340, Math.abs(remaining) / Math.max(1.8, Math.abs(velocity)))));
+    const v = Math.abs(velocity) || 0;
+    /* Led by the finger's momentum, then never longer for having further to go than a
+       slow release would take.
+       The old formula was `remaining / velocity`: after a flick `remaining` is almost the
+       whole viewport, so the harder you threw the SLOWER it settled — the opposite of
+       every native feed. A throw that has already committed should land in ~90-170ms.
+       The distance term is kept, capped, for the slow case: releasing 30px from the edge
+       with almost no speed should still take its moment rather than jump. */
+    const byMomentum = 340 - 230 * Math.min(1, v / 1.6);          // 340ms coasting → 110ms flick
+    const byDistance = 60 + Math.abs(remaining) * 0.22;           // 60ms near the edge → ~280ms across
+    return Math.round(Math.max(80, Math.min(byMomentum, byDistance, 340)));
   }
   return { axis, offset, release, duration };
 });

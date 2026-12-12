@@ -101,6 +101,15 @@
 .side-btn { display: flex; flex-direction: column; align-items: center; gap: 3px; color: #fff; filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.5)); transition: transform 120ms var(--ease); }
 .side-btn:hover { transform: scale(1.08); }
 .side-btn:active { transform: scale(0.94); }
+/* A save has to be legible at a glance: the icon fills, turns the accent and gets its own
+   ring. Colour alone is not the signal — the fill and `aria-pressed` carry it for anyone
+   who cannot see the colour. */
+.side-save .icon { transition: color 160ms var(--ease), transform 220ms var(--ease); }
+.side-save.is-on { color: var(--accent); }
+.side-save.is-on .icon { transform: scale(1.06); filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 55%, transparent)); }
+.side-save.is-on .icon svg { fill: currentColor; }
+@keyframes save-bump { 0% { transform: scale(1); } 32% { transform: scale(1.22); } 60% { transform: scale(0.96); } 100% { transform: scale(1.06); } }
+.side-save.is-on .icon { animation: save-bump 320ms var(--ease); }
 .side-btn .icon { width: 48px; height: 48px; padding: 11px; border-radius: 50%; background: transparent; filter: drop-shadow(0 1px 4px rgb(0 0 0 / 0.88)); }
 .side-btn.on .icon { color: var(--accent); background: transparent; }
 .side-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 8px; }

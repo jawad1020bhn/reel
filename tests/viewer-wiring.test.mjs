@@ -120,7 +120,7 @@ function bootViewer() {
   const fakeWindow = { addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: false }) };
   const ctx = { XR, console, document: globalThis.document, window: fakeWindow, navigator: { onLine: true }, URL, setTimeout, clearTimeout, requestAnimationFrame: (fn) => { fn(); return 1; }, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), localStorage: { getItem: () => "1", setItem() {} }, Blob: class {}, Promise, JSON, Math, Date, Intl: {} };
   /* the real transport module, so the viewer's controls are the shipped ones */
-  for (const f of ["src/core/display/fit.js", "src/ui/transport.js", "src/features/viewer/index.js", "src/ui/zoom-math.js", "src/ui/zoom-gesture.js", "src/ui/image-wall-math.js", "src/ui/image-wall.js"]) {
+  for (const f of ["src/core/display/fit.js", "src/ui/transport.js", "src/features/viewer/index.js", "src/ui/zoom-math.js", "src/ui/zoom-gesture.js", "src/ui/image-wall-math.js", "src/ui/image-wall.js", "src/ui/viewer-transition.js"]) {
     runInNewContext(file(f), ctx);
   }
   return { XR, modules };
