@@ -58,13 +58,51 @@ test("data source: data/x-posts2.json (and x-posts3…) are returned as parts of
   assert.equal(res.label, "data/x-posts.json + data/x-posts2.json + data/x-posts3.json");
   assert.deepEqual(res.parts.map((p) => p.label), ["data/x-posts.json", "data/x-posts2.json", "data/x-posts3.json"]);
   assert.deepEqual(res.parts.map((p) => p.text), Object.values(files));
-  assert.deepEqual([...new Set(xRequests(requested))].sort(), ["data/x-posts.json", "data/x-posts2.json", "data/x-posts3.json", "data/x-posts4.json", "data/x-posts5.json", "data/x-posts6.json", "data/x-posts7.json", "data/x-posts8.json", "data/x-posts9.json"], "every continuation is probed at once, so the whole library costs one round trip");
+  /* Probed in parallel, so the whole library is one round trip. The window is bounded by
+     X_POSTS_MAX: nothing beyond it is ever requested. */
+  const num = (p) => Number(p.match(/x-posts(\d+)\.json$/)?.[1] || 1);
+  const probed = [...new Set(xRequests(requested))].map(num);
+  assert.equal(Math.max(...probed), X_POSTS_MAX, "the numbering is probed up to the shared ceiling, and not past it");
+  assert.ok(probed.includes(2), "and the first continuation is always probed");
   assert.equal(api.X_POSTS_MAX, X_POSTS_MAX, "browser and server agree on how far the numbering goes");
 });
 
-test("data source: numbering is consecutive — a gap ends the series; a continuation without the main file still loads", async () => {
+test("data source: a file added far into the series is found without renaming anything", async () => {
+  /* The reason the window exists: an exporter that writes x-posts10.json, x-posts12.json …
+     must not need the files renumbered. Before, anything past x-posts9.json was invisible,
+     and a gap hid everything behind it. */
+  const files = {
+    "data/x-posts.json": exportOf([{ tweet_id: "1" }]),
+    "data/x-posts2.json": exportOf([{ tweet_id: "2" }]),
+    "data/x-posts10.json": exportOf([{ tweet_id: "10" }]),
+    "data/x-posts11.json": exportOf([{ tweet_id: "11" }]),
+    "data/x-posts14.json": exportOf([{ tweet_id: "14" }]),
+  };
+  const { api } = autoSource(files);
+  const res = plain(await api.get("auto").load());
+  assert.deepEqual(res.parts.map((p) => p.label), [
+    "data/x-posts.json", "data/x-posts2.json", "data/x-posts10.json", "data/x-posts11.json", "data/x-posts14.json",
+  ], "number order, holes ignored, nothing silently dropped");
+  /* 14 is read although 12 and 13 are absent: a missing number ends nothing */
+  assert.equal(res.parts.length, 5);
+});
+
+test("data source: the probe stays bounded — a one-file library does not fetch the whole window", async () => {
+  const { api, requested } = autoSource({ "data/x-posts.json": exportOf([{ tweet_id: "1" }]) });
+  await api.get("auto").load();
+  const probed = new Set(xRequests(requested));
+  assert.ok(probed.size <= X_POSTS_MAX + 1, "the window is the ceiling, not an open-ended walk");
+  assert.ok(probed.has("data/x-posts2.json"));
+});
+
+test("data source: holes in the numbering hide nothing, and a continuation without the main file still loads", async () => {
+  /* One missing number — an exporter that skipped one, a dump deleted by hand. The old rule
+     ended the series there and silently dropped every file after it. */
   const gap = autoSource({ "data/x-posts.json": exportOf([{ tweet_id: "1" }]), "data/x-posts3.json": exportOf([{ tweet_id: "3" }]) });
-  assert.equal(plain(await gap.api.get("auto").load()).label, "data/x-posts.json");
+  assert.equal(plain(await gap.api.get("auto").load()).label, "data/x-posts.json + data/x-posts3.json");
+  /* A long hole is no different: the files are found by number, not by adjacency. */
+  const wide = autoSource({ "data/x-posts.json": exportOf([{ tweet_id: "1" }]), "data/x-posts9.json": exportOf([{ tweet_id: "9" }]) });
+  assert.equal(plain(await wide.api.get("auto").load()).label, "data/x-posts.json + data/x-posts9.json");
   const only2 = autoSource({ "data/x-posts2.json": exportOf([{ tweet_id: "2" }]) });
   assert.deepEqual(plain(await only2.api.get("auto").load()), { text: exportOf([{ tweet_id: "2" }]), label: "data/x-posts2.json" });
   const none = autoSource({});
@@ -243,7 +281,7 @@ test("server: permanent deletion finds a post in data/x-posts2.json and commits 
   assert.match(missing.body.error, /not in the shared data files/);
 });
 
-test("server: a post captured in two files is removed from both; a numbering gap is respected like in the browser", async () => {
+test("server: a post captured in two files is removed from both; a hole in the numbering hides no file", async () => {
   const git = fakeGit({
     "data/x-posts.json": exportOf([{ tweet_id: "1" }, { tweet_id: "2" }]),
     "data/x-posts2.json": exportOf([{ tweet_id: "2" }, { tweet_id: "3" }]),
@@ -256,8 +294,11 @@ test("server: a post captured in two files is removed from both; a numbering gap
   assert.deepEqual(idsIn(files["data/x-posts.json"]), ["1"]);
   assert.deepEqual(idsIn(files["data/x-posts2.json"]), ["3"]);
   assert.deepEqual(git.written, [["data/x-posts.json", "data/x-posts2.json", "data/deleted-posts.js"]]);
+  /* x-posts4.json sits past one missing number: the browser reads it, so permanent
+     deletion must find posts in it too. */
   const beyondGap = await invoke(handler, "DELETE", { id: "5", password: PASSWORD });
-  assert.equal(beyondGap.statusCode, 404, "x-posts4.json without x-posts3.json is not part of the library");
+  assert.equal(beyondGap.statusCode, 200, "a missing number does not hide x-posts4.json");
+  assert.deepEqual(idsIn(git.snapshot()["data/x-posts4.json"]), []);
 });
 
 test("server: data/posts.js as the data path reads no continuation files", async () => {

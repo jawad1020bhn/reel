@@ -27,6 +27,6 @@ Thumbs.db
 .env
 .env.*
 
-# Superpowers agent runtime state (the vendored plugin is source; its runtime is not)
+# Agent runtime state and worktrees: local, never source
 .superpowers/
 .worktrees/

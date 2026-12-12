@@ -77,6 +77,12 @@ function setup({ xText = JSON.stringify(xExport(["1893", "1894"])), redditText, 
     isUnavailable: () => false, progressOf: () => null, progressAt: () => 0, creatorAffinity: () => ({}),
     collections: () => [], recentOpens: () => [], counts: () => ({ seen: 0, starred: 0, hidden: 0, progress: 0, collections: 0 }),
   });
+XR.provide("app.unreachable", {
+  /* the real service owns the scan verdicts; a fixture that never scans has none, so
+     nothing is excluded — exactly the default state of a fresh install */
+  isExcluded: () => false,
+});
+
   return { importer: XR.resolve("app.importer"), catalog: XR.resolve("app.catalog"), cache };
 }
 

@@ -21,17 +21,15 @@ Two bugs avoided rather than created: the `leaving` latch is cleared in `unmount
 teardown outruns the animation's timers, and a stale flag would make the next visit
 undismissable), and `S.leaving` is reset in `mount()` for the same reason.
 
-### The always-on caption, and what it cost
+### Paying for first paint by moving, not raising
 
-The caption lived only inside the "Caption & details" card, which is a sheet away. A reels
-feed puts it on the frame. Adding it, plus the dismiss gesture and the viewer's haptics, took
-the eager chain 0.4K past its ceiling.
+The dismiss gesture and the viewer's haptics took the eager chain 0.4K past its ceiling.
 
-The ceiling was **not** raised this time. `ui.rail` (8.4K) is required only by the lazy
-Discover feature, so it moved into Discover's bundle; eager fell to ~596K against the same
-604K budget. That is the rule the budget is meant to enforce: an addition to first paint is
-paid for by moving something out. `tests/manifest-split.test.mjs` records both the move and
-the reasoning next to the constant.
+The ceiling was **not** raised. `ui.rail` (8.4K) is required only by the lazy Discover
+feature, so it moved into Discover's bundle; eager fell back under the same 604K budget.
+That is the rule the budget is meant to enforce: an addition to first paint is paid for by
+moving something out. `tests/manifest-split.test.mjs` records both the move and the
+reasoning next to the constant.
 
 This pass preserves the vanilla runtime, file:// support, CSP, visual design,
 and existing Library state restoration. No runtime dependency or bundle was added.
@@ -74,6 +72,31 @@ in source. Only `segmented-sm` was genuinely unreachable (no caller ever passes
 `size: "sm"` to a segmented control) and only 125 bytes went. The general lesson is recorded
 here because it will come up again: **a class name that appears nowhere in `src` is evidence
 of a string, not of dead code.**
+
+### Unreachable: a filter, not a deletion
+
+The error this answers is "couldn't load this video. the source may be unreachable" — the
+post is still in the library, and the feed keeps dealing it.
+
+The important decision is what "exclude" means. It is **derived, never stored**: a post is
+out of the feeds exactly while the user's switch is on AND the last scan called its media
+unreachable. Nothing is deleted, so a star, a collection or a watched position cannot be lost
+to a filter, and a post whose media comes back returns on the next query with nothing undone.
+Posts the scan never looked at (imported after the last scan, or text-only) are never
+excluded: absence of evidence is not evidence, and a post vanishing on its own looks like
+data loss.
+
+The old Settings checker was removed rather than kept beside the new one. It probed each
+post's **thumbnail** only, so it called every clip "fine" whose poster was still cached — and
+its "Hide all unavailable" button would then hide a working clip because one image 404'd.
+The scan now probes the media the player actually needs, and does it per kind: an `Image()`
+for stills, a `HTMLVideoElement` at `preload="metadata"` for clips. A timeout is recorded as
+*no answer*, never as dead, because marking a slow post unreachable on a bad connection is
+the one failure that looks like the app losing posts.
+
+Cost: the policy and scanner are eager (the feed's filter runs inside every query), the page
+is lazy. `app.health` (5.9K) went away with its button, so first paint is 600.8K against the
+same 604K ceiling.
 
 ## What changed
 

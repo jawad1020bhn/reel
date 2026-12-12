@@ -1,28 +1,17 @@
 # XReels agent guide
 
-## Working method: Superpowers 7.0.2
+## Working method
 
-The **Superpowers** skill library is vendored at `plug-ins/superpowers/`
-(install notes: `plug-ins/superpowers/SOURCE.md`). Each skill is linked into
-`.claude/skills/<name>`, and `.claude/settings.json` registers its SessionStart
-hook, so sessions start with the `using-superpowers` bootstrap. Read
-`plug-ins/superpowers/skills/using-superpowers/SKILL.md` if it did not load.
+No third-party methodology plugin. Work directly, and let the repository's own
+conventions decide the process:
 
-- Use it for process, not for product: **brainstorming** before building
-  anything non-trivial, **writing-plans** for multi-step work,
-  **test-driven-development** (`npm run test:unit` / `test:ui`),
-  **systematic-debugging** for failing tests, **verification-before-completion**
-  before claiming something is fixed, and **requesting-code-review** before a PR.
-- Keep `docs/superpowers/plans/` and `docs/superpowers/specs/` for those
-  artifacts. Plans and workspaces are agent state: `.superpowers/` and
-  `.worktrees/` stay out of Git and out of deploys (`.vercelignore`).
-- Superpowers does not override this file, `PRODUCT.md`, or `DESIGN.md`. Plain
-  JavaScript + CSS with no build step, the `XR.define`/manifest rules, the CSP,
-  and the Private Cinema direction all still apply. Skip the heavyweight
-  workflow for one-line fixes, and say so.
-- `npm run check` now ends with `node tools/lint-plugin-skills.mjs`, which
-  verifies skill frontmatter, the `.claude/skills` links, relative links inside
-  the skills, and that the SessionStart hook still emits valid JSON.
+- **Read before writing.** `PRODUCT.md` and `DESIGN.md` for intent, `PERFORMANCE.md` for
+  the rules this file exists to keep (the eager budget, the layer budget), and the module
+  you are about to change.
+- **Test what you decide.** Anything with a decision in it — a gesture, a filter, a rule —
+  goes in a pure module with a test that calls it, rather than being provable only by
+  clicking. `npm run test:unit` is the gate; `tools/lint-*.mjs` behind `npm run check`.
+- **Say what was not verified.** If a change is real only on a device, say so in the PR.
 
 ## Frontend craft: Impeccable
 
@@ -52,6 +41,4 @@ physical-device validation.
 
 ## Third-party skills
 
-- `impeccable` (Apache-2.0) — `.claude/skills/impeccable/`.
-- `superpowers` (MIT, `obra/superpowers` 7.0.2) — `plug-ins/superpowers/`,
-  linked into `.claude/skills/`. Licenses ship next to each skill.
+- `impeccable` (Apache-2.0) — `.claude/skills/impeccable/`. License ships with it.

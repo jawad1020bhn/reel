@@ -46,6 +46,9 @@ XR.define("app.prefs", ["app.ports.storage", "core.events", "core.domain.events"
     /* data */
     dataPriority: "file",     // legacy (pre-1.1): migrated into the libraries index
     keepTextOnly: false,
+    /* keep posts whose media a scan found unreachable out of the feeds. Nothing is deleted:
+       they stay openable on the Unreachable page and come back when the switch is off. */
+    hideUnreachable: false,
     localMediaDir: "",        // e.g. "media" → media/<postId>_<n>.<ext> is tried first
   });
 
