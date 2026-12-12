@@ -28,3 +28,14 @@ test("tokens: the stylesheets consume the tokens instead of calling env()", () =
     assert.doesNotMatch(css, /env\(safe-area-inset-/, `${file} must use --inset-*, not env()`);
   }
 });
+
+test("shell: the dock and the header pay the notch through the tokens", () => {
+  const css = read("styles/shell.css");
+  assert.match(css, /\.mobile-nav \{[^}]*bottom: var\(--edge-b\)/s, "the dock sits on --edge-b");
+  assert.match(css, /\.hdr-in \{[^}]*height: calc\(56px \+ var\(--inset-t\)\)/s);
+});
+
+test("watch: the phone bar pads for the home indicator", () => {
+  const css = read("styles/features/watch.css");
+  assert.match(css, /\.cell-bar \{[^}]*calc\(6px \+ var\(--inset-b\)\)/s);
+});

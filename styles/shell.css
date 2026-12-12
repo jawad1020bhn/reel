@@ -265,7 +265,7 @@
   /* --- bottom dock: one moving surface, one crimson marker --- */
   .mobile-nav {
     position: fixed; inset-inline: max(10px, var(--inset-l)) max(10px, var(--inset-r));
-    bottom: calc(10px + var(--inset-b)); z-index: var(--z-hdr);
+    bottom: var(--edge-b); z-index: var(--z-hdr);
     display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
     height: 64px; padding: 4px; isolation: isolate;
     background: #101012; border: 1px solid rgb(255 255 255 / 0.14); border-radius: 20px;
@@ -308,7 +308,8 @@
   .brand-word { font-size: 24px; }
   .hdr-context { top: calc(var(--inset-t) + 24px); font-size: 14px; }
   .hdr-search { top: calc(var(--inset-t) + 2px); translate: none; }
-  .mobile-nav { height: 56px; bottom: calc(6px + var(--inset-b)); border-radius: 18px; padding: 3px; }
+  /* short landscape trades 6px of the edge pad for height */
+  .mobile-nav { height: 56px; bottom: max(var(--inset-b), var(--edge-b) - 4px); border-radius: 18px; padding: 3px; }
   .mobile-nav-pill { height: 50px; top: 3px; border-radius: 15px; }
   .mobile-nav-link { min-height: 50px; gap: 2px; padding: 2px 0; }
   .mobile-nav-link .icon { width: 19px; height: 19px; }

@@ -119,6 +119,15 @@ const handRolled = allSheets.filter((f) => /env\(safe-area-inset-/.test(read(f))
 check(handRolled.length === 0,
   `these files must use --inset-* instead of env(): ${handRolled.join(", ")}`);
 
+/* 12 — edge-to-edge: the fixed chrome pays the insets instead of floating over
+   them. Android 15 enforces edge-to-edge, so a dock that ignores --edge-b is a
+   dock under the gesture bar. */
+const shellCss = read("styles/shell.css");
+check(/\.mobile-nav \{[^}]*bottom: var\(--edge-b\)/s.test(shellCss),
+  "shell.css: the dock must sit on --edge-b (notch-safe)");
+check(/\.cell-bar \{[^}]*var\(--inset-b\)/s.test(read("styles/features/watch.css")),
+  "watch.css: the phone bar must pad for the home indicator");
+
 if (problems.length) {
   console.error("lint-mobile: " + problems.length + " problem(s)\n");
   for (const p of problems) console.error("  ✗ " + p);

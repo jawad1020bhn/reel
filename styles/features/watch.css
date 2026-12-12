@@ -186,7 +186,9 @@
 @media (max-width: 899px) {
   /* mobile: no up/down arrows — the feed is swiped (keyboard ↑/↓ still work) */
   .watch-arrows { display: none; }
-  .cell-bar { bottom: 0; padding: 8px 12px calc(4px + var(--inset-b)); }
+  /* edge-to-edge: the bar draws under the home indicator and pads itself out
+     of it, rather than sitting above it and leaving a black band */
+  .cell-bar { bottom: 0; padding: 8px 12px calc(6px + var(--inset-b)); }
   .watch-side { bottom: calc(58px + var(--inset-b)); gap: 10px; }
   .watch-top { padding: calc(10px + var(--inset-t)) 10px 10px; gap: 8px; }
   .watch-label { font-size: 13px; }
