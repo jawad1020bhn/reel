@@ -5,14 +5,10 @@
    `spec` is what the rail's "Explore all" button opens in Library (and Watch), so the
    rail and its full list can never disagree.
 
-   Composition: "Continue watching" is the only anchor. Everything else comes from a
-   POOL of builders; each build picks COUNT of them with a seeded weighted draw (one per
-   `family` first, then a second pass if the library is too small to fill the page),
-   shuffles the order and limits how many shelves a post can sit on. The items inside a
-   shelf rotate too: sorted shelves draw from a 2× window and reshuffle it per seed, so
-   even the same shelf shows a different line-up on every shuffle (ranked and resume
-   shelves keep their order). A different `seed` ⇒ a different page.
-   New rails: add a builder to POOL. */
+   "Continue watching" is the only anchor; the rest come from the POOL of builders, drawn
+   with a seeded weighted pick (one per `family`, a second pass for small libraries) and
+   capped so no post sits on too many shelves. Sorted shelves draw from a 2x window and
+   reshuffle per seed, so a new seed is a new page. New rails: add a builder to POOL. */
 XR.define("core.ranking.rails", ["core.query.engine", "core.util"], function (engine, util) {
   "use strict";
 
@@ -31,12 +27,15 @@ XR.define("core.ranking.rails", ["core.query.engine", "core.util"], function (en
     for (let i = 0; i < list.length; i++) { r -= ws[i]; if (r <= 0) return list[i]; }
     return list[list.length - 1];
   }
-  const visible = (ctx) => (p) => p.media.length > 0 && !ctx.isHidden(p.id);
+  /* One predicate per ctx: `visible(B.ctx)(p)` built a fresh closure for every post. */
+  const visibles = new WeakMap();
+  const visible = (ctx) => { let f = visibles.get(ctx); if (!f) visibles.set(ctx, (f = (p) => p.media.length > 0 && !ctx.isHidden(p.id))); return f; };
   /** Items for a sorted shelf: take a 2× window off the top of the ordering and reshuffle
       it, so the shelf stays "recent"/"popular" but its line-up rotates with the seed. */
   const windowed = (list, seed, limit) => util.shuffle(list.slice(0, limit * 2), seed).slice(0, limit);
-  const HOUR = (ms) => new Date(ms).getHours();
+  const HOUR = (ms) => util.hourOf(ms);
   const primaryAspect = (p) => (p.media[0] && p.media[0].aspect) || 1;
+  const affinityOf = (B) => (B.ctx.creatorAffinity ? B.ctx.creatorAffinity() : new Map());
   const byUser = (posts) => { const m = new Map(); for (const p of posts) { const u = p.author.username; m.set(u, (m.get(u) || 0) + 1); } return m; };
 
   /* ---------------------------------------------------------------- pool -- */
@@ -45,7 +44,7 @@ XR.define("core.ranking.rails", ["core.query.engine", "core.util"], function (en
   const POOL = [
     /* ---- personal signals ---- */
     { id: "jump", family: "creator", weight: 3, build: (B) => {
-      const aff = B.ctx.creatorAffinity ? B.ctx.creatorAffinity() : new Map();
+      const aff = affinityOf(B);
       if (!aff.size) return null;
       const top = [...aff.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([u]) => u);
       const pool = B.posts.filter((p) => top.includes(p.author.username) && visible(B.ctx)(p) && !B.ctx.isSeen(p.id));
@@ -181,7 +180,7 @@ XR.define("core.ranking.rails", ["core.query.engine", "core.util"], function (en
       return { title: "One from everyone", hint: "A single pick per creator", items, spec: null, min: 6 };
     } },
     { id: "newcreators", family: "creator3", weight: 2, build: (B) => {
-      const aff = B.ctx.creatorAffinity ? B.ctx.creatorAffinity() : new Map();
+      const aff = affinityOf(B);
       const items = B.posts.filter((p) => visible(B.ctx)(p) && !aff.has(p.author.username) && !B.ctx.isSeen(p.id));
       return { title: "Creators you haven't opened yet", hint: "Accounts in your library you never tapped", items: util.shuffle(items, B.seed + 41).slice(0, B.limit), spec: null, min: 5 };
     } },
@@ -193,7 +192,10 @@ XR.define("core.ranking.rails", ["core.query.engine", "core.util"], function (en
    * @param {object} opts    { now, seed, limit, count }
    */
   function build(posts, ctx, opts = {}) {
-    const now = opts.now || Date.now();
+    /* Rounded to the hour: the shelves read `now` ("this week", "on this day"), and to the
+       minute it would make every cached page stale. Hour granularity keeps those shelves
+       honest while letting the page cache hold between renders. */
+    const now = opts.now || Math.floor(Date.now() / 3600000) * 3600000;
     const seed = opts.seed || util.daySeed(new Date(now));
     const limit = opts.limit || LIMIT;
     const count = opts.count || COUNT;

@@ -137,3 +137,29 @@ test("unreachable: a scanned-dead post leaves every list, and comes back when as
   /* turning the filter off brings it straight back — nothing was deleted */
   assert.deepEqual(plain(engine.run(posts, { state: "all" }, { ...ctx, isExcluded: () => false }).items.map((p) => p.id).sort()), ["alive", "dead", "unknown"]);
 });
+
+test("discover rails are cached per page, and a reload never serves the old page", async () => {
+  /* Building a page is ~29 full-library queries, so catalog.buildRails memoises. The
+     danger is a stale page: the cache has to die when the dataset does. */
+  const many = Array.from({ length: 40 }, (_, i) => xPost("r" + i, "user" + (i % 7)));
+  await catalog.load(many, { id: "auto", label: "data/x-posts.json" });
+
+  const first = catalog.buildRails({ limit: 4, seed: 12 });
+  const again = catalog.buildRails({ limit: 4, seed: 12 });
+  assert.equal(again, first, "same seed and shape: the identical page comes back, not a rebuild");
+
+  const other = catalog.buildRails({ limit: 4, seed: 13 });
+  assert.notEqual(other, first, "a new seed is a new page");
+
+  const railIds = (built) => built.map((r) => r.id + ":" + r.items.map((p) => p.id).join(","));
+  const before = railIds(catalog.buildRails({ limit: 4, seed: 12 }));
+
+  /* A reload (import, delete, a site toggle) must invalidate - even for the same seed. */
+  await catalog.load(many.slice(10), { id: "auto", label: "data/x-posts.json" });
+  const after = catalog.buildRails({ limit: 4, seed: 12 });
+  assert.notEqual(after, catalog.buildRails({ limit: 4, seed: 99 }), "the cache was cleared, so this is a rebuild");
+  const afterIds = railIds(after);
+  assert.notEqual(afterIds.join("|"), before.join("|"), "the page reflects the new dataset, not the old one");
+  const live = new Set(catalog.posts.map((p) => p.id));
+  for (const rail of after) for (const p of rail.items) assert.ok(live.has(p.id), `${p.id} was deleted and is still on the page`);
+});

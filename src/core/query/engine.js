@@ -1,19 +1,11 @@
 /* core.query.engine — turns a serialisable QuerySpec into an ordered list of posts.
 
-   QuerySpec (every field optional, all URL-safe strings):
-     q          free text in the search language (core.query.search)
-     kind       all | video | short | long | photo | carousel | gif | text
-     state      all | unseen | seen | starred | hidden | progress
-     creator    username
-     collection collection id
-     month      YYYY-MM (post date)   savedMonth YYYY-MM (capture date)
-     sort       saved | newest | oldest | likes | views | longest | shortest | random | smart | creator
-                ("smart" = weighted, creator-spread shuffle — see smartShuffle)
-     seed       number used by random sort
-     limit      max results
+   QuerySpec (all optional, URL-safe strings): q | kind | state | creator | collection |
+   month | savedMonth | sort | seed | limit. Sorts: saved, newest, oldest, likes, views,
+   longest, shortest, random, smart (see smartShuffle), creator.
 
    ctx = { kindOf, isSeen, isStarred, isHidden, inCollection, progressOf, duration,
-          signals: { attentionOf, skipRateOf, affinityOf, lastDeck, sessionSeen } }   // all optional
+          signals: { attentionOf, skipRateOf, affinityOf, lastDeck, sessionSeen } }  // optional
 */
 XR.define("core.query.engine", ["core.query.search", "core.util"], function (search, util) {
   "use strict";
@@ -106,45 +98,31 @@ XR.define("core.query.engine", ["core.query.search", "core.util"], function (sea
   }
 
   /**
-   * Smart shuffle — a deterministic (per seed) order that feels curated rather than random:
-   *   1. weight each post: unseen ×3, in progress ×2, starred ×1.5, fresh saves up to ×1.8
-   *      (decaying over 60 days), a mild popularity lift (log10 likes), unavailable ×0.05.
-   *      Prolific creators are dampened (÷ 1 + log10 of their post count) so one account
-   *      with 500 saves cannot crowd out everyone else before the spread pass even runs;
-   *   2. exponential-race sampling (the numerically stable form of Efraimidis–Spirakis):
-   *      key = −ln(1 − rnd) / w, ascending — heavier posts float up but nothing is ever
-   *      pinned, so every new seed is a genuinely new deck;
-   *   3. video rule (hard, when possible): no more than five videos (short or long) in a
-   *      row while a photo, carousel, GIF or text post is left, and non-videos are paced
-   *      across the whole deck so they are not all used up at the start;
-   *   4. spread pass with O(1) checks (last-position maps, current kind-run): prefer no
-   *      creator repeat within that creator's natural gap (SPREAD slots, tightened to
-   *      total ÷ their post count for prolific accounts), no more than RUN posts of
-   *      the same media kind in a row, and no shared lead hashtag within TAG_SPREAD
-   *      slots. Each slot takes the cheapest candidate in a lookahead window under a
-   *      penalty score that also paces creators against their fair share of the deck
-   *      so far (see below), so when the remaining pool cannot satisfy every rule —
-   *      one creator owning a third of the library, say — it breaks the least-bad one
-   *      instead of abandoning the rest or stranding that creator in the tail.
+   * Smart shuffle — a deterministic (per seed) order that reads as curated:
+   *   1. weight each post: unseen ×3, in progress ×2, starred ×1.5, fresh saves up to
+   *      ×1.8 (60-day decay), a log10-likes lift, unavailable ×0.05; prolific creators are
+   *      dampened (÷ 1 + log10 their post count) so one account cannot crowd the rest out;
+   *   2. exponential-race sampling (Efraimidis–Spirakis): key = −ln(1 − rnd) / w ascending,
+   *      so heavier posts float up but nothing is pinned — a new seed is a new deck;
+   *   3. video rule (hard when possible): no more than five videos in a row while a
+   *      non-video is left, with non-videos paced across the deck;
+   *   4. spread pass: prefer no creator repeat inside their natural gap (SPREAD slots,
+   *      tightened to total ÷ their count), no RUN same-kind posts in a row, no repeated
+   *      lead hashtag within TAG_SPREAD. Each slot takes the cheapest candidate in a
+   *      lookahead window, so when the pool cannot satisfy every rule it breaks the
+   *      least-bad one instead of stranding a creator in the tail.
    *
-   * Weighting is learned, not fixed. `ctx.signals` (optional, see catalog.ctx) adds:
-   *   · attentionOf(id)  0–1 — how long the post actually held the user (dwell minus skips):
-   *                      a clip swiped past in under a second loses nearly all its weight,
-   *                      a clip watched to the end gains up to ×1.9;
-   *   · skipRateOf(id)   a post skipped 3+ times is demoted even when it is starred;
-   *   · affinityOf(user) a SIGNED creator score (opens decayed over time, minus skipped
-   *                      deals); mapped through tanh to ×0.68–×1.28. A creator the user keeps
-   *                      passing over drops below ×1 instead of keeping a click's boost;
-   *   · lastDeck         the previous deck's opening (ids) — those posts, and the creators
-   *                      that filled it, are pushed back so two shuffles never look alike;
-   *   · sessionSeen      ids the Library already showed this session — demoted, not hidden.
-   *
-   * Explain mode: pass `{ explain: true }` and the deck carries an `explain` map — one entry
-   * per post id listing what moved its weight, whether it filled the reserved lead block,
-   * and which spread rule it broke on placement.
+   * `options.want` bounds how many posts are emitted (the caller keeps that many).
+   * `ctx.signals` (optional, see catalog.ctx) makes the weighting learned:
+   * attentionOf(id), skipRateOf(id), affinityOf(user) (signed, mapped through tanh to
+   * ×0.68–×1.28), lastDeck and sessionSeen. `{ explain: true }` returns an `explain` map
+   * (non-enumerable) with each post's weight, notes and broken rule.
    */
   function smartShuffle(items, seed, ctx, options = {}) {
     const SPREAD = 4, RUN = 3, TAG_SPREAD = 3, LOOK = 64, VIDEO_RUN = 5, now = Date.now();
+    /* Posts the caller keeps. The spread loop is O(rest x LOOK) a pick, so emitting the
+       whole library to keep 48 was ~260k penalty calls a render; order is unchanged. */
+    const want = Number.isFinite(options.want) && options.want > 0 ? Math.min(options.want, items.length) : items.length;
     const explain = !!options.explain;
     const why = explain ? new Map() : null;
     const rnd = util.seededRandom(seed || 1);
@@ -250,8 +228,10 @@ XR.define("core.query.engine", ["core.query.search", "core.util"], function (sea
       if (notes) why.set(p.id, { weight: w, notes });
       return w;
     };
+    /* weight() runs once per post; its max feeds the lead floor (was scored twice). */
+    let maxWeight = 0;
     const keyed = items
-      .map((p) => ({ p, k: -Math.log(1 - rnd()) / weight(p) }))
+      .map((p) => { const w = weight(p); if (w > maxWeight) maxWeight = w; return { p, k: -Math.log(1 - rnd()) / w }; })
       .sort((a, b) => a.k - b.k)
       .map((x) => x.p);
     const kindOf = (p) => {
@@ -276,8 +256,6 @@ XR.define("core.query.engine", ["core.query.search", "core.util"], function (sea
       /* A lead slot is a promise that these are good posts. The weighted draw can put a
          light post first by luck, so a candidate also has to clear a share of the deck's
          heaviest weight — otherwise the slot goes to the best inside the window. */
-      let maxWeight = 0;
-      for (const p of items) maxWeight = Math.max(maxWeight, weight(p));
       const leadFloor = maxWeight * 0.45;
       const leadUsers = new Set(), leadKinds = [];
       while (out.length < leadSize && leadPool.length) {
@@ -335,7 +313,7 @@ XR.define("core.query.engine", ["core.query.search", "core.util"], function (sea
     };
     /* First non-video in the deck (beyond the lookahead window), or -1 when none is left. */
     const firstImage = () => { for (let i = 0; i < rest.length; i++) if (!isVideo(rest[i])) return i; return -1; };
-    while (rest.length) {
+    while (rest.length && out.length < want) {
       /* Cheapest candidate in the lookahead window; ties keep the weighted order.
          Costs can go negative (a creator behind fair share), so the whole window
          is scored — the first zero-cost candidate is not necessarily the best. */
@@ -424,7 +402,8 @@ XR.define("core.query.engine", ["core.query.search", "core.util"], function (sea
     const total = items.length;
     const sort = compiled.hints.sort && SORTS.includes(compiled.hints.sort) ? compiled.hints.sort : spec.sort;
     if (sort === "random") items = util.shuffle(items, spec.seed || 1);
-    else if (sort === "smart") items = smartShuffle(items, spec.seed, ctx, { explain: !!rawSpec.explain });
+    /* Only `limit` posts are kept, plus headroom for the dedupe/cap passes downstream. */
+    else if (sort === "smart") items = smartShuffle(items, spec.seed, ctx, { explain: !!rawSpec.explain, want: spec.limit > 0 ? spec.limit + 24 : Infinity });
     else if (spec.limit > 0 && Number.isInteger(spec.limit) && spec.limit * 2 < items.length) items = topK(items, spec.limit, comparator(sort, spec.seed, ctx));
     else items.sort(comparator(sort, spec.seed, ctx));
     /* explain mode travels with the result, before the limit trims the array */
