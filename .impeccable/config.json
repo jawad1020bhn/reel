@@ -7,13 +7,13 @@
         "rule": "overused-font",
         "value": "geist",
         "createdAt": "2026-10-18T15:22:26.408Z",
-        "reason": "Brand font (DESIGN.md 3) - self-hosted Geist + Geist Mono"
+        "reason": "Brand font (README §5) - self-hosted Geist + Geist Mono"
       },
       {
         "rule": "overused-font",
         "value": "geist mono",
         "createdAt": "2026-10-18T15:22:26.416Z",
-        "reason": "Brand font (DESIGN.md 3)"
+        "reason": "Brand font (README §5)"
       }
     ]
   }

@@ -74,7 +74,7 @@ XR.define("features.import", ["ui.dom", "ui.icons", "ui.widgets", "ui.dialog", "
       dom.replace(box, W.spinner("Reading…"));
       box.scrollIntoView({ behavior: "smooth", block: "nearest" });
       try { preview = await fn(); renderPreview(); }
-      catch (err) { console.error(err); dom.replace(box, h("div.import-error", icons.icon("alert", 20), h("div", h("b", "Couldn't read that"), h("p.muted", err.message), h("p.small.muted", "Supported shapes are documented in docs/DATA-FORMATS.md. If this is a new exporter, the file name + first lines would be enough to add an adapter.")))); }
+      catch (err) { console.error(err); dom.replace(box, h("div.import-error", icons.icon("alert", 20), h("div", h("b", "Couldn't read that"), h("p.muted", err.message), h("p.small.muted", "Supported shapes are documented in README.md §3. If this is a new exporter, the file name + first lines would be enough to add an adapter.")))); }
     }
     function renderPreview() {
       const box = host.querySelector(".import-preview");

@@ -10,7 +10,7 @@
      node tools/set-site-password.mjs --clear
      XREELS_SITE_PASSWORD="…" node tools/set-site-password.mjs
 
-   Opening hours (see src/core/availability.js and DEPLOY.md) — these can be
+   Opening hours (see src/core/availability.js and README.md §6) — these can be
    combined with a new password or used on their own, the password stays:
 
      node tools/set-site-password.mjs --hours on          # the password only works inside its windows
@@ -42,7 +42,7 @@ function fail(message) {
 
 const current = readSiteConfig();
 if (current.closed && !REOPEN) {
-  fail("This library is closed (closed: true in site.config.js). Nothing here reopens it.\n    If you really mean to reopen it, read DEPLOY.md first, then run again with a new password and --reopen.");
+  fail("This library is closed (closed: true in site.config.js). Nothing here reopens it.\n    If you really mean to reopen it, read README.md §6 first, then run again with a new password and --reopen.");
 }
 if (REOPEN && !current.closed) fail("--reopen only applies to a closed library.");
 const next = { ...current, availability: { ...current.availability } };

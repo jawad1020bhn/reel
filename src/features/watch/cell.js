@@ -372,7 +372,7 @@ XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu",
     /** Warm a neighbour.
      *
      * Fetching the bytes is only half of it — the old version did that and nothing else
-     * (PERFORMANCE.md explains why: attaching metadata to every off-screen cell used to
+     * (README.md §2, performance rules, explains why: attaching metadata to every off-screen cell used to
      * start HLS setup and compete with the clip that is playing). The missing half is that
      * the FIRST FRAME was still negotiated after the swipe. So: attach the source here,
      * stop at readyState 2, and stay paused. The decoder is then warm, which is what makes

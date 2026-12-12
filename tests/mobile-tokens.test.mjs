@@ -1,5 +1,5 @@
 /* The mobile contract, layer by layer. Each block pins one decision from the
-   Android-first pass (MOBILE.md §9) so a later edit cannot quietly undo it:
+   Android-first pass (README.md §5) so a later edit cannot quietly undo it:
    insets are declared once, chrome pays them, fields stay 16px, sheets use dvh,
    and the guard file keeps every one of those. */
 import { test } from "node:test";

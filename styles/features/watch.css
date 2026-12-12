@@ -273,7 +273,7 @@
 }
 /* caption & details card (rail "Info") */
 .watch-info-card {
-  /* MOBILE.md M-01: content the user must read is content they must be able to
+  /* README.md §5: content the user must read is content they must be able to
      scroll. The card is inside a `touch-action: none` stage, so without its own
      axis a long caption is simply unreachable on a phone. */
   touch-action: pan-y; overscroll-behavior-y: contain;

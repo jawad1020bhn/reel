@@ -6,7 +6,7 @@
                          password before the app opens.
 
    Set it with:   npm run site:password -- "your password"
-   Read more in:  DEPLOY.md
+   Read more in:  README.md (section 6)
 
    Only the salted SHA-256 digest lives here — never the password itself.
    The digest is read by src/application/services/site.js and checked by

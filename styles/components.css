@@ -198,7 +198,7 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
 .dialog-text { color: var(--fg-1); line-height: 1.55; }
 .dialog-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px 16px; border-top: 1px solid var(--line); }
 @media (max-width: 600px) { .dialog-backdrop { align-items: end; padding: 0; padding-bottom: var(--kb-inset, 0px); } .dialog { border-radius: var(--r-xl) var(--r-xl) 0 0; max-height: 92vh; max-height: 92dvh; } }
-/* MOBILE.md M-20: vh measures the largest viewport, so a phone with its URL bar
+/* README.md §5: vh measures the largest viewport, so a phone with its URL bar
    showing gets a list that runs past the screen. dvh follows the bar; the vh line
    stays as the fallback for an engine without dvh. */
 .choice-list { display: flex; flex-direction: column; gap: 4px; max-height: 50vh; max-height: 50dvh; overflow: auto; }
