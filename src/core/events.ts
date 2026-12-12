@@ -37,23 +37,3 @@ XR.define("core.events", [], function () {
 
   return { createBus, bus: createBus() };
 });
-
-/** The bus as modules receive it. `on` is generic over the event name so the handler's
-    payload comes from EventPayloads (types/domain.d.ts), not from `any`. */
-interface EventBus {
-  on<K extends keyof EventPayloads>(name: K, fn: (payload: EventPayloads[K]) => void): () => void;
-  on(name: string, fn: (payload: any) => void): () => void;
-  off(name: string, fn: (payload: any) => void): void;
-  once<K extends keyof EventPayloads>(name: K, fn: (payload: EventPayloads[K]) => void): () => void;
-  once(name: string, fn: (payload: any) => void): () => void;
-  /** Returns how many handlers ran — used by tests and the diagnostics tap. */
-  emit<K extends keyof EventPayloads>(name: K, payload: EventPayloads[K]): number;
-  emit(name: string, payload?: any): number;
-  /** Observe every emit (diagnostics). Returns an unsubscribe. */
-  tap(fn: (name: string, payload: any) => void): () => boolean;
-}
-
-interface EventsBusModule {
-  createBus(): EventBus & { _handlers: Map<string, Set<(payload: any) => void>> };
-  bus: EventBus & { _handlers: Map<string, Set<(payload: any) => void>> };
-}

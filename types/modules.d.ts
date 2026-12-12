@@ -409,3 +409,134 @@ interface CommonAdapterModule {
   usernameFromUrl(url: unknown): string;
   pick(obj: Record<string, any> | null | undefined, ...keys: string[]): any;
 }
+
+/* --- app.ports ---------------------------------------------------------------- */
+
+/** The storage port. Bound to infra.storage.auto (localStorage / IndexedDB / memory). */
+interface StoragePort {
+  kind: string;
+  get(key: string): Promise<any>;
+  set(key: string, value: any): Promise<unknown>;
+  remove(key: string): Promise<unknown>;
+  keys?(): Promise<string[]>;
+  estimate?(): Promise<{ usage: number; quota: number } | null>;
+}
+
+/* --- app.prefs ----------------------------------------------------------------- */
+
+interface Prefs {
+  language: "auto" | "en";
+  density: "compact" | "cozy" | "comfortable";
+  tileShape: "natural" | "portrait" | "square";
+  tileInfo: "hover" | "always" | "never";
+  hoverPreview: boolean;
+  reduceMotion: "system" | "on" | "off";
+  landing: "discover" | "library" | "watch";
+  autoplay: boolean;
+  startMuted: boolean;
+  loopShorts: boolean;
+  autoAdvance: boolean;
+  imageSeconds: number;
+  fit: "auto" | "contain" | "cover";
+  rememberProgress: boolean;
+  preload: boolean;
+  preloadDepth: "near" | "deep";
+  offlineCache: boolean;
+  speed: number;
+  shortMaxSeconds: number;
+  tileOpens: "auto";
+  shuffleMode: "fresh" | "balanced" | "discovery";
+  shuffleLearn: boolean;
+  shuffleFreshDeck: boolean;
+  wheelStep: boolean;
+  blur: boolean;
+  seenDim: boolean;
+  discreet: boolean;
+  hideSensitive: boolean;
+  lockMinutes: number;
+  showX: boolean;
+  showReddit: boolean;
+  redditImagesOnly: boolean;
+  dataPriority: "file";
+  keepTextOnly: boolean;
+  hideUnreachable: boolean;
+  localMediaDir: string;
+}
+
+interface PrefsModule {
+  DEFAULTS: Readonly<Prefs>;
+  load(): Promise<Prefs>;
+  get<K extends keyof Prefs>(key: K): Prefs[K];
+  get(): Prefs;
+  set(patch: Partial<Prefs>): Prefs;
+  reset(): void;
+  onChange(fn: (payload: { prefs: Prefs; patch: Partial<Prefs>; initial?: boolean; reset?: boolean }) => void): () => void;
+  isLoaded(): boolean;
+  KEY: string;
+}
+
+/* --- core.events (the type surface moved here so .ts modules can reference it) --- */
+
+/** The bus as modules receive it. `on` is generic over the event name so the handler's
+    payload comes from EventPayloads (types/domain.d.ts), not from `any`. */
+interface EventBus {
+  on<K extends keyof EventPayloads>(name: K, fn: (payload: EventPayloads[K]) => void): () => void;
+  on(name: string, fn: (payload: any) => void): () => void;
+  off(name: string, fn: (payload: any) => void): void;
+  once<K extends keyof EventPayloads>(name: K, fn: (payload: EventPayloads[K]) => void): () => void;
+  once(name: string, fn: (payload: any) => void): () => void;
+  /** Returns how many handlers ran — used by tests and the diagnostics tap. */
+  emit<K extends keyof EventPayloads>(name: K, payload: EventPayloads[K]): number;
+  emit(name: string, payload?: any): number;
+  /** Observe every emit (diagnostics). Returns an unsubscribe. */
+  tap(fn: (name: string, payload: any) => void): () => boolean;
+}
+
+interface EventsBusModule {
+  createBus(): EventBus & { _handlers: Map<string, Set<(payload: any) => void>> };
+  bus: EventBus & { _handlers: Map<string, Set<(payload: any) => void>> };
+}
+
+/* --- app.ports.router ---------------------------------------------------------- */
+
+interface RouterPort {
+  /** Current raw location (hash path + query). */
+  current(): string;
+  navigate(path: string, opts?: { replace?: boolean }): void;
+  back(): void;
+  /** +1 forward, -1 when the last move was a Back. */
+  readonly direction: number;
+  onChange(fn: (raw: string) => void): () => void;
+}
+
+/* --- app.nav ------------------------------------------------------------------- */
+
+interface Route {
+  name: string;
+  params: Record<string, string>;
+  query: Record<string, string>;
+  path: string;
+  /** The raw location this was parsed from, query string included. */
+  raw: string;
+}
+
+interface CompiledRoute {
+  name: string;
+  pattern: string;
+  keys: string[];
+  regex: RegExp;
+}
+
+interface NavModule {
+  register(name: string, pattern: string): void;
+  start(defaultName?: string): Route | null;
+  go(name: string, params?: Record<string, string | number | undefined>, query?: Record<string, unknown>, opts?: { replace?: boolean }): void;
+  goPath(path: string, opts?: { replace?: boolean }): void;
+  setQuery(query: Record<string, unknown>, opts?: { replace?: boolean }): void;
+  back(fallbackName?: string): void;
+  build(name: string, params?: Record<string, string | number | undefined>, query?: Record<string, unknown>): string;
+  parse(raw: string): Route;
+  direction(): 1 | -1;
+  readonly current: Route | null;
+  routes(): CompiledRoute[];
+}

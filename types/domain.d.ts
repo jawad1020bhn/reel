@@ -159,7 +159,7 @@ interface EventPayloads {
     ids: string[];
   };
   "prefs:changed": { prefs: Record<string, unknown>; patch: Record<string, unknown> };
-  "route:changed": { path: string; params: Record<string, string>; prev: string };
+  "route:changed": { route: Route; prev: Route | null };
   "viewer:open": { ids: string[]; index: number; label?: string };
   "viewer:closed": Record<string, never>;
   "ui:toast": { message: string; kind?: "info" | "ok" | "warn" | "error"; action?: { label: string; onClick: () => void } };
