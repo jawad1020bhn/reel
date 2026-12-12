@@ -15,7 +15,7 @@
    first load after a deploy is served the PREVIOUS stylesheet while a fresh copy
    is fetched behind the user, so a CSS fix on its own looks like it did nothing
    on an installed PWA. Renaming the cache also drops the old shell at activate. */
-const VERSION = "v3";
+const VERSION = "v4";   // v4: navigation preload + the shell path serves event.preloadResponse
 const SHELL_CACHE = `xreels-shell-${VERSION}`;
 const MEDIA_CACHE = `xreels-media-${VERSION}`;
 const CURRENT = new Set([SHELL_CACHE, MEDIA_CACHE]);
@@ -96,6 +96,11 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
+    /* Navigation preload: without it a navigation waits for this worker to boot before
+       the request is even sent. With it the request races the worker, so the shell path
+       below finds a response already waiting. Failure here is not fatal — the plain
+       fetch still works. */
+    try { await self.registration.navigationPreload?.enable(); } catch { /* unsupported */ }
     const names = await caches.keys();
     await Promise.all(names.filter((n) => n.startsWith("xreels-") && !CURRENT.has(n)).map((n) => caches.delete(n)));
     await self.clients.claim();
@@ -177,7 +182,10 @@ self.addEventListener("fetch", (event) => {
   event.respondWith((async () => {
     const cache = await caches.open(SHELL_CACHE);
     const hit = await cache.match(req, { ignoreSearch: true });
-    const network = fetch(req).then(async (res) => {
+    /* A preloaded response is already in flight; fetching again would send a second
+       request for the same document. */
+    const preloaded = req.mode === "navigate" ? await event.preloadResponse?.catch?.(() => null) : null;
+    const network = (preloaded || fetch(req)).then(async (res) => {
       /* await the write: waitUntil keeps the worker alive exactly as long as this promise */
       if (res.ok) await putCached(SHELL_CACHE, req, res);
       return res;
