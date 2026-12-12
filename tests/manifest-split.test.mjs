@@ -1,0 +1,74 @@
+/* The split between what is parsed before first paint and what is fetched on demand is
+   the whole performance story of this app, and it is one file of data — so it is exactly
+   the kind of thing that silently regresses. Three ways to regress it, all caught here:
+
+     1. a feature script creeping back into the eager `scripts` list;
+     2. a stylesheet listed both eagerly and in a lazyFeatures entry (downloads twice,
+        and the lazy move does nothing);
+     3. the eager chain growing past a ceiling with nobody noticing.
+
+   Numbers are part of the test on purpose. When the ceiling is raised, the reason has to
+   be written down next to it. */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, statSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+
+const src = readFileSync(new URL("../src/manifest.js", import.meta.url), "utf8");
+const M = (() => {
+  const sandbox = { window: {} };
+  runInNewContext(src, sandbox);
+  assert.ok(sandbox.window.XREELS_MANIFEST, "src/manifest.js must assign window.XREELS_MANIFEST");
+  return sandbox.window.XREELS_MANIFEST;
+})();
+
+const kb = (files) => files.reduce((a, f) => a + statSync(new URL("../" + f, import.meta.url)).size, 0) / 1024;
+
+/* Ceilings: the state after the lazy split. Raise these only with a reason in the commit. */
+const EAGER_SCRIPT_KB = 600;
+const EAGER_STYLE_KB = 130;
+
+test("manifest: a feature's script does not appear in the eager chain", () => {
+  const eagerFeatures = M.scripts.filter((f) => f.startsWith("src/features/"));
+  const known = ["src/features/watch/gesture.js", "src/features/watch/cell.js", "src/features/watch/index.js"];
+  const unexpected = eagerFeatures.filter((f) => !known.includes(f));
+  /* compare joined strings: these arrays come from the VM context and have a different
+     prototype, so deepEqual rejects them even when the values match. */
+  assert.equal(unexpected.join(", "), "", "features besides Watch must be fetched on demand (lazyFeatures)");
+});
+
+test("manifest: no file is both eager and lazy", () => {
+  const eager = new Set([...M.styles, ...M.scripts]);
+  const dupes = [];
+  for (const f of M.lazyFeatures || []) {
+    for (const file of [...(f.scripts || []), ...(f.styles || [])]) if (eager.has(file)) dupes.push(`${f.id}: ${file}`);
+  }
+  assert.equal(dupes.join(", "), "", "a file in both lists is downloaded twice and the split does nothing");
+});
+
+test("manifest: every lazy feature declares at least one script", () => {
+  for (const f of M.lazyFeatures || []) {
+    assert.ok((f.scripts || []).length > 0, `${f.id} has no scripts: it would never load`);
+  }
+});
+
+test("manifest: every declared file exists", () => {
+  const all = [...M.styles, ...M.scripts, ...(M.lazyFeatures || []).flatMap((f) => [...(f.scripts || []), ...(f.styles || [])])];
+  const missing = all.filter((f) => { try { statSync(new URL("../" + f, import.meta.url)); return false; } catch { return true; } });
+  assert.equal(missing.join(", "), "", "a typo here is a 404 at boot");
+});
+
+test("manifest: the eager chain stays under its budget", () => {
+  const scripts = kb(M.scripts);
+  const styles = kb(M.styles);
+  assert.ok(scripts <= EAGER_SCRIPT_KB, `eager scripts ${scripts.toFixed(0)}K exceeds ${EAGER_SCRIPT_KB}K — move a feature to lazyFeatures`);
+  assert.ok(styles <= EAGER_STYLE_KB, `eager styles ${styles.toFixed(0)}K exceeds ${EAGER_STYLE_KB}K — a feature sheet crept back in`);
+});
+
+test("manifest: lazyFeatures keeps nav metadata so the sidebar is complete before load", () => {
+  /* registerAll() registers a lightweight descriptor for each lazy feature. If the title
+     or order were missing, the nav would render a nameless item until first visit. */
+  for (const f of M.lazyFeatures || []) {
+    assert.ok(f.title && Number.isFinite(f.order), `${f.id} needs a title and an order for the pre-load descriptor`);
+  }
+});
