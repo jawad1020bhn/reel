@@ -236,7 +236,16 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
   transition: opacity var(--dur-exit) var(--ease-soft), transform var(--dur-enter) var(--ease-emph-decel);
   overscroll-behavior: contain;
 }
-.menu-sheet.is-closing { transition: opacity var(--dur-1) linear, transform var(--dur-2) var(--ease-emph-accel); }
+/* Leaving: accelerate, and do it as an ANIMATION, not a transition. ui.menu removes the
+   node on `animationend`, so a transition here meant the event never fired and the exit
+   was whatever the 260ms fallback timer produced — a cut. `--drag-y` carries wherever the
+   finger had pulled the sheet to, so a dismissed-by-drag sheet continues from there
+   instead of snapping back up first. */
+.menu-sheet.is-closing { animation: sheet-out var(--dur-3) var(--ease-emph-accel) forwards; }
+@keyframes sheet-out {
+  from { transform: translateY(var(--drag-y, 0px)); opacity: 1; }
+  to { transform: translateY(101%); opacity: 0; }
+}
 .menu-sheet.is-dragging { transition: none; }
 .menu-sheet .menu-item { padding: 12px 10px; font-size: 14px; }
 .menu-sheet .menu-title { padding-top: 4px; }

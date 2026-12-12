@@ -25,8 +25,14 @@ XR.define("ui.menu", ["ui.dom", "ui.icons", "ui.overlayHistory", "core.i18n"], f
         || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
       if (dying.classList.contains("menu-sheet") && !motionOff) {
         dying.classList.add("is-closing");
-        dying.addEventListener("animationend", drop, { once: true });
-        setTimeout(drop, 260);
+        dying.addEventListener("animationend", (e) => {
+          /* descendant animations bubble here too (a menu item, a spinner); only the
+             sheet's own exit should remove the node */
+          if (e.target === dying && e.animationName === "sheet-out") drop();
+        });
+        /* Fallback for a stalled animation, not the normal path. Must outlast the
+           animation (--dur-3 = 250ms) or every close becomes the cut this replaced. */
+        setTimeout(drop, 420);
       } else drop();
     }
     if (historyEntry) { overlay.release(historyEntry); historyEntry = null; }
@@ -62,13 +68,14 @@ XR.define("ui.menu", ["ui.dom", "ui.icons", "ui.overlayHistory", "core.i18n"], f
       handle.classList.remove("is-dragging");
       sheet.classList.remove("is-dragging");
       if (dismiss) {
-        const exit = reduced() ? 0 : 170;
-        sheet.style.transition = exit ? "transform 170ms var(--ease-soft), opacity 140ms linear" : "none";
-        backdrop.style.transition = exit ? "opacity 140ms linear" : "none";
-        sheet.style.transform = `translateY(${sheet.offsetHeight}px)`;
-        sheet.style.opacity = "0";
+        /* One exit, not two. The sheet is already at the finger; hand that offset to
+           close(), whose .is-closing animation starts there and accelerates away. Running
+           a separate 170ms transition first meant the sheet slid down, then re-entered the
+           close animation from the top, then cut — three steps where there is one. */
+        backdrop.style.transition = reduced() ? "none" : "opacity var(--dur-1) linear";
         backdrop.style.opacity = "0";
-        setTimeout(() => { if (current === sheet) close(); }, exit);
+        sheet.style.setProperty("--drag-y", `${dy}px`);
+        close();
       } else {
         sheet.style.transition = "";
         backdrop.style.transition = "";

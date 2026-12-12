@@ -224,9 +224,13 @@ const DURATION_DEBT = new Set([
   "styles/features/library.css",
   "styles/features/discover.css",
 ]);
+/* Comments are stripped before this test: a prose comment that happens to contain the
+   word "transition" and later "260ms fallback" looks exactly like a hard-coded duration to
+   the regex, and it flagged its own explanation the first time it ran. */
+const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 const newLiterals = allSheets
   .filter((f) => !DURATION_DEBT.has(f))
-  .filter((f) => /transition[^;]*\b\d{3}ms/.test(read(f)));
+  .filter((f) => /transition[^;]*\b\d{3}ms/.test(stripComments(read(f))));
 check(newLiterals.length === 0,
   `these sheets added a hard-coded transition duration instead of a --dur-* token: ${newLiterals.join(", ")}`);
 
@@ -252,9 +256,8 @@ const CASCADE_DEBT = new Set([
 ]);
 /* Owner sheets are allowed to be forceful with their own rules ([hidden], reduced-motion).
    Only a *feature* sheet using !important is suspicious, because it is reaching at markup
-   that components.css owns. Comments are stripped first — several of them mention the word. */
+   that components.css owns. */
 const OWNER_SHEETS = new Set(["styles/base.css", "styles/components.css", "styles/shell.css"]);
-const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 const crossSheetImportant = allSheets
   .filter((f) => !OWNER_SHEETS.has(f) && !CASCADE_DEBT.has(f))
   .filter((f) => /!important/.test(stripComments(read(f))));
