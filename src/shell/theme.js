@@ -14,6 +14,7 @@ XR.define("shell.theme", ["app.prefs", "app.ports.platform", "core.i18n"], funct
   function apply() {
     root.dataset.theme = "dark";
     root.dataset.density = prefs.get("density");
+    root.dataset.accent = prefs.get("accentColor");
     const rm = prefs.get("reduceMotion");
     root.dataset.motion = rm === "system" ? (platform.reducedMotion() ? "reduce" : "full") : rm === "on" ? "reduce" : "full";
     root.dataset.blur = prefs.get("blur") ? "on" : "off";
@@ -50,7 +51,7 @@ XR.define("shell.theme", ["app.prefs", "app.ports.platform", "core.i18n"], funct
   function start() {
     XR.resolveAll("core.i18n."); // instantiate every registered dictionary (core.i18n.*)
     apply();
-    prefs.onChange(({ patch }) => { if (["density", "reduceMotion", "blur", "leanEffects", "discreet", "language"].some((k) => k in patch))
+    prefs.onChange(({ patch }) => { if (["density", "accentColor", "reduceMotion", "blur", "leanEffects", "discreet", "language"].some((k) => k in patch))
       apply(); });
     if (typeof MutationObserver === "function") {
       /* layout toggles .app-immersive on route changes; keep the browser chrome in step. */

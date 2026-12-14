@@ -218,3 +218,11 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* User-selectable accent palettes. Each palette sets the complete token family,
+   including a brighter text-safe color and hue values consumed by charts. */
+[data-accent="red"] { --accent-h: 356; --accent-s: 86%; --accent-l: 47%; --accent: #e50914; --accent-strong: #f6121d; --accent-text: #ff6b74; --accent-soft: rgb(229 9 20 / 0.16); --accent-glow: rgb(229 9 20 / 0.4); }
+[data-accent="blue"] { --accent-h: 211; --accent-s: 92%; --accent-l: 55%; --accent: #1685f8; --accent-strong: #3b9aff; --accent-text: #75b7ff; --accent-soft: rgb(22 133 248 / 0.18); --accent-glow: rgb(22 133 248 / 0.4); }
+[data-accent="violet"] { --accent-h: 269; --accent-s: 88%; --accent-l: 66%; --accent: #9b5de5; --accent-strong: #b078f3; --accent-text: #c79aff; --accent-soft: rgb(155 93 229 / 0.18); --accent-glow: rgb(155 93 229 / 0.4); }
+[data-accent="green"] { --accent-h: 145; --accent-s: 65%; --accent-l: 45%; --accent: #28b765; --accent-strong: #3bd37b; --accent-text: #6fe09d; --accent-soft: rgb(40 183 101 / 0.18); --accent-glow: rgb(40 183 101 / 0.4); }
+[data-accent="orange"] { --accent-h: 25; --accent-s: 95%; --accent-l: 55%; --accent: #f07819; --accent-strong: #ff8d32; --accent-text: #ffad70; --accent-soft: rgb(240 120 25 / 0.18); --accent-glow: rgb(240 120 25 / 0.4); }

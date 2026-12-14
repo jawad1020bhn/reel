@@ -66,7 +66,7 @@ XR.define("features.settings", ["ui.dom", "ui.icons", "ui.widgets", "ui.dialog",
     }
     function appearance(): HTMLElement {
       return W.section("Appearance", "Cinematic dark — tuned so the artwork does the talking",
-        W.row("Density", "Tile size in grids", W.segmented([{ value: "compact", label: "Compact" }, { value: "cozy", label: "Cozy" }, { value: "comfortable", label: "Roomy" }], P("density"), set("density"))),
+        W.row("Accent color", "Choose the app highlight color", W.segmented([{ value: "red", label: "Red" }, { value: "blue", label: "Blue" }, { value: "violet", label: "Violet" }, { value: "green", label: "Green" }, { value: "orange", label: "Orange" }], P("accentColor"), set("accentColor"))), W.row("Density", "Tile size in grids", W.segmented([{ value: "compact", label: "Compact" }, { value: "cozy", label: "Cozy" }, { value: "comfortable", label: "Roomy" }], P("density"), set("density"))),
         W.row("Tile shape", "", W.segmented([{ value: "natural", label: "Natural" }, { value: "portrait", label: "Portrait" }, { value: "square", label: "Square" }], P("tileShape"), set("tileShape"))),
         W.row("Tile details", "Creator and caption on tiles", W.segmented([{ value: "hover", label: "On hover" }, { value: "always", label: "Always" }, { value: "never", label: "Never" }], P("tileInfo"), set("tileInfo"))),
         W.row("Dim seen posts", "", W.toggle(P("seenDim"), set("seenDim"))),
