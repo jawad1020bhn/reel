@@ -194,3 +194,27 @@
 }
 [data-motion="reduce"] *:not(.spinner) { animation-duration: 0.001ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; }
 [data-motion="reduce"] .spinner { animation-duration: 1.4s !important; }
+
+/* Lean effects is an explicit compatibility/performance mode for older GPUs.
+   Keep layout, contrast and feedback unchanged; remove expensive filtered surfaces. */
+[data-effects="lean"] {
+  --shadow-1: 0 1px 3px rgb(0 0 0 / 0.35);
+  --shadow-2: 0 3px 10px rgb(0 0 0 / 0.4);
+  --shadow-3: 0 6px 18px rgb(0 0 0 / 0.45);
+  --shadow-card: 0 4px 12px rgb(0 0 0 / 0.45);
+}
+[data-effects="lean"] .glass,
+[data-effects="lean"] .menu,
+[data-effects="lean"] .dialog,
+[data-effects="lean"] .sheet,
+[data-effects="lean"] .toast {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) *,
+  :root:not([data-motion="full"]) *::before,
+  :root:not([data-motion="full"]) *::after {
+    scroll-behavior: auto !important;
+  }
+}

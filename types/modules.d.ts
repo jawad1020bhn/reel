@@ -446,6 +446,7 @@ interface Prefs {
   tileInfo: "hover" | "always" | "never";
   hoverPreview: boolean;
   reduceMotion: "system" | "on" | "off";
+  leanEffects: boolean;
   landing: "discover" | "library" | "watch";
   autoplay: boolean;
   startMuted: boolean;
