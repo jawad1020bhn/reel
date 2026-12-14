@@ -1,7 +1,7 @@
 /* shell.layout — the application frame: a fixed cinematic header (brand wordmark,
    sliding-pill text nav, expanding search, utility icons) with a chip rail on tablets and thumb-reachable navigation
    on phones, and the outlet where features mount. */
-XR.define("shell.layout", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu", "app.features", "app.nav", "app.playback", "app.catalog", "app.lock", "app.lazyIntent", "core.events", "core.domain.events", "core.i18n"], function (dom, icons, W, menu, features, nav, playback, catalog, lock, lazyIntent, events, EV, i18n) {
+XR.define("shell.layout", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu", "ui.overlayHistory", "app.features", "app.nav", "app.playback", "app.catalog", "app.lock", "app.lazyIntent", "core.events", "core.domain.events", "core.i18n"], function (dom, icons, W, menu, overlay, features, nav, playback, catalog, lock, lazyIntent, events, EV, i18n) {
   "use strict";
   const h = dom.h;
   let els = null;
@@ -56,6 +56,7 @@ XR.define("shell.layout", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu", "app.f
       },
     });
     let focusTimer = 0, hideTimer = 0;
+    let backEntry = null;
     const cancel = h("button.hdr-search-cancel", { type: "button", onclick: () => closeSearch() }, i18n.t("Cancel"));
     const form = h("form.hdr-search", { hidden: true, role: "search", id: "hdr-search-form", onsubmit: (e) => { e.preventDefault(); nav.go("library", {}, { q: input.value.trim() }); closeSearch({ instant: true }); } }, icons.icon("search", 19), input, cancel);
     const btn = h("button.hdr-icon.hdr-search-btn", { title: "Search ( / )", "aria-label": "Open search", "aria-expanded": "false", "aria-controls": "hdr-search-form", onclick: () => (form.classList.contains("open") ? closeSearch() : openSearch()) }, icons.icon("search", 20), h("span.hdr-search-label", i18n.t("Search")), h("kbd.hdr-search-key", { "aria-hidden": "true" }, "/"));
@@ -87,6 +88,7 @@ XR.define("shell.layout", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu", "app.f
       btn.setAttribute("aria-expanded", "true");
       document.documentElement.classList.add("is-searching");
       setChromeInert(true);
+      backEntry = overlay.register(() => closeSearch({ instant: true, restore: false }));
       document.addEventListener("keydown", onDocKey, true);
       focusTimer = setTimeout(() => { if (isOpen())
         input.focus({ preventScroll: true }); }, 0);
@@ -99,6 +101,10 @@ XR.define("shell.layout", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu", "app.f
       btn.setAttribute("aria-expanded", "false");
       document.documentElement.classList.remove("is-searching");
       setChromeInert(false);
+      if (backEntry) {
+        overlay.release(backEntry);
+        backEntry = null;
+      }
       document.removeEventListener("keydown", onDocKey, true);
       const land = () => {
         /* Hiding the form blurs whatever it held, so hand focus back to the
