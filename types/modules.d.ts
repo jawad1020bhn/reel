@@ -442,6 +442,7 @@ interface StoragePort {
 interface Prefs {
   language: "auto" | "en";
   density: "compact" | "cozy" | "comfortable";
+  accentColor: "red" | "blue" | "violet" | "green" | "orange";
   tileShape: "natural" | "portrait" | "square";
   tileInfo: "hover" | "always" | "never";
   hoverPreview: boolean;
