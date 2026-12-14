@@ -37,6 +37,12 @@ test("M-14: the wake lock is taken while playing and given back on hide", () => 
   assert.match(src, /setWake\(false\)/, "and there must be a path that releases it");
 });
 
+test("Android/system Back closes expanded search before changing routes", () => {
+  const layout = read("src/shell/layout.js");
+  assert.match(layout, /backEntry = overlay\.register\(\(\) => closeSearch\(\{ instant: true, restore: false \}\)\)/);
+  assert.match(layout, /if \(backEntry\) \{\s*overlay\.release\(backEntry\);\s*backEntry = null;/);
+});
+
 test("M-17: Share is offered where the platform has it, and copies otherwise", () => {
   assert.match(read("src/ui/post-menu.js"), /canShare\(\)[\s\S]{0,80}Share…/, "the post menu offers Share");
   const actions = read("src/application/services/actions.js");

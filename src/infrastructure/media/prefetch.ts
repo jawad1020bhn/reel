@@ -1,24 +1,4 @@
-/* infra.media.prefetch — MediaPrefetchPort: the "no buffering" layer.
-
-   Two jobs:
-
-   1. WARM — the feed tells us which clips are coming next; we download them in the
-      background, two at a time, lowest priority, and keep the bytes in an LRU blob
-      cache. When the player reaches that clip it plays from memory instead of the CDN,
-      so a swipe is instant and a slow network never shows a spinner for a neighbour.
-
-   2. CACHE — the same blob cache is what makes seeking cheap. A clip that is already
-      in memory is fully seekable: the browser has every byte, so dragging the
-      playhead anywhere is a local operation with no request at all. Clips bigger than
-      `MAX_ENTRY_BYTES` are not cached whole (that would evict everything else); they
-      are streamed by the browser with range requests as before.
-
-   Policy, not plumbing: this module knows nothing about <video>. app.playback asks it
-   for a blob URL to play from, and calls `warm()`/`warmAhead()` on its behalf.
-
-   Memory is capped by BOTH a byte budget and an entry count; the eviction order is the
-   access order (a hit moves the entry to the front). blob: URLs are revoked on evict so
-   the bytes are actually released. */
+/* infra.media.prefetch — bounded LRU memory cache and scheduler for speculative media. */
 
 XR.define("infra.media.prefetch", [], function () {
   "use strict";
@@ -26,10 +6,13 @@ XR.define("infra.media.prefetch", [], function () {
   /* Memory, not disk: the service worker (infra.media.offline) already keeps watched
      clips on the device, so the in-RAM cache only needs to cover the swipe window. Keeping
      it modest matters on phones, where 96 MB of blobs is a real tab-kill risk. */
-  const MAX_BYTES = 64 * 1024 * 1024;      // ~64 MB of warm media: a handful of clips ahead
-  const MAX_ENTRIES = 32;
-  const MAX_ENTRY_BYTES = 14 * 1024 * 1024; // bigger clips stream natively; caching them would thrash
-  const WARM_PARALLEL = 2;
+  const nav = typeof navigator !== "undefined" ? navigator as Navigator & { deviceMemory?: number } : null;
+  const memory = nav && Number.isFinite(nav.deviceMemory) ? nav.deviceMemory! : 4;
+  const lowMemory = memory <= 2;
+  const MAX_BYTES = lowMemory ? 20 * 1024 * 1024 : memory <= 4 ? 36 * 1024 * 1024 : 64 * 1024 * 1024;
+  const MAX_ENTRIES = lowMemory ? 8 : 32;
+  const MAX_ENTRY_BYTES = lowMemory ? 8 * 1024 * 1024 : 14 * 1024 * 1024;
+  const WARM_PARALLEL = lowMemory ? 1 : 2;
 
   const entries = new Map<string, PrefetchEntry>();
   const jobs = new Map<string, PrefetchJob>();

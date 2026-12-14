@@ -3,17 +3,23 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-function harness(connection = {}, fetcher) {
+function harness(connection = {}, fetcher, deviceMemory = 4) {
   let api, requests = 0;
   vm.runInNewContext(readFileSync(new URL('../src/infrastructure/media/prefetch.js', import.meta.url), 'utf8'), {
     XR: { define: (_, __, factory) => { api = factory(); } },
-    navigator: { connection, onLine: true }, AbortController, Blob,
+    navigator: { connection, onLine: true, deviceMemory }, AbortController, Blob,
     URL: { createObjectURL: () => 'blob:test', revokeObjectURL() {} },
     fetch: async (...args) => { requests++; return fetcher ? fetcher(...args) : new Response(new Uint8Array(10)); },
   });
   return { api, requests: () => requests };
 }
 const url = 'https://video.twimg.com/test.mp4';
+
+test('low-memory Android devices get a smaller speculative media budget', () => {
+  const h = harness({}, undefined, 2);
+  assert.equal(h.api.MAX_ENTRY_BYTES, 8 * 1024 * 1024);
+  assert.equal(h.api.stats().maxBytes, 20 * 1024 * 1024);
+});
 
 test('speculative downloads respect Save-Data and slow connections', async () => {
   for (const connection of [{ saveData: true }, { effectiveType: '2g' }, { effectiveType: 'slow-2g' }, { effectiveType: '3g' }]) {
