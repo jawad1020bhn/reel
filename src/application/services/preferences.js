@@ -12,6 +12,7 @@ XR.define("app.prefs", ["app.ports.storage", "core.events", "core.domain.events"
     tileInfo: "hover", // hover | always | never  (creator/caption strip on tiles)
     hoverPreview: true, // muted preview when the pointer rests on a video tile
     reduceMotion: "system", // system | on | off
+    leanEffects: false, // reduce blur, shadow, and nonessential visual work on slower devices
     landing: "discover", // discover | library | watch
     /* playback */
     autoplay: true,

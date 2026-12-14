@@ -71,7 +71,7 @@ XR.define("features.settings", ["ui.dom", "ui.icons", "ui.widgets", "ui.dialog",
         W.row("Tile details", "Creator and caption on tiles", W.segmented([{ value: "hover", label: "On hover" }, { value: "always", label: "Always" }, { value: "never", label: "Never" }], P("tileInfo"), set("tileInfo"))),
         W.row("Dim seen posts", "", W.toggle(P("seenDim"), set("seenDim"))),
         W.row("Hover preview", "Play a muted preview when the mouse rests on a video tile", W.toggle(P("hoverPreview"), set("hoverPreview"))),
-        W.row("Reduce motion", "", W.segmented([{ value: "system", label: "System" }, { value: "on", label: "On" }, { value: "off", label: "Off" }], P("reduceMotion"), set("reduceMotion"))),
+        W.row("Reduce motion", "", W.segmented([{ value: "system", label: "System" }, { value: "on", label: "On" }, { value: "off", label: "Off" }], P("reduceMotion"), set("reduceMotion"))), W.row("Lean visual effects", "Reduce blur and heavy shadows for slower phones", W.toggle(P("leanEffects"), set("leanEffects"))),
         W.row("Start on", "", W.segmented([{ value: "discover", label: "Discover" }, { value: "library", label: "Library" }, { value: "watch", label: "Watch" }], P("landing"), set("landing"))));
     }
     /* Which sites appear in the app. Turning one off hides its posts everywhere
