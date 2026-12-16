@@ -69,6 +69,33 @@ test("upserts by exact tweet ID without collapsing similar posts", async () => {
   assert.equal(items.find((item) => item.tweet_id === "111").capture_order, 1);
 });
 
+test("a newer incomplete capture cannot erase previously renderable media or text", async () => {
+  installStorage();
+  const store = await storeApi.open();
+  store.upsert({ ...post("501"), text: "original caption", author_username: "creator" });
+  store.upsert({
+    tweet_id: "501", text: "", author_username: "creator", has_media: true, media_types: [null],
+    media_items: [{ type: "photo", url: null, poster: null }],
+    captured_at: "2026-02-01T00:00:00.000Z",
+  });
+  await store.flush();
+  const saved = (await storeApi.readAll())[0];
+  assert.equal(saved.text, "original caption");
+  assert.equal(saved.has_media, true);
+  assert.deepEqual(saved.media_types, ["photo"]);
+  assert.equal(saved.media_items.length, 1);
+  assert.equal(saved.media_items[0].url, "https://pbs.twimg.com/501.jpg");
+  assert.equal(store.mediaItems, 1);
+});
+
+test("hollow media placeholders do not count as captured media", async () => {
+  const mock = installStorage({ xBookmarks: [{ tweet_id: "502", media_items: [{ type: "photo", url: null, poster: null }] }] });
+  const store = await storeApi.open();
+  assert.equal(store.mediaItems, 0);
+  await store.flush();
+  assert.equal(mock.values.xBookmarkMeta.mediaItems, 0);
+});
+
 test("migrates the legacy xBookmarks array once without dropping records", async () => {
   const legacy = Array.from({ length: 300 }, (_, index) => post(index + 1));
   const mock = installStorage({ xBookmarks: legacy });

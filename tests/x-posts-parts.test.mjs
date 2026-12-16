@@ -43,6 +43,30 @@ function autoSource(files, { protocol = "https:" } = {}) {
    file is touched. */
 const xRequests = (requested) => requested.filter((p) => p.startsWith("data/x-posts"));
 
+test("data source loads less-common export adapters on demand and only once", async () => {
+  let api;
+  const loaded = new Set(), requested = [];
+  const modules = {
+    "src/core/adapters/twitter-web-exporter.js": "core.adapters.twe",
+    "src/core/adapters/chrome-extension.js": "core.adapters.chrome-ext",
+    "src/core/adapters/api-v2.js": "core.adapters.api-v2",
+    "src/core/adapters/generic.js": "core.adapters.generic",
+  };
+  const document = {
+    createElement: () => ({ remove() {} }),
+    head: { appendChild: (script) => { requested.push(script.src); setTimeout(() => { loaded.add(modules[script.src]); script.onload(); }, 0); } },
+  };
+  runInNewContext(read("src/infrastructure/datasources/index.js"), {
+    XR: { define: (_name, _deps, factory) => { api = factory(); }, has: (id) => loaded.has(id) },
+    location: { protocol: "file:" }, window: { addEventListener() {}, removeEventListener() {} }, document, setTimeout, AbortSignal,
+  });
+  await api.ensureAdapters();
+  assert.deepEqual([...requested].sort(), Object.keys(modules).sort());
+  assert.equal(loaded.size, 4);
+  await api.ensureAdapters();
+  assert.equal(requested.length, 4, "repeat calls reuse the resolved load promise");
+});
+
 test("data source: only data/x-posts.json present → exactly the old single-file result", async () => {
   const { api, requested } = autoSource({ "data/x-posts.json": exportOf([{ tweet_id: "1" }]) });
   const res = plain(await api.get("auto").load());
@@ -65,6 +89,18 @@ test("data source: data/x-posts2.json (and x-posts3…) are returned as parts of
   assert.equal(Math.max(...probed), X_POSTS_MAX, "the numbering is probed up to the shared ceiling, and not past it");
   assert.ok(probed.includes(2), "and the first continuation is always probed");
   assert.equal(api.X_POSTS_MAX, X_POSTS_MAX, "browser and server agree on how far the numbering goes");
+});
+
+test("data source: the checked-in x-posts3.json is found automatically beside the primary export", async () => {
+  const actualX3 = read("data/x-posts3.json");
+  const { api } = autoSource({
+    "data/x-posts.json": exportOf([{ tweet_id: "base" }]),
+    "data/x-posts3.json": actualX3,
+  });
+  const result = plain(await api.get("auto").load());
+  assert.equal(result.label, "data/x-posts.json + data/x-posts3.json");
+  assert.deepEqual(result.parts.map((part) => part.label), ["data/x-posts.json", "data/x-posts3.json"]);
+  assert.equal(JSON.parse(result.parts[1].text).bookmarks.length, 969);
 });
 
 test("data source: a file added far into the series is found without renaming anything", async () => {
@@ -186,6 +222,19 @@ test("importer: one file behaves exactly as before; adding data/x-posts2.json la
   const libs = await s.api.libraries();
   assert.equal(libs[0].label, "data/x-posts.json + data/x-posts2.json");
   assert.equal(libs[0].count, 3);
+});
+
+test("importer: the X media normalizer version invalidates an older cache for unchanged files", async () => {
+  const answer = single();
+  const s = importer(() => answer);
+  const text = answer.text;
+  const oldHash = [...text].reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) >>> 0, 7);
+  const oldFingerprint = `${text.length}:${oldHash}`;
+  s.cache.set(s.api.KEY_AUTO, { fingerprint: oldFingerprint, posts: [post("stale", 1)], adapter: "test" });
+  await s.api.boot();
+  assert.deepEqual(ids(s.catalog), ["1", "2"], "the old normalized cache is not reused");
+  assert.equal(s.normalized.length, 1, "the unchanged source is re-normalized under the new adapter");
+  assert.notEqual(s.cache.get(s.api.KEY_AUTO).fingerprint, oldFingerprint);
 });
 
 test("importer: mergeParts keeps the newest capture (later file on ties) and never duplicates an id", () => {

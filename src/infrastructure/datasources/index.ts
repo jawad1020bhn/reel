@@ -89,6 +89,28 @@ XR.define("infra.datasources", [], function () {
     });
   }
 
+  /* Less common export formats are fetched only when an input needs them. Import routes
+     also list these same modules in lazyFeatures, so opening Import pays the cost there. */
+  const OPTIONAL_ADAPTERS: Array<[string, string]> = [
+    ["core.adapters.twe", "src/core/adapters/twitter-web-exporter.js"],
+    ["core.adapters.chrome-ext", "src/core/adapters/chrome-extension.js"],
+    ["core.adapters.api-v2", "src/core/adapters/api-v2.js"],
+    ["core.adapters.generic", "src/core/adapters/generic.js"],
+  ];
+  let adaptersPromise: Promise<void> | null = null;
+  function ensureAdapters(): Promise<void> {
+    if (!adaptersPromise) {
+      adaptersPromise = (async () => {
+        for (const [id, path] of OPTIONAL_ADAPTERS) {
+          if (XR.has(id)) continue;
+          const result = await injectScript(path);
+          if (!result.ok) throw new Error(result.error || `Could not load export adapter ${path}.`);
+        }
+      })().catch((err) => { adaptersPromise = null; throw err; });
+    }
+    return adaptersPromise;
+  }
+
   const auto: DataSource = {
     id: "auto", kind: "auto", label: "data/posts.js",
     available: () => typeof document !== "undefined",
@@ -182,5 +204,5 @@ XR.define("infra.datasources", [], function () {
   };
 
   const list: DataSource[] = [auto, file as DataSource, text, url, reddit];
-  return { get: (kind: string) => list.find((s) => s.kind === kind || s.id === kind) || null, all: (): DataSource[] => list.slice(), GLOBALS, X_POSTS, X_POSTS_MAX, xPostsPath, fetchXPosts, setRevalidate, deletionState, deletePost, clearGlobals: (): void => { for (const g of GLOBALS) try { delete (window as unknown as Record<string, unknown>)[g]; } catch { /* non-configurable */ } } };
+  return { get: (kind: string) => list.find((s) => s.kind === kind || s.id === kind) || null, all: (): DataSource[] => list.slice(), GLOBALS, X_POSTS, X_POSTS_MAX, xPostsPath, fetchXPosts, setRevalidate, ensureAdapters, deletionState, deletePost, clearGlobals: (): void => { for (const g of GLOBALS) try { delete (window as unknown as Record<string, unknown>)[g]; } catch { /* non-configurable */ } } };
 });

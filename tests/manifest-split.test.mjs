@@ -35,7 +35,9 @@ const kb = (files) => files.reduce((a, f) => a + statSync(new URL("../" + f, imp
    Then the same audit at 596K found ui.masonry (8.1K), ui.tiles (2.9K) and
    ui.pullToShuffle (2.2K) — named only by Discover, Library, Creators and Collections, all
    lazy — still eager. Moving them into those bundles took first paint to ~583K. The
-   ceiling stays 604; the next addition is paid for the same way. */
+   ceiling stays 604. The XDash media compatibility addition is paid for by moving the
+   alternate-format adapters into Import's lazy chunk; data auto-loading still resolves
+   those formats on demand if the eager adapters cannot identify the input. */
 const EAGER_SCRIPT_KB = 604;
 const EAGER_STYLE_KB = 130;
 
@@ -46,6 +48,15 @@ test("manifest: a feature's script does not appear in the eager chain", () => {
   /* compare joined strings: these arrays come from the VM context and have a different
      prototype, so deepEqual rejects them even when the values match. */
   assert.equal(unexpected.join(", "), "", "features besides Watch must be fetched on demand (lazyFeatures)");
+});
+
+test("manifest: alternate-format adapters load with Import, not before first paint", () => {
+  const adapters = ["src/core/adapters/twitter-web-exporter.js", "src/core/adapters/chrome-extension.js", "src/core/adapters/api-v2.js", "src/core/adapters/generic.js"];
+  const importScripts = M.lazyFeatures.find((feature) => feature.id === "import")?.scripts || [];
+  for (const file of adapters) {
+    assert.ok(!M.scripts.includes(file), `${file} is not eager`);
+    assert.ok(importScripts.includes(file), `${file} loads with the Import feature`);
+  }
 });
 
 test("manifest: no file is both eager and lazy", () => {

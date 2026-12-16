@@ -1317,6 +1317,8 @@ interface DataSourcesPort {
   all(): DataSource[];
   clearGlobals?(): void;
   setRevalidate?(on: boolean): void;
+  /** Loads alternate export adapters on demand after the common formats fail detection. */
+  ensureAdapters?(): Promise<void>;
   deletionState(): Promise<{ enabled: boolean; deletedIds: string[] } | null>;
   deletePost(id: string, password: string): Promise<{ deleted: boolean; id: string; deletedIds: string[] }>;
 }
