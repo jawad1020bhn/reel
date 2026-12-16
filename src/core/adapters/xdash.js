@@ -13,12 +13,19 @@ XR.define("core.adapters.xdash", ["core.adapters.registry", "core.adapters.commo
   function mapMedia(item, index) {
     const type = item.type === "animated_gif" ? "gif" : item.type === "video" ? "video" : "photo";
     if (type === "photo") {
-      return { index, kind: "photo", thumb: common.bareImageUrl(item.url || item.poster), width: item.width, height: item.height, aspect: item.aspect, alt: item.alt };
+      // A media item X.com captured without a URL (e.g. a hollow re-export where
+      // legacy.extended_entities was empty) is unrenderable — drop it so the post
+      // is not shown as a blank card.
+      const thumb = common.bareImageUrl(item.url || item.poster);
+      if (!thumb) return null;
+      return { index, kind: "photo", thumb, width: item.width, height: item.height, aspect: item.aspect, alt: item.alt };
     }
     const { sources, hls } = common.videoSources({ mp4: item.mp4, variants: item.mp4_variants, hls: item.hls });
+    const poster = common.bareImageUrl(item.poster || item.url);
+    if (!poster && !sources.length && !hls) return null;
     return {
       index, kind: type,
-      thumb: common.bareImageUrl(item.poster || item.url), poster: common.bareImageUrl(item.poster || item.url),
+      thumb: poster, poster,
       sources, hls, width: item.width, height: item.height, aspect: item.aspect,
       duration: util.toNumber(item.duration) / 1000, alt: item.alt,
     };
@@ -49,7 +56,7 @@ XR.define("core.adapters.xdash", ["core.adapters.registry", "core.adapters.commo
           replies: p.reply_count_at_capture ?? legacy.reply_count, views: p.view_count_at_capture || util.toNumber(p.raw?.views?.count),
           bookmarks: legacy.bookmark_count,
         },
-        media: (Array.isArray(p.media_items) ? p.media_items : []).map(mapMedia),
+        media: (Array.isArray(p.media_items) ? p.media_items : []).map(mapMedia).filter(Boolean),
         links: Array.isArray(p.urls_expanded) ? p.urls_expanded.map((u) => (typeof u === "string" ? u : u?.expanded_url || u?.url)).filter(Boolean) : [],
         quoted,
         flags: { sensitive: !!legacy.possibly_sensitive, reply: !!p.in_reply_to_status_id, repostedBy: p.retweeted_by_username || "" },
