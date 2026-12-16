@@ -175,16 +175,32 @@ XR.define("app.importer", ["app.ports.storage", "app.ports.dataSources", "app.po
 
   /* --------------------------------------------------------- auto path -- */
   /** Union of several normalised exports of the same library, by post id. A post found in
-    more than one file keeps its most recent capture (later file on ties), so a newer
-    continuation file refreshes metrics without duplicating the post. Pure. */
+    more than one file keeps its most complete capture: a re-export that failed to pull the
+    tweet body or media URLs must not clobber an earlier capture that did fetch them, or a
+    newer-but-empty file would silently blank posts the library already had. Equal completeness
+    still falls back to the newer capture (later file on ties), so a good re-export still refreshes
+    metrics without duplicating the post. Pure. */
+  function captureRank(p) {
+    return (p.media && p.media.length ? 2 : 0) + (p.text && String(p.text).trim() ? 1 : 0);
+  }
+  /** True when `a` should win over `b` for the same post id. More complete wins; equal
+    completeness falls back to newer capture, then later file (the previous behaviour). */
+  function captureWins(a, b, aFile, bFile) {
+    const ra = captureRank(a), rb = captureRank(b);
+    if (ra !== rb) return ra > rb;
+    const ta = Number(a.savedAt) || 0, tb = Number(b.savedAt) || 0;
+    if (ta !== tb) return ta > tb;
+    return aFile >= bFile;
+  }
   function mergeParts(lists) {
     const byId = new Map();
-    for (const posts of lists)
+    lists.forEach((posts, fileIndex) => {
       for (const p of posts || []) {
         const prev = byId.get(p.id);
-        if (!prev || (Number(p.savedAt) || 0) >= (Number(prev.savedAt) || 0)) byId.set(p.id, p);
+        if (!prev || captureWins(p, prev.post, fileIndex, prev.file)) byId.set(p.id, { post: p, file: fileIndex });
       }
-    return [...byId.values()];
+    });
+    return [...byId.values()].map((e) => e.post);
   }
   /** data/posts.js, or data/x-posts.json with its continuation files (data/x-posts2.json …)
     — one library whichever way it arrives. The cache key spans every part, so adding a

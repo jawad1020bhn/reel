@@ -200,6 +200,27 @@ test("importer: mergeParts keeps the newest capture (later file on ties) and nev
   assert.deepEqual(plain(api.mergeParts([])), []);
 });
 
+test("importer: mergeParts never lets a newer-but-empty capture blank a complete older one", () => {
+  const { api } = importer(single);
+  const complete = post("x", 100, "real text"); // has media + text
+  const emptyNewer = { id: "x", text: "", savedAt: 200, author: { username: "t" }, media: [], metrics: {} };
+  const merged = plain(api.mergeParts([[complete], [emptyNewer]]));
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].text, "real text", "the complete capture is kept, not the empty newer one");
+  assert.ok(merged[0].media.length > 0, "and its media is preserved");
+  // When the newer capture is equally complete, newer still wins (original behaviour).
+  const newerComplete = { id: "x", text: "updated text", savedAt: 300, author: { username: "t" }, media: [{ kind: "photo" }], metrics: {} };
+  const merged2 = plain(api.mergeParts([[complete], [newerComplete]]));
+  assert.equal(merged2[0].text, "updated text", "equally complete -> newer wins");
+  // A media-only capture (rank 2) outranks a text-only one (rank 1); media is the
+  // primary content, so the media-bearing capture wins.
+  const mediaOnly = { id: "y", text: "", savedAt: 100, author: { username: "t" }, media: [{ kind: "photo" }], metrics: {} };
+  const textOnly = { id: "y", text: "caption", savedAt: 200, author: { username: "t" }, media: [], metrics: {} };
+  const merged3 = plain(api.mergeParts([[mediaOnly], [textOnly]]));
+  assert.equal(merged3[0].text, "", "media-only (rank 2) wins over text-only (rank 1)");
+  assert.ok(merged3[0].media.length > 0, "the media is preserved");
+});
+
 test("importer: a broken continuation file is skipped with a note; a broken main file is still an error", async () => {
   const broken = () => ({
     parts: [{ text: JSON.stringify({ posts: [post("1", 100)] }), label: "data/x-posts.json" }, { text: "<!doctype html>", label: "data/x-posts2.json" }],
