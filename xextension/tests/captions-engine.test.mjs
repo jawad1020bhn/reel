@@ -4,6 +4,7 @@ import vm from "node:vm";
 import { readFileSync } from "node:fs";
 import timeline from "../timeline.js";
 import captions from "../captions.js";
+import captionsScroll from "../captions-scroll.js";
 
 const code = readFileSync(new URL("../captions-engine.js", import.meta.url), "utf8");
 
@@ -73,6 +74,7 @@ function createHarness({
 } = {}) {
   const values = structuredClone(data);
   const listeners = new Map();
+  const intersectionObservers = [];
   let scrollY = 0;
 
   const scrollingElement = {
@@ -120,6 +122,11 @@ function createHarness({
     },
   };
 
+  function setScrollHeight(height) {
+    scrollingElement.scrollHeight = height;
+    document.body.scrollHeight = height;
+  }
+
   function emitBookmarkResponse(payload) {
     for (const fn of listeners.get("message") || []) {
       fn({
@@ -154,8 +161,6 @@ function createHarness({
     ...captions,
     CONFIG: {
       ...captions.CONFIG,
-      FAST_STEP_DELAY_MS: 1,
-      NEAR_BOTTOM_STEP_DELAY_MS: 1,
       RESPONSE_WAIT_MS: 6,
       MAX_EMPTY_PAGES: 3,
       RATE_LIMIT_PAUSE_MS: 20,
@@ -171,6 +176,21 @@ function createHarness({
       observe() {}
       disconnect() {}
     },
+    IntersectionObserver: class {
+      constructor(callback, options) {
+        this.callback = callback;
+        this.options = options;
+        this.targets = new Set();
+        intersectionObservers.push(this);
+      }
+      observe(target) {
+        if (this.targets.has(target)) return;
+        this.targets.add(target);
+        this.callback([{ target, isIntersecting: true }], this);
+      }
+      disconnect() {}
+    },
+    XCaptionScroll: captionsScroll,
     requestAnimationFrame: (fn) => setTimeout(fn, 0),
     chrome: {
       storage: { local: storage },
@@ -190,6 +210,8 @@ function createHarness({
     values,
     lock,
     location,
+    intersectionObservers,
+    setScrollHeight,
     emitBookmarkResponse,
   };
 }
@@ -260,6 +282,10 @@ test("ingests pre-start bookmark pages, harvests live pages + DOM fallback, stri
   assert.equal(h.values[captions.STATE_KEY].stats.valid, 3);
   assert.equal(h.values[captions.STATE_KEY].stats.arabic, 1);
   assert.equal(h.values[captions.STATE_KEY].stats.ignored, 2);
+  assert.ok(h.values[captions.STATE_KEY].stats.scrollSteps > 0, "the closed-loop sweep records actual scroll steps");
+  assert.ok(h.values[captions.STATE_KEY].stats.intersectedPosts >= 1, "DOM fallback rows enter the overscan observer");
+  assert.ok(h.values[captions.STATE_KEY].stats.cursorAdvances >= 1, "X cursor advancement is tracked as pagination evidence");
+  assert.ok(h.intersectionObservers.some((observer) => observer.options.rootMargin.includes("px 0px")));
   assert.equal(h.lock.held, false);
 
   const stored = await captions.createStore({
@@ -267,6 +293,79 @@ test("ingests pre-start bookmark pages, harvests live pages + DOM fallback, stri
   }).readAll();
   assert.equal(stored.length, 3);
   assert.equal(stored.every((item) => !item.text.includes("https://")), true);
+});
+
+test("re-scans a virtualized article when X recycles its node for the next post", async () => {
+  let currentId = "5101";
+  let currentText = "First caption rendered in a recycled timeline row";
+  let scrollCount = 0;
+  const article = {
+    nodeType: 1,
+    dataset: {},
+    closest: () => null,
+    parentElement: { closest: () => null },
+    querySelectorAll(sel) {
+      if (sel === 'a[href*="/status/"]') {
+        return [{
+          parentElement: article,
+          getAttribute: (name) => (name === "href" ? `/user/status/${currentId}` : ""),
+          querySelector: () => ({}),
+        }];
+      }
+      if (sel === '[data-testid="tweetText"]') {
+        return [{
+          parentElement: article,
+          innerText: currentText,
+          getAttribute: (name) => (name === "lang" ? "en" : ""),
+        }];
+      }
+      return [];
+    },
+  };
+  const h = createHarness({
+    articles: [article],
+    onScroll() {
+      scrollCount++;
+      if (scrollCount === 1) {
+        currentId = "5102";
+        currentText = "Second caption from recycled row version A";
+      } else if (scrollCount === 2) {
+        currentText = "Second caption from recycled row version B";
+      }
+    },
+  });
+
+  await h.engine.start();
+  await until(() => h.values[captions.STATE_KEY]?.status === "completed", "recycled row completed");
+  const saved = await captions.createStore({
+    get: async (keys) => Object.fromEntries((Array.isArray(keys) ? keys : [keys]).map((k) => [k, h.values[k]])),
+  }).readAll();
+  assert.deepEqual(saved.map((item) => item.tweet_id).sort(), ["5101", "5102"]);
+  assert.equal(saved.find((item) => item.tweet_id === "5102").text, "Second caption from recycled row version B");
+});
+
+test("duplicate cursor pages do not masquerade as new pagination progress", async () => {
+  let h;
+  let responses = 0;
+  const page = {
+    ok: true,
+    status: 200,
+    json: timelinePayload([tweetEntry("6101", "Stable caption from repeated cursor response")], "same-cursor"),
+  };
+  h = createHarness({
+    onScroll() {
+      responses++;
+      if (responses === 1) h.setScrollHeight(2400);
+      h.emitBookmarkResponse(page);
+    },
+  });
+
+  await h.engine.start();
+  await until(() => h.values[captions.STATE_KEY]?.status === "completed", "duplicate cursor quiet end");
+  assert.ok(responses > 1, "fixture returned repeated pages while the feed was swept");
+  assert.equal(h.values[captions.STATE_KEY].stats.valid, 1);
+  assert.ok(h.values[captions.STATE_KEY].stats.repeatedCursors > 0);
+  assert.equal(h.values[captions.STATE_KEY].stats.emptyPages, h.values[captions.STATE_KEY].stats.maxEmptyPages);
 });
 
 test("enforces /i/history route (rejects /i/bookmarks and /home), supports generic history URT envelopes, and respects XEngineLock exclusivity", async () => {

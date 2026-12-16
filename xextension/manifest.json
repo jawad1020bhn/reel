@@ -45,6 +45,7 @@
         "timeline.js",
         "bookmarks.js",
         "captions.js",
+        "captions-scroll.js",
         "following.js",
         "pacing.js",
         "store.js",

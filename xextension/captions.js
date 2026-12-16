@@ -27,11 +27,8 @@
   const MAX_CHUNKS = 100000;
 
   const CONFIG = Object.freeze({
-    // Adaptive fast-lane scrolling (matches content.js X Capture sweep speed)
-    FAST_STEP_DELAY_MS: 42,
-    NEAR_BOTTOM_STEP_DELAY_MS: 95,
-    FAST_STEP_VIEWPORTS: 1.2,
-    NEAR_BOTTOM_STEP_VIEWPORTS: 0.58,
+    // Network boundary wait; scroll size is chosen by captions-scroll.js from
+    // measured cursor latency, DOM row buffer, and live spinner state.
     RESPONSE_WAIT_MS: 1450,
     MAX_SCROLL_STEPS_PER_PASS: 800,
     MAX_PASS_DURATION_MS: 20000,
@@ -514,17 +511,19 @@
       const existing = tweets.get(cleanId);
 
       if (existing) {
-        // Upgrade truncated or lang-less DOM text when fuller API text arrives.
+        // Upgrade truncated DOM text, or refresh same-length text/metadata
+        // when X hydrates or recycles the rendered row in place.
         const fullerText = normalized.length > existing.text.length;
+        const changedAtSameLength = normalized.length === existing.text.length && normalized !== existing.text;
         const richerMeta = normalized.length === existing.text.length && !!lang && !existing.lang;
-        if (src === "api" && existing.source === "dom" && (fullerText || richerMeta) && isCaptionValid(normalized, config)) {
+        if (existing.source === "dom" && (fullerText || changedAtSameLength || richerMeta) && isCaptionValid(normalized, config)) {
           const wasArabic = existing.arabic;
           const nextLang = String(lang || existing.lang || "");
           const nextArabic = resolveArabic(normalized, nextLang, config);
           existing.text = normalized;
           existing.lang = nextLang;
           existing.arabic = nextArabic;
-          existing.source = "api";
+          if (src === "api") existing.source = "api";
           if (wasArabic !== nextArabic) arabicCount += nextArabic ? 1 : -1;
           if (fullerText) upgradedCount++;
           return { added: false, updated: true, item: existing };

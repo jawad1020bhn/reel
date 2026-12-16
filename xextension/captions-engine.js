@@ -13,8 +13,8 @@
  *     and Unsave never fight over scrolling or rate limits.
  *   - Never clicks tweet "Show more" links (which navigate away to `/status/`
  *     and abort the harvest); only clicks X's timeline `[data-testid="retry"]`.
- *   - Attaches `MutationObserver` only while a harvest is live and `document.body`
- *     exists, disconnecting cleanly on pause/stop/finish.
+ *   - Attaches `MutationObserver` + overscanned `IntersectionObserver` only
+ *     while a harvest is live, disconnecting cleanly on pause/stop/finish.
  *   - Persists captions in 256-item chunks (`xCaptionsMeta` / `xCaptionsChunk.*`)
  *     so closing the side panel or reloading keeps all collected captions safe.
  */
@@ -55,6 +55,11 @@ const XC = (() => {
     rateLimits: 0,
     emptyPages: 0,
     maxEmptyPages: CONFIG.MAX_EMPTY_PAGES,
+    scrollSteps: 0,
+    intersectedPosts: 0,
+    cursorAdvances: 0,
+    repeatedCursors: 0,
+    scrollMode: "probe",
   });
 
   function enqueueResponse(fn) {
@@ -159,6 +164,65 @@ const XC = (() => {
     return { target: root, isRoot: true, height, viewport, y, bottom: Math.max(0, height - viewport) };
   }
 
+  function countBufferedPosts(metrics = scrollMetrics()) {
+    try {
+      const articles = document.querySelectorAll?.('article[data-testid="tweet"]') || [];
+      if (!articles.length) return 0;
+      const rootRect = !metrics.isRoot ? metrics.target?.getBoundingClientRect?.() : null;
+      const viewportTop = Number(rootRect?.top) || 0;
+      const viewportBottom = viewportTop + metrics.viewport;
+      const lookAhead = viewportBottom + metrics.viewport * 2;
+      let count = 0;
+      for (let i = 0; i < articles.length; i++) {
+        const rect = articles[i]?.getBoundingClientRect?.();
+        if (!rect) continue;
+        if (Number(rect.bottom) > viewportBottom && Number(rect.top) < lookAhead) count++;
+      }
+      return Math.min(12, count);
+    } catch {
+      return 0;
+    }
+  }
+
+  function observeArticle(run, article) {
+    if (!run?.intersectionObserver || !article) return;
+    try {
+      if (!run.observedArticleNodes) run.observedArticleNodes = new WeakSet();
+      if (run.observedArticleNodes.has(article)) return;
+      run.observedArticleNodes.add(article);
+      run.intersectionObserver.observe(article);
+    } catch { /* mutation scan remains the fallback */ }
+  }
+
+  function attachIntersectionObserver(run) {
+    if (typeof IntersectionObserver !== "function") return null;
+    try {
+      const metrics = scrollMetrics();
+      const overscan = Math.ceil(metrics.viewport * 1.25);
+      const root = metrics.isRoot ? null : metrics.target;
+      return new IntersectionObserver((entries) => {
+        if (!run || activeRun !== run || run.stop || run.pause) return;
+        for (const entry of entries || []) {
+          if (!entry?.isIntersecting || !entry.target) continue;
+          try {
+            const parsed = C.extractDomArticle(entry.target);
+            if (parsed?.id) run.scrollSeenIds?.add(parsed.id);
+            scanArticle(run, entry.target);
+          } catch (err) {
+            recordWarning(run, "intersection scan failed", err);
+          }
+        }
+      }, {
+        root,
+        rootMargin: `${overscan}px 0px ${overscan}px 0px`,
+        threshold: 0,
+      });
+    } catch (err) {
+      recordWarning(run, "intersection observer attach failed", err);
+      return null;
+    }
+  }
+
   function atBottom() {
     try {
       const { y, bottom } = scrollMetrics();
@@ -178,16 +242,43 @@ const XC = (() => {
       Date.now() - started < CONFIG.MAX_PASS_DURATION_MS
     ) {
       if (Date.now() < run.rateLimitedUntil) break;
+
+      // IntersectionObserver scans rows in an overscan corridor and the
+      // MutationObserver catches virtualized inserts. The periodic full scan
+      // remains a recovery path for in-place X hydration.
       scanDom(run);
-      const { target, isRoot, viewport, y, bottom } = scrollMetrics();
+      const metrics = scrollMetrics();
+      const { target, isRoot, viewport, y, bottom } = metrics;
       const remaining = bottom - y;
       if (remaining <= 5) break;
+      if (remaining <= viewport * 2.25) {
+        run.scrollGovernor?.markBoundary(Date.now(), run.activityVersion || 0);
+      }
 
-      // Cruise quickly through mounted rows; brake near the infinite-scroll
-      // trigger so X mounts the next page and issues its cursor query cleanly.
-      const nearBottom = remaining <= viewport * 2.25;
-      const multiplier = nearBottom ? CONFIG.NEAR_BOTTOM_STEP_VIEWPORTS : CONFIG.FAST_STEP_VIEWPORTS;
-      const step = Math.min(remaining, Math.max(300, Math.round(viewport * multiplier)));
+      const nearBoundary = remaining <= viewport * 1.75;
+      const hasSpinner = nearBoundary && hasTimelineSpinner();
+      const plan = run.scrollGovernor?.plan({
+        y,
+        bottom,
+        viewport,
+        bufferedPosts: countBufferedPosts(metrics),
+        hasSpinner,
+        now: Date.now(),
+      }) || {
+        action: "scroll",
+        mode: "probe",
+        stepPx: Math.min(remaining, Math.max(72, Math.round(viewport * 0.44))),
+      };
+      run.scrollMode = plan.mode || "probe";
+
+      if (plan.action === "boundary") break;
+      if (plan.action === "hold") {
+        await waitRun(run, plan.waitMs || 120);
+        continue;
+      }
+
+      const step = Math.min(remaining, Math.max(1, Number(plan.stepPx) || 0));
+      if (!step) break;
       if (isRoot) {
         if (typeof window.scrollTo === "function") window.scrollTo(0, y + step);
         else if (typeof window.scrollBy === "function") window.scrollBy(0, step);
@@ -197,7 +288,11 @@ const XC = (() => {
         else target.scrollTop = y + step;
       }
       steps++;
-      await waitRun(run, nearBottom ? CONFIG.NEAR_BOTTOM_STEP_DELAY_MS : CONFIG.FAST_STEP_DELAY_MS);
+      run.scrollSteps = (Number(run.scrollSteps) || 0) + 1;
+
+      // Yield to paint and observer delivery before advancing again. The
+      // bounded timer fallback keeps Pause/Stop responsive in throttled tabs.
+      await nextFrame(run);
     }
 
     scanDom(run);
@@ -296,23 +391,60 @@ const XC = (() => {
     });
   }
 
-  const nextFrame = (run) =>
-    typeof requestAnimationFrame === "function"
-      ? new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-      : waitRun(run, 16);
+  function nextFrame(run) {
+    if (typeof requestAnimationFrame !== "function") return waitRun(run, 16);
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(fallback);
+        run?.waiters?.delete(finish);
+        resolve();
+      };
+      const fallback = setTimeout(finish, 120);
+      run?.waiters?.add(finish);
+      try {
+        requestAnimationFrame(() => {
+          if (!settled) requestAnimationFrame(finish);
+        });
+      } catch {
+        finish();
+      }
+    });
+  }
 
   /* ------------------------------------------------------------------------ *
    * DOM fallback (active only during a live harvest)
    * ------------------------------------------------------------------------ */
 
+  function articleFingerprint(parsed) {
+    const value = `${parsed.id}\u0000${parsed.lang || ""}\u0000${parsed.text || ""}`;
+    let hash = 2166136261;
+    for (let i = 0; i < value.length; i++) {
+      hash = Math.imul(hash ^ value.charCodeAt(i), 16777619);
+    }
+    return (hash >>> 0).toString(36);
+  }
+
   function scanArticle(run, article) {
     if (!run || run.stop || run.pause || !article || article.nodeType !== 1) return 0;
+    observeArticle(run, article);
     try {
-      if (article.dataset?.xCapDone === "full") return 0;
+      // X can recycle a virtualized <article> node or expand/edit its text in
+      // place. Cache by tweet ID plus a content fingerprint, never by node.
       const parsed = C.extractDomArticle(article);
       if (!parsed || !parsed.id) return 0;
+      const fingerprint = articleFingerprint(parsed);
+      const unchanged = article.dataset?.xCapDone === "full" &&
+        article.dataset?.xCapId === parsed.id &&
+        article.dataset?.xCapHash === fingerprint;
+      if (unchanged) return 0;
+
       run.domSeen = (run.domSeen || 0) + 1;
       if (article.dataset) {
+        article.dataset.xCapId = parsed.id;
+        article.dataset.xCapHash = fingerprint;
         article.dataset.xCapDone = parsed.text ? "full" : "empty";
       }
       if (!parsed.text && run.collector.has(parsed.id)) return 0;
@@ -349,10 +481,13 @@ const XC = (() => {
   }
 
   function attachDomObserver(run) {
-    if (typeof MutationObserver !== "function" || typeof document === "undefined" || !document.body) {
-      return null;
-    }
+    if (typeof document === "undefined" || !document.body) return null;
     try {
+      if (!run.intersectionObserver) {
+        run.observedArticleNodes = new WeakSet();
+        run.intersectionObserver = attachIntersectionObserver(run);
+      }
+      if (typeof MutationObserver !== "function") return null;
       const observer = new MutationObserver((mutations) => {
         if (!run || run.stop || run.pause) return;
         for (const mutation of mutations) {
@@ -387,6 +522,7 @@ const XC = (() => {
    * ------------------------------------------------------------------------ */
 
   function statsOf(run) {
+    const scroll = run.scrollGovernor?.snapshot?.() || {};
     return {
       valid: run.collector.size,
       arabic: run.collector.arabic,
@@ -398,6 +534,11 @@ const XC = (() => {
       rateLimits: run.rateLimits,
       emptyPages: run.emptyPages,
       maxEmptyPages: CONFIG.MAX_EMPTY_PAGES,
+      scrollSteps: Number(run.scrollSteps) || 0,
+      intersectedPosts: run.scrollSeenIds?.size || 0,
+      cursorAdvances: Number(scroll.cursorAdvances) || 0,
+      repeatedCursors: Number(scroll.repeatedCursors) || 0,
+      scrollMode: run.scrollMode || "probe",
     };
   }
 
@@ -419,6 +560,11 @@ const XC = (() => {
         warnings: run.warnings,
         rateLimits: run.rateLimits,
         emptyPages: run.emptyPages,
+        scrollBatches: run.scrollBatches || 0,
+        scrollSteps: run.scrollSteps || 0,
+        lastBottomCursor: run.lastBottomCursor || "",
+        lastPageSignature: run.lastPageSignature || "",
+        scrollGovernor: run.scrollGovernor?.snapshot?.() || null,
       },
     });
   }
@@ -474,6 +620,19 @@ const XC = (() => {
     run.rateLimits++;
     run.rateLimitedUntil = Math.max(run.rateLimitedUntil, Date.now() + ms);
     notifyBatch(run, 0);
+  }
+
+  function timelineSignature(items) {
+    const ids = (Array.isArray(items) ? items : [])
+      .map((item) => String(item?.id || ""))
+      .filter(Boolean)
+      .sort();
+    let hash = 2166136261;
+    for (const id of ids) {
+      for (let i = 0; i < id.length; i++) hash = Math.imul(hash ^ id.charCodeAt(i), 16777619);
+      hash = Math.imul(hash ^ 255, 16777619);
+    }
+    return `${ids.length}:${(hash >>> 0).toString(36)}`;
   }
 
   async function handleResponse(payload) {
@@ -533,7 +692,10 @@ const XC = (() => {
     if (!extracted.recognized) return;
 
     run.requests++;
-    if (!extracted.hydrationOnly) run.pages++;
+    if (!extracted.hydrationOnly) {
+      run.pages++;
+      run.lastPageSignature = timelineSignature(extracted.items);
+    }
     run.activityVersion = (run.activityVersion || 0) + 1;
 
     let changed = 0;
@@ -549,9 +711,17 @@ const XC = (() => {
       if (res.added || res.updated || res.ignored) run.dirty = true;
     }
 
-    const cursorAdvanced =
-      extracted.bottomCursor &&
-      extracted.bottomCursor !== run.lastBottomCursor;
+    let scrollProgress = null;
+    if (!extracted.hydrationOnly) {
+      scrollProgress = run.scrollGovernor?.markProgress({
+        now: Date.now(),
+        responseVersion: run.activityVersion,
+        cursor: extracted.bottomCursor,
+      }) || null;
+    }
+    const cursorAdvanced = scrollProgress
+      ? scrollProgress.cursorAdvanced
+      : Boolean(extracted.bottomCursor && extracted.bottomCursor !== run.lastBottomCursor);
     if (extracted.bottomCursor) run.lastBottomCursor = extracted.bottomCursor;
 
     // Wake the boundary waiter immediately when X delivers a timeline/hydration page.
@@ -592,7 +762,6 @@ const XC = (() => {
             run.reason = "left-history";
             break;
           }
-
           if (!observer && typeof document !== "undefined" && document.body) {
             observer = attachDomObserver(run);
           }
@@ -618,6 +787,7 @@ const XC = (() => {
           const pagesBefore = run.pages;
           const activityBefore = run.activityVersion || 0;
           const cursorBefore = run.lastBottomCursor;
+          const pageSignatureBefore = run.lastPageSignature || "";
           const heightBefore = scrollMetrics().height;
 
           let scrollResult = { steps: 0, reachedBottom: true };
@@ -640,7 +810,9 @@ const XC = (() => {
           }
 
           // Wait only at the pagination boundary; handleResponse wakes this
-          // immediately when X delivers the next page.
+          // immediately when X delivers the next page. The governor measures
+          // real boundary-to-cursor latency for subsequent passes.
+          run.scrollGovernor?.markBoundary(Date.now(), run.activityVersion || 0);
           try { clickRetryIfNeeded(run); } catch (err) { recordWarning(run, "clickRetry failed", err); }
           await waitForBatch(run, CONFIG.RESPONSE_WAIT_MS);
           if (run.stop || run.pause) break;
@@ -653,9 +825,11 @@ const XC = (() => {
           const ignoredAdded = run.collector.ignored - ignoredBefore;
           const { height: heightAfter, viewport } = scrollMetrics();
           const significantGrowth = heightAfter - heightBefore > viewport * 1.25;
+          const timelinePageChanged = run.pages > pagesBefore &&
+            (run.lastPageSignature || "") !== pageSignatureBefore;
           const responseProgressed =
             (run.activityVersion || 0) > activityBefore &&
-            (validAdded > 0 || ignoredAdded > 0 || run.pages > pagesBefore || run.lastBottomCursor !== cursorBefore);
+            (validAdded > 0 || ignoredAdded > 0 || timelinePageChanged || run.lastBottomCursor !== cursorBefore);
 
           if (validAdded > 0 || ignoredAdded > 0 || responseProgressed || significantGrowth) {
             run.emptyPages = 0;
@@ -696,6 +870,9 @@ const XC = (() => {
       }
     } finally {
       try { observer?.disconnect(); } catch { /* ignore */ }
+      try { run.intersectionObserver?.disconnect(); } catch { /* ignore */ }
+      run.intersectionObserver = null;
+      run.observedArticleNodes = null;
     }
 
     await responseQueue;
@@ -828,7 +1005,16 @@ const XC = (() => {
         requests: Number(session?.requests) || 0,
         warnings: Number(session?.warnings) || 0,
         rateLimits: Number(session?.rateLimits) || 0,
-        lastBottomCursor: "",
+        scrollBatches: Number(session?.scrollBatches) || 0,
+        scrollSteps: Number(session?.scrollSteps) || 0,
+        lastBottomCursor: String(session?.lastBottomCursor || session?.scrollGovernor?.lastCursor || ""),
+        lastPageSignature: String(session?.lastPageSignature || ""),
+        scrollSeenIds: new Set(),
+        scrollMode: "probe",
+        scrollGovernor: globalThis.XCaptionScroll?.createGovernor?.({
+          ...(session?.scrollGovernor || {}),
+          lastCursor: session?.lastBottomCursor || session?.scrollGovernor?.lastCursor || "",
+        }) || null,
         unclaimedBatchChanges: 0,
         dirty: false,
         reason: null,

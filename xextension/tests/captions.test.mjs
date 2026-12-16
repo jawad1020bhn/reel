@@ -254,6 +254,25 @@ test("collector handles unhydrated stubs, rescues early-empty scans via DOM or A
   assert.equal(up.updated, true);
   assert.equal(collector.get("30").source, "api");
   assert.match(collector.get("30").text, /full paragraph attached$/);
+
+  // X may expand a caption in place after an early DOM render too.
+  collector.add({ id: "40", text: "A short rendered caption", lang: "en", source: "dom" });
+  const domUpgrade = collector.add({
+    id: "40",
+    text: "A short rendered caption after X hydrates the full article text",
+    lang: "en",
+    source: "dom",
+  });
+  assert.equal(domUpgrade.updated, true);
+  assert.equal(collector.get("40").source, "dom");
+  assert.match(collector.get("40").text, /full article text$/);
+
+  collector.add({ id: "41", text: "Edited post caption v1", lang: "en", source: "dom" });
+  const sameLengthEdit = collector.add({
+    id: "41", text: "Edited post caption v2", lang: "en", source: "dom",
+  });
+  assert.equal(sameLengthEdit.updated, true);
+  assert.equal(collector.get("41").text, "Edited post caption v2");
 });
 
 test("buildTxtFiles formats UTF-8 BOM + separator, and chunked store persists >256 captions cleanly", async () => {

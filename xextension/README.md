@@ -45,7 +45,8 @@ Open **`https://x.com/i/history`**, switch to **X → Captions**, and select **S
 - **Cleaning**: strips `RT @user` prefixes, removes all `http(s)` and `pic.twitter.com` / `pic.x.com` URLs, decodes GraphQL HTML entities, strips zero-width characters, and collapses whitespace into clean prose.
 - **Caption quality filter**: keeps only captions with `≥ 8` characters, `≥ 3` words (`#hashtags` count toward total words; `@mentions`, emojis, and letterless numbers do not), and `≥ 1` non-hashtag word. Rejected bookmark IDs are counted under **Ignored**.
 - **Arabic detection**: classifies a valid caption as Arabic when X's post language is `ar` with `≥ 3` Arabic characters, or when the caption (after stripping `@mentions`, `#hashtags`, and URLs) contains `≥ 3` Arabic characters, `≥ 2` Arabic words, and `≥ 25%` Arabic-to-letter ratio.
-- **GraphQL + safe DOM fallback**: reads pre-loaded and live authenticated Bookmarks GraphQL responses (preferring full `note_tweet` essays over truncated `full_text` previews and unwrapping retweets), supplemented by a fault-tolerant DOM fallback that excludes quoted-tweet cards and upgrades truncated DOM text whenever fuller API data arrives.
+- **GraphQL + safe DOM fallback**: reads pre-loaded and live authenticated Bookmarks GraphQL responses (preferring full `note_tweet` essays over truncated `full_text` previews and unwrapping retweets), supplemented by a fault-tolerant DOM fallback that excludes quoted-tweet cards, fingerprints tweet ID/text to catch virtualized row reuse or in-place updates, and upgrades truncated DOM text when fuller API data arrives.
+- **Gap-aware scrolling**: an `IntersectionObserver` scans rows in a forward overscan corridor, while a `MutationObserver` catches virtualized inserts. A closed-loop governor uses the number of rendered rows ahead, live X spinner state, and an exponentially smoothed boundary-to-cursor latency to choose each step; every move yields through animation frames so observer callbacks run before the next step. It cruises only through a buffered feed, brakes with viewport overlap near the pagination boundary, and waits for X's response/cursor rather than guessing with a fixed scroll speed. Timeline GraphQL pages remain the data source of truth; the DOM sweep is fallback coverage, and X can still omit deleted, locked, or unavailable posts.
 - **TXT export**: **Export TXT** downloads UTF-8 BOM `.txt` files separated by `\n\n---\n\n` (`X_Bookmarks_ALL_YYYY-MM-DD_<count>.txt` plus `X_Bookmarks_ARABIC_YYYY-MM-DD_<count>.txt` when Arabic captions are present), or individual **All TXT** / **Arabic TXT** files. Shares the browser-owned X engine Web Lock (`XEngineLock`) and stores captions in 256-item chunks (`xCaptionsMeta` / `xCaptionsChunk.*`).
 
 ## Unfollow everyone (paced mass-unfollow)
@@ -206,6 +207,7 @@ node --test xextension/tests/*.test.mjs
 ```
 
 Covered: bookmark capture and conservative removal parsing; Following-list parsing;
+caption cleaning/filtering, gap-aware scroll governance and harvest checkpoints;
 pacing/governor/backoff; operation discovery and cache isolation; bridge single-flight
 requests; browser-owned exclusivity; backup-before-delete; pause/stop/resume; rate
 limits; account/route guards; session budgets; chunked-store integrity; Reddit saved-list
