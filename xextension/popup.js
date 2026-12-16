@@ -681,7 +681,7 @@
     }
   }
 
-  const isBookmarksUrl = (url) => /^https:\/\/x\.com\/i\/bookmarks(?:[/?#]|$)/i.test(String(url || ""));
+  const isBookmarksUrl = (url) => /^https:\/\/x\.com\/i\/history(?:[/?#]|$)/i.test(String(url || ""));
   const isFollowingUrl = (url) => /^https:\/\/x\.com\/[^/]+\/following(?:[/?#]|$)/i.test(String(url || ""));
   const isXUrl = (url) => /^https?:\/\/(?:www\.)?x\.com\//i.test(String(url || ""));
   const isRedditUrl = (url) => /^https?:\/\/(?:old\.|www\.)?reddit\.com\//i.test(String(url || ""));
