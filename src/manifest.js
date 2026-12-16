@@ -43,7 +43,7 @@ const manifest = {
            link one immediately instead of an empty screen. */
     { id: "discover", title: "Discover", icon: "compass", route: "/discover", nav: true, order: 10, key: "d", scripts: ["src/ui/tiles.js", "src/ui/pull-to-shuffle.js", "src/ui/rail.js", "src/features/discover/index.js"], styles: ["styles/editorial.css", "styles/features/discover.css"] },
     { id: "library", title: "Library", icon: "grid", route: "/library", nav: true, order: 20, key: "l", scripts: ["src/ui/masonry.js", "src/ui/tiles.js", "src/ui/pull-to-shuffle.js", "src/features/library/index.js"], styles: ["styles/features/library.css"] },
-    { id: "import", title: "Import", icon: "upload", route: "/import", nav: true, order: 120, key: "m", scripts: ["src/features/import/index.js"], styles: ["styles/features/import.css"] },
+    { id: "import", title: "Import", icon: "upload", route: "/import", nav: true, order: 120, key: "m", scripts: ["src/core/adapters/twitter-web-exporter.js", "src/core/adapters/chrome-extension.js", "src/core/adapters/api-v2.js", "src/core/adapters/generic.js", "src/features/import/index.js"], styles: ["styles/features/import.css"] },
     { id: "palette", title: "Command palette", icon: "command", nav: false, order: 950, scripts: ["src/features/palette/index.js"], styles: ["styles/features/palette.css"] },
   ],
   scripts: [
@@ -61,12 +61,8 @@ const manifest = {
     "src/core/adapters/registry.js",
     "src/core/adapters/common.js",
     "src/core/adapters/xdash.js",
-    "src/core/adapters/twitter-web-exporter.js",
-    "src/core/adapters/chrome-extension.js",
-    "src/core/adapters/api-v2.js",
     "src/core/adapters/reddit.js",
     "src/core/adapters/xreels.js",
-    "src/core/adapters/generic.js",
     "src/core/query/search.js",
     "src/core/unreachable/policy.js",
     "src/core/unreachable/scan.js",

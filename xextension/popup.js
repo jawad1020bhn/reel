@@ -1149,6 +1149,12 @@
       }
     }
 
+    const mediaIntegrity = XTweetMedia.audit(items);
+    if (mediaIntegrity.omittedItems) {
+      log(`${mediaIntegrity.omittedItems} unusable media item(s) omitted from the export. Capture again to refresh those posts.`, "warn");
+    }
+    items = items.map((item) => XTweetMedia.cleanExportItem(item));
+
     const ids = new Set(items.map((b) => b.tweet_id));
     if (ids.size !== items.length) {
       log((items.length - ids.size) + " duplicate id(s) in the export.", "warn");
@@ -1160,7 +1166,7 @@
       incremental,
       count: items.length,
       source: "x-bookmarks-exporter",
-      verification: XBookmarkAudit.audit(items, incremental ? null : currentState),
+      verification: { ...XBookmarkAudit.audit(items, incremental ? null : currentState), media: mediaIntegrity },
       bookmarks: items,
     };
 

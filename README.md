@@ -97,8 +97,11 @@ One library, spread over files. All are optional; absent files are normal.
 - Merging is by post id; the most recent capture wins. A broken continuation file
   is skipped with a warning; a broken main file is an error.
 - Formats are detected in `src/core/adapters/registry.ts`. A new export format =
-  one new adapter file. If an error message names `docs/DATA-FORMATS.md`, it means
-  this table — that file does not exist.
+  one new adapter file. XDash, Reddit and XReels readers stay eager for automatic startup; the
+  less-common Twitter, Chrome, API v2 and generic readers load with the lazy Import
+  route (or on startup only if the first adapters cannot identify `data/posts.js`).
+  If an error message names `docs/DATA-FORMATS.md`, it means this table — that file
+  does not exist.
 - `xextension/` is a **separate Chrome extension** that produces these exports. It
   is not part of the app and the app never loads it.
 

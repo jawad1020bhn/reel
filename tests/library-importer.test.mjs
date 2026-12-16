@@ -5,8 +5,9 @@ import { runInNewContext } from "node:vm";
 const source = readFileSync(new URL("../src/application/services/importer.js", import.meta.url), "utf8");
 const post = (id) => ({ id, text: id, author: { username: "test" }, media: [{ kind: "photo" }], metrics: {} });
 const all = [post("1"), post("2")];
-function setup({ deletedIds = [], imported = false, unavailable = false, enabled = true } = {}) {
+function setup({ deletedIds = [], imported = false, unavailable = false, enabled = true, lazyAdapter = false } = {}) {
   let api;
+  let adaptersReady = !lazyAdapter, adapterLoads = 0;
   const emitted = [];
   const cache = new Map();
   const storage = {
@@ -23,12 +24,13 @@ function setup({ deletedIds = [], imported = false, unavailable = false, enabled
   };
   const sources = {
     get: (kind) => (kind === "reddit" ? null : { available: () => true, load: async () => ({ json: { posts: all }, label: "test data" }) }),
+    ensureAdapters: async () => { adapterLoads++; adaptersReady = true; },
     deletionState: async () => { if (unavailable) throw new Error("shared deletion service unavailable"); return { enabled, deletedIds }; },
     deletePost: async (id) => { if (unavailable) throw new Error("write failed"); return { deleted: true, id, deletedIds: [...deletedIds, id] }; },
   };
   const registry = {
     parseInput: (input) => input,
-    detect: (data) => data.posts.length ? { adapter: { id: "test" } } : null,
+    detect: (data) => adaptersReady && data.posts.length ? { adapter: { id: "test" } } : null,
     normalizeAsync: async (data) => ({ posts: data.posts, adapter: "test" }),
   };
   const util = { fnv1a: (text) => text.length, uid: () => "test" };
@@ -40,7 +42,7 @@ function setup({ deletedIds = [], imported = false, unavailable = false, enabled
     cache.set(api.KEY_INDEX, { active: "imported", items: [{ id: "imported", key: api.keyFor("imported"), count: 2, label: "imported" }] });
     cache.set(api.keyFor("imported"), { posts: all, adapter: "test" });
   }
-  return { api, catalog, cache, sources, emitted };
+  return { api, catalog, cache, sources, emitted, adapterLoads: () => adapterLoads };
 }
 const ids = (catalog) => Array.from(catalog.posts, (p) => p.id);
 
@@ -52,6 +54,13 @@ test("fresh browsers and cached imported libraries filter the same shared deleti
     await s.api.boot();
     assert.deepEqual(ids(s.catalog), ["2"], "cache hits cannot resurrect deleted posts");
   }
+});
+
+test("unknown startup formats load the lazy export adapters once before detection is retried", async () => {
+  const s = setup({ lazyAdapter: true });
+  await s.api.boot();
+  assert.deepEqual(ids(s.catalog), ["1", "2"]);
+  assert.equal(s.adapterLoads(), 1);
 });
 
 test("a stale export cannot resurrect a deleted post through replace, merge or new-library import", async () => {

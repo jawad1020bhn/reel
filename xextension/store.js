@@ -31,12 +31,41 @@
   const chunkKey = (index) => CHUNK_PREFIX + String(index).padStart(6, "0");
   const validMeta = (meta) => !!meta && meta.version === 2 &&
     Number.isInteger(meta.chunkCount) && meta.chunkCount >= 0 && meta.chunkCount <= MAX_CHUNKS;
+  const isHttpUrl = (value) => typeof value === "string" && /^https?:\/\//i.test(value);
+
+  function mediaSources(entry) {
+    const variants = Array.isArray(entry?.mp4_variants) ? entry.mp4_variants : Array.isArray(entry?.variants) ? entry.variants : [];
+    return variants.filter((variant) => isHttpUrl(variant?.url || variant?.src)).length +
+      (isHttpUrl(entry?.mp4) || isHttpUrl(entry?.mp4_url) ? 1 : 0);
+  }
+
+  function usableMedia(item) {
+    const media = Array.isArray(item?.media_items) ? item.media_items : [];
+    return media.filter((entry) => {
+      if (!entry || typeof entry !== "object") return false;
+      const still = isHttpUrl(entry.url) || isHttpUrl(entry.poster) || isHttpUrl(entry.preview_image_url);
+      const video = entry.type === "video" || entry.type === "animated_gif" || mediaSources(entry) > 0 || isHttpUrl(entry.hls);
+      return video ? still || mediaSources(entry) > 0 || isHttpUrl(entry.hls) : still;
+    });
+  }
+
+  function mediaQuality(item) {
+    let score = 0;
+    for (const entry of usableMedia(item)) {
+      const video = entry.type === "video" || entry.type === "animated_gif" || mediaSources(entry) > 0 || isHttpUrl(entry.hls);
+      score += 100000 + (video && mediaSources(entry) > 0 ? 300 : 0) +
+        (isHttpUrl(entry.url) || isHttpUrl(entry.poster) ? 100 : 0) +
+        Math.min(20, mediaSources(entry)) * 2 + (isHttpUrl(entry.hls) ? 10 : 0) +
+        (Number(entry.width) > 0 && Number(entry.height) > 0 ? 5 : 0);
+    }
+    return score;
+  }
 
   function itemCounts(item) {
-    const media = Array.isArray(item?.media_items) ? item.media_items : [];
+    const media = usableMedia(item);
     return {
       media: media.length,
-      videos: media.reduce((n, entry) => n + (entry && (entry.type === "video" || entry.type === "animated_gif") ? 1 : 0), 0),
+      videos: media.reduce((n, entry) => n + (entry && (entry.type === "video" || entry.type === "animated_gif" || mediaSources(entry) > 0 || isHttpUrl(entry.hls)) ? 1 : 0), 0),
     };
   }
 
@@ -168,6 +197,8 @@
       if (existing) {
         const loc = locations.get(id);
         const previousCounts = itemCounts(existing);
+        const keepExistingMedia = mediaQuality(existing) > mediaQuality(item);
+        const keepExistingText = String(existing.text || "").trim() && !String(item.text || "").trim();
         const merged = {
           ...existing,
           ...item,
@@ -176,6 +207,17 @@
           captured_at: existing.captured_at || item.captured_at,
           capture_order: Number(existing.capture_order) || Number(item.capture_order) || total,
         };
+        if (keepExistingMedia) {
+          merged.media_items = existing.media_items;
+          merged.media_types = existing.media_types;
+          merged.has_media = existing.has_media;
+        }
+        if (keepExistingText) merged.text = existing.text;
+        if (Array.isArray(merged.media_items)) {
+          merged.media_items = usableMedia(merged);
+          merged.has_media = merged.media_items.length > 0;
+          merged.media_types = merged.media_items.map((entry) => entry.type || (mediaSources(entry) || isHttpUrl(entry.hls) ? "video" : "photo"));
+        }
         chunks[loc.chunkIndex][loc.itemIndex] = merged;
         byId.set(id, merged);
         const nextCounts = itemCounts(merged);

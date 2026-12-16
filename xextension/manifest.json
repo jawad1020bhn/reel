@@ -49,6 +49,7 @@
         "following.js",
         "pacing.js",
         "store.js",
+        "tweet-media.js",
         "content.js",
         "captions-engine.js",
         "unfollow.js",

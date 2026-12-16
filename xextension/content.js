@@ -1,7 +1,7 @@
 const STATE_KEY = "xCaptureState";
 const DEAD_KEY = "xDeadLetters";
 const SESSION_KEY = "xCaptureSession";
-const NORMALIZER_VERSION = "2026-10-19.1";
+const NORMALIZER_VERSION = "2026-12-16.1";
 const SOURCE_TYPE = "graphql-bookmarks";
 const pendingBeforeCapture = new Map();
 const PENDING_CACHE_LIMIT = 5000;
@@ -440,69 +440,10 @@ function resolveUser(userResult) {
   };
 }
 
-/**
- * Normalise X's media payload into the shape the dashboard plays back.
- *
- * The dashboard is a media browser first, so this is the most load-bearing
- * function in the scraper. Three things it must get right, each of which was
- * previously lost:
- *
- *  1. EVERY mp4 variant, not just the best one. X publishes the same video at
- *     three or four bitrates (typically 320p / 480p / 720p / 1080p). Keeping
- *     the whole ladder lets the player choose by rendered size — a 180px-wide
- *     tile in a carousel has no business downloading a 1080p file, and a
- *     full-screen viewer should not be stuck with the 320p one. Only the
- *     winner was kept before, so it was always one or the other.
- *  2. A real poster. For a video, `media_url_https` IS the still frame, but
- *     naming it `url` and nothing else meant every consumer had to know that.
- *     It is emitted as `poster` too, explicitly.
- *
- * `mp4` (the best variant) is still emitted unchanged: it is what every
- * existing consumer and test reads.
- */
-function buildMediaItems(media) {
-  return (Array.isArray(media) ? media : [])
-    .filter((m) => m && typeof m === "object")
-    .map((m, index) => {
-      const info = m.original_info || {};
-      const size = (m.sizes && (m.sizes.large || m.sizes.medium)) || {};
-      const width = Number(info.width) || Number(size.w) || 0;
-      const height = Number(info.height) || Number(size.h) || 0;
-      const ratio = m.video_info && Array.isArray(m.video_info.aspect_ratio)
-        ? m.video_info.aspect_ratio[0] / m.video_info.aspect_ratio[1]
-        : width && height ? width / height : 0;
-
-      const variants = (m.video_info && m.video_info.variants) || [];
-
-      /* The full ladder, best first. `bitrate` is the only quality signal X
-         gives; the resolution is in the URL path but is not machine-readable
-         in any documented way, so bitrate ordering is what we can trust. */
-      const mp4Variants = variants
-        .filter((v) => v && v.content_type === "video/mp4" && v.url)
-        .map((v) => ({ url: v.url, bitrate: Number(v.bitrate) || 0 }))
-        .sort((a, b) => b.bitrate - a.bitrate);
-
-      const hls = variants.find((v) => v.content_type === "application/x-mpegURL" && v.url);
-      const still = m.media_url_https || m.media_url || null;
-
-      return {
-        type: m.type || "photo",
-        url: still,
-        // For photos the still *is* the media; for video it is the poster
-        // frame. Saying so removes a guess from every consumer downstream.
-        poster: still,
-        width, height,
-        aspect: Number.isFinite(ratio) && ratio > 0 ? ratio : 0,
-        mp4: (mp4Variants[0] && mp4Variants[0].url) || null,
-        mp4_variants: mp4Variants,
-        hls: (hls && hls.url) || null,
-        duration: (m.video_info && Number(m.video_info.duration_millis)) || 0,
-        alt: m.ext_alt_text || m.alt_text || null,
-        // Media order inside a post is meaningful (a thread's screenshots are
-        // sequential) and is lost the moment anything re-sorts the array.
-        position: index + 1
-      };
-    });
+/* Compatibility wrapper around the pure GraphQL media reader. */
+function buildMediaItems(tweet, legacy) {
+  if (!globalThis.XTweetMedia?.fromTweet) throw new Error("X tweet media normalizer is unavailable.");
+  return globalThis.XTweetMedia.fromTweet(tweet, legacy);
 }
 
 function normalizeTweet(tweet) {
@@ -524,8 +465,9 @@ function normalizeTweet(tweet) {
       ? "reply"
       : "tweet";
 
-  // For retweets, prefer the original tweet's content for display/search.
+  // For retweets, prefer the original tweet's content/media for display/search.
   let display = { legacy, user, authorId, type };
+  let displayTweet = tweet;
   let originalTweetId = null;
   let retweetedBy = null;
   let quoted = null;
@@ -540,6 +482,7 @@ function normalizeTweet(tweet) {
         user: origUser,
         authorId: origUser.id
       };
+      displayTweet = orig;
       originalTweetId = orig.rest_id;
       retweetedBy = user.name || user.screen_name || null;
     }
@@ -570,17 +513,11 @@ function normalizeTweet(tweet) {
   const u = display.user;
   const username = u.screen_name || null;
 
-  // Prefer note_tweet for long tweets (over 280 chars)
-  const noteTweet = tweet.note_tweet;
+  // Prefer note_tweet for long tweets (over 280 chars).
+  const noteTweet = displayTweet.note_tweet || tweet.note_tweet;
   const noteTweetText = noteTweet && noteTweet.note_tweet_results && noteTweet.note_tweet_results.result && noteTweet.note_tweet_results.result.text;
   const fullText = noteTweetText || l.full_text || l.text || "";
-
-  const media =
-    l.extended_entities && l.extended_entities.media
-      ? l.extended_entities.media
-      : l.entities && l.entities.media
-      ? l.entities.media
-      : [];
+  const mediaItems = buildMediaItems(displayTweet, l);
 
   const urls = (l.entities && l.entities.urls) || [];
   const urlsExpanded = urls
@@ -614,10 +551,10 @@ function normalizeTweet(tweet) {
     retweet_count_at_capture: l.retweet_count ?? 0,
     reply_count_at_capture: l.reply_count ?? 0,
     view_count_at_capture: views,
-    has_media: media.length > 0,
+    has_media: mediaItems.length > 0,
     has_links: urls.length > 0,
-    media_types: media.map((m) => m.type),
-    media_items: buildMediaItems(media),
+    media_types: mediaItems.map((m) => m.type),
+    media_items: mediaItems,
     urls_expanded: urlsExpanded,
     conversation_id: l.conversation_id_str || null,
     in_reply_to_status_id: l.in_reply_to_status_id_str || null,
@@ -646,8 +583,9 @@ function normalizeTweet(tweet) {
     }
   };
 
-  // Unavailable / deleted tweets: keep identity, no content.
-  if (!l.full_text && !l.text && !Object.keys(l).length) {
+  // Unavailable / deleted tweets: keep identity, but do not advertise empty
+  // metadata-only stubs as available content.
+  if (!String(fullText).trim() && !mediaItems.length) {
     base.state = "unavailable";
     base.text = "";
   }

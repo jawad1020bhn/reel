@@ -21,12 +21,14 @@
 XR.define("app.importer", ["app.ports.storage", "app.ports.dataSources", "app.ports.platform", "core.adapters.registry", "core.util", "core.events", "core.domain.events", "app.catalog", "app.prefs", "app.diagnostics"], function (storage, sources, platform, registry, util, events, EV, catalog, prefs, diag) {
   "use strict";
   const KEY_AUTO = "xreels.dataset.auto.v1"; // cache of the normalised data/posts.js
+  const AUTO_NORMALIZER_VERSION = "xdash-media-v2"; // invalidate caches when X media mapping changes
   const KEY_INDEX = "xreels.datasets.v1"; // libraries index
   const KEY_REDDIT = "xreels.dataset.reddit.v1"; // cache of the normalised data/r-posts.json
   const keyFor = (id) => `xreels.dataset.${id}.v1`;
   const deletedIds = new Set();
   const withoutDeleted = (posts) => posts.filter((p) => !deletedIds.has(String(p.id)));
   const WORKER_MIN = 3000; // posts; below this the main thread is fine
+  const MAIN_THREAD_ADAPTERS = ["twe", "chrome-ext", "api-v2", "generic"];
   /** Reddit posts sit beside the X library. Only X posts are ever written into a library. */
   const isReddit = (p) => p.platform === "reddit";
   /** The active X library as loaded now (deleted posts removed, Reddit excluded). */
@@ -67,15 +69,19 @@ XR.define("app.importer", ["app.ports.storage", "app.ports.dataSources", "app.po
   /* ----------------------------------------------------------- analyse -- */
   async function normalizeInput(input) {
     const json = registry.parseInput(input);
-    const detected = registry.detect(json);
+    let detected = registry.detect(json);
     // Deleting the last post leaves a valid, intentionally empty library.
     const j = json;
     const rows = Array.isArray(json) ? json : j?.bookmarks ?? j?.posts ?? j?.tweets ?? j?.data ?? j?.items ?? j?.results ?? j?.list;
     if (!detected && Array.isArray(rows) && rows.length === 0) return { json, result: { posts: [], adapter: "empty", dropped: 0, textOnly: 0 }, detected: null };
+    if ((!detected || detected.adapter.id === "generic" || detected.adapter.id === "xreels") && sources.ensureAdapters) {
+      await sources.ensureAdapters();
+      detected = registry.detect(json);
+    }
     if (!detected) throw new Error("Unrecognised format — see README.md §3 for the shapes saves understands.");
     const approx = Array.isArray(json) ? json.length : (j?.bookmarks || j?.tweets || j?.posts || j?.data || []).length || 0;
     let result = null;
-    if (approx >= WORKER_MIN && !platform.isFile() && typeof Worker === "function" && XR.has("infra.workers")) {
+    if (approx >= WORKER_MIN && !MAIN_THREAD_ADAPTERS.includes(detected.adapter.id) && !platform.isFile() && typeof Worker === "function" && XR.has("infra.workers")) {
       try {
         result = await XR.resolve("infra.workers").normalize(json, { keepTextOnly: true }, (done, total) => progress("index", `Indexing ${done}/${total}…`, { progress: done / total }));
       }
@@ -215,7 +221,7 @@ XR.define("app.importer", ["app.ports.storage", "app.ports.dataSources", "app.po
     if (!res) return null;
     const parts = Array.isArray(res.parts) && res.parts.length ? res.parts : [res];
     mark("fingerprint:start");
-    const fp = parts.map((part) => fingerprintOf(part.json ?? part.text)).join("+");
+    const fp = `${AUTO_NORMALIZER_VERSION}:` + parts.map((part) => fingerprintOf(part.json ?? part.text)).join("+");
     mark("fingerprint:end");
     mark("auto-cache-read:start");
     const cached = await storage.get(KEY_AUTO).catch(() => null);
