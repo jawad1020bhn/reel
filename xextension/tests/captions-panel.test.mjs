@@ -12,8 +12,10 @@ test("manifest.json and popup.html reference existing, syntactically valid scrip
     (entry) => entry.world !== "MAIN" && entry.matches.includes("https://x.com/*"),
   );
   assert.ok(xContent.js.includes("captions.js"), "manifest includes captions.js");
+  assert.ok(xContent.js.includes("captions-scroll.js"), "manifest includes the closed-loop scroll governor");
   assert.ok(xContent.js.includes("captions-engine.js"), "manifest includes captions-engine.js");
   assert.ok(xContent.js.indexOf("captions.js") < xContent.js.indexOf("captions-engine.js"));
+  assert.ok(xContent.js.indexOf("captions-scroll.js") < xContent.js.indexOf("captions-engine.js"));
 
   for (const cs of manifest.content_scripts) {
     for (const file of cs.js) {
