@@ -91,16 +91,16 @@ test("data source: data/x-posts2.json (and x-posts3…) are returned as parts of
   assert.equal(api.X_POSTS_MAX, X_POSTS_MAX, "browser and server agree on how far the numbering goes");
 });
 
-test("data source: the checked-in x-posts3.json is found automatically beside the primary export", async () => {
-  const actualX3 = read("data/x-posts3.json");
+test("data source: the checked-in x-posts1.json is found automatically beside the primary export", async () => {
+  const actualX1 = read("data/x-posts1.json");
   const { api } = autoSource({
     "data/x-posts.json": exportOf([{ tweet_id: "base" }]),
-    "data/x-posts3.json": actualX3,
+    "data/x-posts1.json": actualX1,
   });
   const result = plain(await api.get("auto").load());
-  assert.equal(result.label, "data/x-posts.json + data/x-posts3.json");
-  assert.deepEqual(result.parts.map((part) => part.label), ["data/x-posts.json", "data/x-posts3.json"]);
-  assert.equal(JSON.parse(result.parts[1].text).bookmarks.length, 969);
+  assert.equal(result.label, "data/x-posts.json + data/x-posts1.json");
+  assert.deepEqual(result.parts.map((part) => part.label), ["data/x-posts.json", "data/x-posts1.json"]);
+  assert.equal(result.parts[1].text, actualX1);
 });
 
 test("data source: a file added far into the series is found without renaming anything", async () => {
