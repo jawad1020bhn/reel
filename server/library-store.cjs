@@ -112,7 +112,7 @@ function createHandler({ env = process.env, fetch: request = globalThis.fetch } 
       async function readLibrary(head) {
         const files = [{ path: config.path, text: await read(config.path, head) }];
         if (config.path !== X_POSTS) return files;
-        for (let n = 2; n <= X_POSTS_MAX; n++) {
+        for (let n = 1; n <= X_POSTS_MAX; n++) {
           const path = `data/x-posts${n}.json`, text = await read(path, head, true);
           if (text === null) continue;
           files.push({ path, text });

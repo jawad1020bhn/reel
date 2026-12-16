@@ -28,8 +28,8 @@ XR.define("infra.datasources", [], function () {
        The window is the whole cost: 23 extra requests, issued in parallel (a 404 is a cheap
        one-line answer and the files that do exist are cached by HTTP), and it does not grow
        with the number of files. Adding data/x-posts24.json means adding one number here. */
-  const X_POSTS_MAX = 24; // data/x-posts2.json … data/x-posts24.json
-  const xPostsPath = (n) => (n <= 1 ? X_POSTS : `data/x-posts${n}.json`);
+  const X_POSTS_MAX = 24; // data/x-posts1.json … data/x-posts24.json
+  const xPostsPath = (n) => (n < 1 ? X_POSTS : `data/x-posts${n}.json`);
   /** The text of a static JSON file, or null when it is absent/unreachable (404 is normal).
     `cache: default` lets the browser reuse its HTTP copy on a reload — the importer still
     fingerprints the bytes, so a stale cache can never silently change the library; a
@@ -53,12 +53,12 @@ XR.define("infra.datasources", [], function () {
     instead of one per file, and every file that exists in the window is kept — a missing
     number is not a terminator, so holes cannot hide the files behind them. */
   async function fetchXPosts() {
-    const rest = await Promise.all(Array.from({ length: X_POSTS_MAX - 1 }, (_, i) => fetchText(xPostsPath(i + 2))));
+    const rest = await Promise.all(Array.from({ length: X_POSTS_MAX }, (_, i) => fetchText(xPostsPath(i + 1))));
     const out = [];
     for (let i = 0; i < rest.length; i++) {
       const body = rest[i];
       if (body == null) continue; // absent is normal; it ends nothing
-      out.push({ text: body, label: xPostsPath(i + 2) });
+      out.push({ text: body, label: xPostsPath(i + 1) });
     }
     const primary = await fetchText(X_POSTS);
     return primary == null ? out : [{ text: primary, label: X_POSTS }, ...out];
