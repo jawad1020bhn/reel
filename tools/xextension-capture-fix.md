@@ -1,6 +1,6 @@
 # xextension capture fix — X.com no longer returns `legacy.full_text` / `extended_entities`
 
-## What broke (evidence from `data/x-posts1.json`)
+## What broke (evidence from `data/x-posts3.json`)
 
 The exporter writes `bookmarks[]` with `media_items[].url` and `text`. After a recent
 X.com change, the GraphQL **Bookmarks** timeline returns tweets whose `legacy` only has
@@ -185,7 +185,7 @@ function scrapeBookmarkCards() {
 After applying Fix 1+2 and re-capturing a fresh batch of bookmarks:
 
 ```bash
-node -e "const d=require('./data/x-posts1.json').bookmarks;const bad=d.filter(x=>(x.media_items||[]).every(m=>!m.url&&!m.poster)).length;const empty=d.filter(x=>!(x.text||'').trim()).length;console.log('total',d.length,'| null-media',bad,'| empty-text',empty);"
+node -e "const d=require('./data/x-posts3.json').bookmarks;const bad=d.filter(x=>(x.media_items||[]).every(m=>!m.url&&!m.poster)).length;const empty=d.filter(x=>!(x.text||'').trim()).length;console.log('total',d.length,'| null-media',bad,'| empty-text',empty);"
 ```
 
 A healthy capture prints **`null-media 0`** and a small `empty-text` count.

@@ -88,7 +88,7 @@ One library, spread over files. All are optional; absent files are normal.
 | File | Read when |
 |---|---|
 | `data/x-posts.json` | the main X bookmarks export — `{ export_version, bookmarks: [...] }` |
-| `data/x-posts1.json` … `data/x-posts24.json` | **continuations**. Every number in the window is probed in parallel and every file that answers is merged by post id. **The numbers do not have to be consecutive** — drop in `x-posts13.json` and it is read. |
+| `data/x-posts2.json` … `data/x-posts24.json` | **continuations**. Every number in the window is probed in parallel and every file that answers is merged by post id. **The numbers do not have to be consecutive** — drop in `x-posts13.json` and it is read. |
 | `data/r-posts.json` | Reddit saved posts — `{ export_version, posts: [...] }` |
 | `data/posts.js` | optional `window.XREELS_DATA = …` wrapper, the only path that works from `file://` |
 
