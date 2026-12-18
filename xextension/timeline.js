@@ -21,12 +21,6 @@
     ["data", "viewer", "history_timeline", "timeline"],
     ["data", "viewer", "history_timeline_v2", "timeline"],
     ["data", "viewer_v2", "history_timeline", "timeline"],
-    ["data", "viewer", "timeline_response", "timeline"],
-    ["data", "viewer_v2", "timeline_response", "timeline"],
-    ["data", "timeline_by_id", "timeline"],
-    ["data", "timeline_v2", "timeline"],
-    ["data", "timeline", "timeline"],
-    ["data", "timeline_response", "timeline"],
     ["data", "bookmark_timeline_v2"],
     ["data", "bookmark_timeline"],
     ["data", "bookmark_collection_timeline"],
@@ -34,10 +28,6 @@
     ["data", "history_timeline"],
     ["data", "browse_history_timeline"],
     ["data", "content_history_timeline"],
-    ["data", "timeline_by_id"],
-    ["data", "timeline_v2"],
-    ["data", "timeline"],
-    ["data", "timeline_response"],
   ];
 
   const IGNORED_ROOT_KEYS = new Set([
@@ -209,6 +199,9 @@
           key === "post_results" ||
           key === "postResult" ||
           key === "quoted_status_result" ||
+          key === "quoted_tweet_results" ||
+          key === "retweeted_status_result" ||
+          key === "retweeted_status_results" ||
           key === "legacy" ||
           key === "core"
         ) {
@@ -238,6 +231,20 @@
       }
     }
     return tweets;
+  }
+
+  function isPromotedEntry(entry) {
+    const stack = [entry?.content];
+    while (stack.length) {
+      const node = stack.pop();
+      if (!node || typeof node !== "object") continue;
+      for (const [key, value] of Object.entries(node)) {
+        if (/^(?:promotedMetadata|promoted_metadata|promoted_content)$/i.test(key) && value) return true;
+        if (/^(?:tweet_results|tweetResult|tweet_result|post_results|postResult)$/i.test(key)) continue;
+        if (value && typeof value === "object") stack.push(value);
+      }
+    }
+    return false;
   }
 
   function entriesFromInstruction(instruction) {
@@ -291,10 +298,20 @@
 
     const candidates = [];
     const cursors = [];
+    let unknownEntries = 0;
     for (const instruction of found.instructions) {
       for (const entry of entriesFromInstruction(instruction)) {
-        candidates.push(...tweetsFromEntry(entry, globalTweets));
+        // Only explicit post slots are evidence of bookmark membership. Modules
+        // may contain recommendations, conversations, and quoted tweets.
+        const entryId = String(entry?.entryId || entry?.entry_id || "");
+        const match = /^(?:tweet|history-tweet|seen-tweet|post)-(\d+)(?:$|[-_])/i.exec(entryId);
+        const before = cursors.length;
         collectCursor(entry, cursors);
+        if (match && !isPromotedEntry(entry)) {
+          const tweets = tweetsFromEntry(entry, globalTweets).filter((tweet) => String(tweet.rest_id) === match[1]);
+          if (!tweets.length) unknownEntries++;
+          candidates.push(...tweets);
+        } else if (cursors.length === before) unknownEntries++;
       }
     }
 
@@ -312,6 +329,7 @@
       cursors,
       hasBottomCursor: !!bottom,
       bottomCursor: bottom?.value || "",
+      unknownEntries,
       entryCount: found.instructions.reduce((sum, instruction) => sum + entriesFromInstruction(instruction).length, 0),
     };
   }

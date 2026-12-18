@@ -231,3 +231,20 @@ X has deployed a newer web client whose bookmark entries use `entry_id`, `cursor
 Reload the extension in `chrome://extensions`, refresh the active X history tab, and run a **full capture**; then export **XReels JSON** (not incremental) and check the Media counter and the unavailable-row warning. Existing incomplete exports cannot be repaired without recapturing data actually returned by X; removed or private posts may remain unavailable. Keep your old exports as backups. Do not share raw authenticated network traces, cookies, tokens, or private bookmark data.
 
 Research: https://github.com/hfknight/x-bookmarks-sync/issues/11 and https://github.com/daggerok/twitter/pull/70. Both describe a newer API shape; compatibility here is covered by synthetic tests and still needs verification with a live account.
+
+### Capture verification and schema limitations
+
+The JSON `verification.idCoverageVerified` (and legacy `coverageVerified`) only
+checks that IDs observed in the last run were stored; it does not prove a full
+account sweep or that post bodies were captured. `verification.content.emptyRows`
+counts rows without text or usable media, regardless of their stored state. Such
+rows can be deleted/private posts or incomplete captures; recapture visible posts
+and inspect the warning and media counts. Ambiguous timeline modules are skipped
+instead of importing recommendations: a changed X schema may therefore require
+an extension update and can leave real entries uncollected. A quiet feed end is
+not independent proof of a complete account export.
+
+The Relay field and host changes reported in [x-bookmarks-sync #11](https://github.com/hfknight/x-bookmarks-sync/issues/11)
+and [twitter #70](https://github.com/daggerok/twitter/pull/70) are supported for
+the known shapes alongside older responses. This is based on reports and
+synthetic tests, not a live capture on this account.

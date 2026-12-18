@@ -53,6 +53,10 @@
       }
     }
 
+    const contentRows = posts.filter((post) => String(post?.text || "").trim() ||
+      (globalThis.XTweetMedia ? globalThis.XTweetMedia.normalizeMediaItems(post?.media_items || []).length :
+        (post?.media_items || []).some((m) => /^(https?:)\/\//i.test(m?.url || m?.poster || m?.mp4 || m?.hls || "")))).length;
+    const emptyRows = posts.length - contentRows;
     const cap = captureState?.audit || captureState || {};
     const hasFiniteNumber = (value) => typeof value === "number" && Number.isFinite(value);
     const observed = hasFiniteNumber(cap.observedUniqueIds) ? cap.observedUniqueIds : null;
@@ -94,14 +98,19 @@
         endReached,
         endReason: cap.endReason || null,
       },
+      // This measures IDs observed in a run, not whether X returned all posts
+      // or whether their bodies were successfully captured.
       coverageVerified: hasCaptureEvidence && missing === 0,
+      idCoverageVerified: hasCaptureEvidence && missing === 0,
+      content: { rowsWithTextOrMedia: contentRows, emptyRows },
       completeSweep: endReached,
       structurallyClean: duplicates.length === 0 && invalidIds.length === 0,
     };
   }
 
   function describe(result) {
-    const status = result.coverageVerified && result.completeSweep && result.structurallyClean
+    const status = result.content.emptyRows ? "Empty records need review; ID coverage is not content verification"
+      : result.coverageVerified && result.completeSweep && result.structurallyClean
       ? "Capture coverage checks out"
       : result.coverageVerified && result.structurallyClean
         ? "Observed posts accounted for; feed sweep not confirmed"

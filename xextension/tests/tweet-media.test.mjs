@@ -76,3 +76,11 @@ test("export cleanup preserves renderable poster-only videos and fixes media fla
     declaredItems: 2, renderableItems: 1, omittedItems: 1,
   });
 });
+
+test("duplicate media keys combine a legacy poster with newer playable variants", () => {
+  const items = media.fromTweet({ legacy: { entities: { media: [{ media_key: "7_v", type: "video", media_url_https: "https://pbs.twimg.com/v.jpg" }] } },
+    media_entities2: [{ media_key: "7_v", type: "video", video_info: { variants: [{ content_type: "video/mp4", bitrate: 500, url: "https://video.twimg.com/v.mp4" }] } }] });
+  assert.equal(items.length, 1);
+  assert.equal(items[0].poster, "https://pbs.twimg.com/v.jpg");
+  assert.equal(items[0].mp4, "https://video.twimg.com/v.mp4");
+});

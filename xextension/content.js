@@ -5,6 +5,7 @@ const NORMALIZER_VERSION = "2026-12-16.2";
 const SOURCE_TYPE = "graphql-bookmarks";
 const pendingBeforeCapture = new Map();
 const PENDING_CACHE_LIMIT = 5000;
+const pendingCursors = [];
 const pendingBeforeCaptureStats = { timelineResponses: 0, pagesWithTweets: 0, emptyResponses: 0, schemaMismatchResponses: 0, observedOccurrences: 0, duplicateOccurrences: 0, dropped: 0 };
 
 const config = {
@@ -755,12 +756,16 @@ function recordCursors(run, page) {
 }
 
 async function cacheBeforeCapture(page) {
+  for (const cursor of page.cursors || []) if (/bottom/i.test(cursor.type)) {
+    pendingCursors.push(cursor);
+    if (pendingCursors.length > PENDING_CACHE_LIMIT) pendingCursors.shift();
+  }
   if (!page.hydrationOnly) {
     pendingBeforeCaptureStats.timelineResponses++;
     if (page.tweets.length) pendingBeforeCaptureStats.pagesWithTweets++;
     else pendingBeforeCaptureStats.emptyResponses++;
   }
-  if (page.entryCount > 0 && !page.tweets.length && !page.cursors.length) {
+  if (page.unknownEntries || (page.entryCount > 0 && !page.tweets.length && !page.cursors.length)) {
     pendingBeforeCaptureStats.schemaMismatchResponses++;
   }
   pendingBeforeCaptureStats.observedOccurrences += page.tweets.length;
@@ -825,7 +830,7 @@ async function handleResponse(payload) {
   }
 
   if (!page.hydrationOnly) run.timelineResponses++;
-  if (page.entryCount > 0 && !page.tweets.length && !page.cursors.length) {
+  if (page.unknownEntries || (page.entryCount > 0 && !page.tweets.length && !page.cursors.length)) {
     run.schemaMismatchResponses++;
   }
   run.activityVersion++;
@@ -1228,6 +1233,8 @@ async function startCapture() {
   const run = createRun(store);
   run.primeAtTop = true;
   run.preCaptureDropped = pendingBeforeCaptureStats.dropped;
+  recordCursors(run, { cursors: pendingCursors });
+  pendingCursors.length = 0;
   run.timelineResponses = pendingBeforeCaptureStats.timelineResponses;
   run.emptyResponses = pendingBeforeCaptureStats.emptyResponses;
   run.schemaMismatchResponses = pendingBeforeCaptureStats.schemaMismatchResponses;
@@ -1259,6 +1266,7 @@ async function startCapture() {
     else run.newTotal++;
   }
   pendingBeforeCapture.clear();
+  pendingCursors.length = 0;
   pendingBeforeCaptureStats.timelineResponses = 0;
   pendingBeforeCaptureStats.emptyResponses = 0;
   pendingBeforeCaptureStats.schemaMismatchResponses = 0;
@@ -1347,6 +1355,7 @@ async function resetAll() {
   }
   capture = null;
   pendingBeforeCapture.clear();
+  pendingCursors.length = 0;
   pendingBeforeCaptureStats.timelineResponses = 0;
   pendingBeforeCaptureStats.emptyResponses = 0;
   pendingBeforeCaptureStats.schemaMismatchResponses = 0;
@@ -1365,7 +1374,6 @@ window.addEventListener("message", (event) => {
   if (!data || data.source !== "x-bookmark-exporter" || data.type !== "bookmarks-response") return;
 
   const payload = data.payload;
-  if (payload?.ok !== false && !XBookmarkTimeline.findTimeline(payload?.json)) return;
   if (capture) {
     capture.incomingResponses = (capture.incomingResponses || 0) + 1;
     wakeRun(capture);
