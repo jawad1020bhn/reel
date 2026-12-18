@@ -261,7 +261,7 @@
 
     let sourceTweet = tweet;
     let sourceLegacy = legacy;
-    const rtContainer = legacy.retweeted_status_result || tweet.retweeted_status_result;
+    const rtContainer = legacy.retweeted_status_result || legacy.retweeted_status_results || tweet.retweeted_status_result;
     if (rtContainer) {
       const orig = unwrapTweet(rtContainer.result || rtContainer);
       if (orig) {
@@ -277,6 +277,7 @@
       readNoteText(tweet) ||
       readRichOrArticleText(sourceTweet) ||
       readRichOrArticleText(tweet) ||
+      sourceTweet.details?.full_text ||
       sourceLegacy.full_text ||
       sourceTweet.full_text ||
       sourceLegacy.text ||
@@ -328,7 +329,7 @@
         for (const el of node) walk(el, depth + 1);
         return;
       }
-      if (node.rest_id && (node.legacy || node.note_tweet || typeof node.full_text === "string")) {
+      if (node.rest_id && (node.legacy || node.details || node.note_tweet || typeof node.full_text === "string")) {
         pushTweet(node);
         return;
       }

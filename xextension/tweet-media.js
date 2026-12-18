@@ -56,7 +56,7 @@
     "media_id_string", "media_id", "type", "media_type", "mediaType",
   ];
   const CONTAINER_KEYS = [
-    "media", "media_entities", "mediaEntities", "media_results", "mediaResults",
+    "media", "media_entities", "media_entities2", "mediaEntities", "media_results", "mediaResults",
     "media_info", "mediaInfo", "results", "items", "photos", "videos",
   ];
 
@@ -97,6 +97,7 @@
       source.extendedEntities?.media,
       source.entities?.media,
       source.media_entities,
+      source.media_entities2,
       source.mediaEntities,
       source.media_results,
       source.mediaResults,

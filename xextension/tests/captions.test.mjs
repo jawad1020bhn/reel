@@ -312,3 +312,9 @@ test("buildTxtFiles formats UTF-8 BOM + separator, and chunked store persists >2
   assert.deepEqual(await store.readAll(), []);
   assert.equal(captions.META_KEY in mock.values, false);
 });
+
+test("extracts Relay details.full_text from a bookmark", () => {
+  const tweet = { __typename: "Tweet", rest_id: "123", details: { full_text: "A caption from the newer API" }, legacy: { lang: "en" } };
+  const fields = captions.extractTweetFields(tweet);
+  assert.equal(fields.text, "A caption from the newer API");
+});

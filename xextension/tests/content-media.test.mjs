@@ -51,7 +51,7 @@ test("content normalizer maps modern media_results into the XReels export shape"
   assert.deepEqual(Array.from(post.media_types), ["video"]);
   assert.equal(post.media_items[0].url, "https://pbs.twimg.com/ext_tw_video_thumb/v.jpg");
   assert.equal(post.media_items[0].mp4, "https://video.twimg.com/v.mp4");
-  assert.equal(post.normalizer_version, "2026-12-16.1");
+  assert.equal(post.normalizer_version, "2026-12-16.2");
 });
 
 test("content normalizer takes media from the original retweeted tweet", () => {
@@ -121,4 +121,41 @@ test("capture upgrades only observed bookmark IDs from hydration and keeps them 
   assert.equal(post.text, "recovered");
   assert.equal(post.media_items.length, 1);
   assert.equal(post.state, "available");
+});
+
+test("normalizer reads the Relay bookmark format with photos, video, counts and links", () => {
+  const post = normalizeTweet({
+    __typename: "Tweet", rest_id: "201", core: { user_results: { result: { rest_id: "42", core: { screen_name: "alice", name: "Alice" } } } },
+    legacy: { lang: "en" },
+    details: { full_text: "A post with media", created_at_ms: 1795186800000 },
+    counts: { favorite_count: 131, retweet_count: 2, reply_count: 14, bookmark_count: 3 }, views: { count: "6000" },
+    url_entities: [{ expanded_url: "https://example.com/link" }],
+    media_entities2: [
+      { type: "photo", media_url_https: "https://pbs.twimg.com/media/a.jpg" },
+      { type: "video", media_url_https: "https://pbs.twimg.com/ext_tw_video_thumb/a.jpg", video_info: { variants: [
+        { content_type: "video/mp4", bitrate: 832000, url: "https://video.twimg.com/a.mp4" },
+      ] } },
+    ],
+  });
+  assert.equal(post.state, "available");
+  assert.equal(post.author_username, "alice");
+  assert.equal(post.text, "A post with media");
+  assert.equal(post.media_items.length, 2);
+  assert.equal(post.media_items[1].mp4, "https://video.twimg.com/a.mp4");
+  assert.equal(post.like_count_at_capture, 131);
+  assert.equal(post.view_count_at_capture, 6000);
+  assert.equal(post.tweet_created_at, new Date(1795186800000).toISOString());
+  assert.equal(post.urls_expanded[0], "https://example.com/link");
+});
+
+test("Relay reposts retain original text and media; quotes stay part of the parent", () => {
+  const original = { __typename: "Tweet", rest_id: "299", core: { user_results: { result: user } }, details: { full_text: "original" }, media_entities2: [{ type: "photo", media_url_https: "https://pbs.twimg.com/media/o.jpg" }] };
+  const repost = normalizeTweet({ rest_id: "300", legacy: { retweeted_status_results: { result: original } } });
+  assert.equal(repost.type, "retweet");
+  assert.equal(repost.text, "original");
+  assert.equal(repost.media_items.length, 1);
+  const quote = normalizeTweet({ rest_id: "301", details: { full_text: "my comment" }, quoted_tweet_results: { result: original } });
+  assert.equal(quote.text, "my comment");
+  assert.equal(quote.quoted_tweet.text, "original");
+  assert.equal(quote.media_items.length, 0);
 });
