@@ -34,7 +34,7 @@ test("extracts unique bookmark tweets and the bottom cursor", () => {
   assert.equal(page.entryCount, 4);
 });
 
-test("reads posts inside timeline modules and keeps deleted bookmark identity", () => {
+test("ignores ambiguous modules and keeps deleted bookmark identity", () => {
   const json = timelineJson([
     {
       entryId: "profile-conversation-1",
@@ -46,8 +46,8 @@ test("reads posts inside timeline modules and keeps deleted bookmark identity", 
   ]);
 
   const page = timeline.extractPage(json);
-  assert.deepEqual(page.tweets.map((item) => item.rest_id), ["303", "404"]);
-  assert.equal(page.tweets[1].legacy.full_text, undefined);
+  assert.deepEqual(page.tweets.map((item) => item.rest_id), ["404"]);
+  assert.equal(page.tweets[0].legacy.full_text, undefined);
 });
 
 test("ignores unrelated GraphQL timelines instead of collecting arbitrary tweets", () => {
@@ -121,4 +121,17 @@ test("Relay bookmark entries retain real posts, handle tombstones and recognize 
   assert.equal(page.tweets[0].details.full_text, "hello");
   assert.equal(page.tweets[1].__unavailable, true);
   assert.equal(page.bottomCursor, "next");
+});
+
+
+test("does not capture recommendation modules, mismatched entries or generic timelines", () => {
+  const entry = (id, body) => ({ entry_id: id, content: { itemContent: { tweet_results: { result: body } } } });
+  const page = timeline.extractPage(timelineJson([
+    entry("tweet-1", { ...tweet(1), quoted_tweet_results: { result: tweet(9) } }),
+    entry("recommendation-2", tweet(2)), entry("tweet-3", tweet(4)),
+    { entryId: "tweet-6", content: { itemContent: { promotedMetadata: { advertiser: "x" }, tweet_results: { result: tweet(6) } } } },
+    { entry_id: "who-to-follow", content: { items: [entry("tweet-5", tweet(5))] } },
+  ]));
+  assert.deepEqual(page.tweets.map(t => t.rest_id), ["1"]);
+  assert.equal(timeline.extractPage({ data: { timeline_response: { timeline: { instructions: [{ entries: [entry("tweet-8", tweet(8))] }] } } } }).recognized, false);
 });

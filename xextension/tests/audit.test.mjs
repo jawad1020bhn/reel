@@ -41,3 +41,10 @@ test("does not claim capture coverage when the library has no capture audit", ()
   assert.equal(result.coverageVerified, false);
   assert.equal(result.completeSweep, false);
 });
+
+test("ID coverage does not imply content coverage", () => {
+  const result = auditApi.audit([{ tweet_id: "1", state: "available", text: "", media_items: [] }, { tweet_id: "2", text: "caption" }], { observedUniqueIds: 2, coveredUniqueIds: 2, missingUniqueIds: 0, endReached: true });
+  assert.equal(result.idCoverageVerified, true);
+  assert.equal(result.content.emptyRows, 1);
+  assert.match(auditApi.describe(result).status, /Empty records/);
+});

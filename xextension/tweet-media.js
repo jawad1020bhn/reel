@@ -227,13 +227,22 @@
     const candidates = [];
     flatten(input, candidates);
     const output = [];
-    const seen = new Set();
+    const seen = new Map();
     for (const [index, candidate] of candidates.entries()) {
       const media = normalizeOne(candidate, index);
       if (!media) continue;
       const identity = media.media_key || `${media.type}|${media.url || ""}|${media.mp4 || ""}|${media.hls || ""}`;
-      if (seen.has(identity)) continue;
-      seen.add(identity);
+      if (seen.has(identity)) {
+        const at = seen.get(identity), old = output[at];
+        const variants = [...new Map([...old.mp4_variants, ...media.mp4_variants].map(v => [v.url, v])).values()].sort((a, b) => b.bitrate - a.bitrate);
+        output[at] = { ...old, type: old.type === "photo" ? media.type : old.type,
+          url: old.url || media.url, poster: old.poster || media.poster,
+          mp4: variants[0]?.url || old.mp4 || media.mp4, mp4_variants: variants,
+          hls: old.hls || media.hls, width: old.width || media.width, height: old.height || media.height,
+          aspect: old.aspect || media.aspect, duration: old.duration || media.duration, alt: old.alt || media.alt };
+        continue;
+      }
+      seen.set(identity, output.length);
       output.push(media);
     }
     return output.map((media, index) => ({ ...media, position: media.position || index + 1 }));

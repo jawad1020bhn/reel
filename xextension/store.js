@@ -64,6 +64,7 @@
   function mergeItem(existing, item, total = 0) {
     const keepExistingMedia = mediaQuality(existing) > mediaQuality(item);
     const keepExistingText = String(existing.text || "").trim() && !String(item.text || "").trim();
+    const emptyStub = !String(item.text || "").trim() && usableMedia(item).length === 0;
     const merged = {
       ...existing,
       ...item,
@@ -72,6 +73,15 @@
       captured_at: existing.captured_at || item.captured_at,
       capture_order: Number(existing.capture_order) || Number(item.capture_order) || total,
     };
+    if (emptyStub) {
+      for (const key of ["author_id", "author_username", "author_username_at_capture", "author_name", "author_name_at_capture", "author_profile_image_url", "tweet_created_at", "conversation_id", "quoted_tweet", "quoted_tweet_id", "original_tweet_id", "retweeted_by_username"]) {
+        if (!item[key] && existing[key]) merged[key] = existing[key];
+      }
+      if (existing.type && item.type === "tweet") merged.type = existing.type;
+      if (existing.author_username && !item.author_username) {
+        for (const key of ["url", "tweet_url", "canonical_url"]) if (existing[key]) merged[key] = existing[key];
+      }
+    }
     if (keepExistingMedia) {
       merged.media_items = existing.media_items;
       merged.media_types = existing.media_types;

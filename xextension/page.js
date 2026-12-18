@@ -31,7 +31,7 @@
     onHistoryRoute() &&
     typeof text === "string" &&
     /"full_text"|"note_tweet"|"media_results"|"media_entities"|"media_entities2"|"extended_entities"/i.test(text) &&
-    /"tweet_results"|"tweetResult"|"globalObjects"/i.test(text);
+    /"tweet_results"|"tweetResult"|"tweetResults"|"globalObjects"|"rest_id"/i.test(text);
 
   // Following-list responses share the profile-timeline envelope. Forwarded
   // alongside bookmarks; each consumer filters by its own parser.

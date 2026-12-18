@@ -1153,7 +1153,7 @@
     if (mediaIntegrity.omittedItems) {
       log(`${mediaIntegrity.omittedItems} unusable media item(s) omitted from the export. Capture again to refresh those posts.`, "warn");
     }
-    const unavailableRows = items.filter((item) => item.state === "unavailable").length;
+    const unavailableRows = XBookmarkAudit.audit(items.map((item) => XTweetMedia.cleanExportItem(item))).content.emptyRows;
     mediaIntegrity.unavailableRows = unavailableRows;
     if (unavailableRows) {
       log(`${unavailableRows} post(s) have no captured text or media. ID coverage does not guarantee content; refresh the X tab and recapture if posts are visible there.`, "warn");
@@ -1420,7 +1420,7 @@
     const captureAudit = result.capture;
     el.auditResult.hidden = false;
     el.auditStatus.textContent = description.status;
-    const hasWarnings = result.duplicateIds > 0 || result.invalidIds > 0 ||
+    const hasWarnings = result.content.emptyRows > 0 || result.duplicateIds > 0 || result.invalidIds > 0 ||
       (captureAudit.available && captureAudit.missingUniqueIds > 0) ||
       (captureAudit.available && !captureAudit.endReached);
     el.auditStatus.dataset.tone = hasWarnings ? "warn" : result.capture.available ? "good" : "info";
@@ -1456,6 +1456,7 @@
     } else {
       findings.push({ text: "No completed capture audit is available yet. Run capture to compare response IDs with saved posts.", tone: "info" });
     }
+    if (result.content.emptyRows) findings.push({ text: `${result.content.emptyRows} row(s) have no captured text or usable media. They may be unavailable or incompletely captured; ID coverage does not verify content.`, tone: "warn" });
     if (result.duplicateIds) findings.push({ text: `The library contains ${result.duplicateIds} duplicate post ID(s).`, tone: "warn" });
     if (result.invalidIds) findings.push({ text: `${result.invalidIds} row(s) have missing or non-numeric tweet IDs.`, tone: "warn" });
     if (result.suspiciousGapCount) findings.push({ text: description.gapNote, tone: "info" });
