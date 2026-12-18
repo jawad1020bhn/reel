@@ -100,7 +100,7 @@ test("data source: the checked-in x-posts3.json is found automatically beside th
   const result = plain(await api.get("auto").load());
   assert.equal(result.label, "data/x-posts.json + data/x-posts3.json");
   assert.deepEqual(result.parts.map((part) => part.label), ["data/x-posts.json", "data/x-posts3.json"]);
-  assert.equal(JSON.parse(result.parts[1].text).bookmarks.length, 969);
+  assert.equal(result.parts[1].text, actualX3);
 });
 
 test("data source: a file added far into the series is found without renaming anything", async () => {

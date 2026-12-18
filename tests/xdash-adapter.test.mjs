@@ -132,8 +132,8 @@ test("xdash: null media_items never throws and text-only posts are retained", ()
 test("the checked-in x-posts3 export has no recoverable media; empty stubs are excluded, not rendered as blanks", () => {
   const exported = JSON.parse(readFileSync(ROOT + "data/x-posts3.json", "utf8"));
   const normalized = normalizeBookmarks(exported.bookmarks);
-  assert.equal(exported.bookmarks.length, 969);
-  assert.equal(normalized.length, 14, "only rows with actual caption text survive when media URLs are absent");
+  assert.equal(exported.bookmarks.length, exported.count);
+  assert.equal(normalized.length, exported.bookmarks.filter((post) => String(post.text || "").trim()).length, "only rows with actual caption text survive when media URLs are absent");
   assert.ok(normalized.every((post) => post.text.trim().length > 0));
   assert.ok(normalized.every((post) => post.media.length === 0));
   const registry = loadModule("src/core/adapters/registry.js");

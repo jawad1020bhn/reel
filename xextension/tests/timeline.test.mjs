@@ -101,3 +101,11 @@ test("recognizes X /i/history timeline envelopes, camelCase tweetResult, and typ
   assert.deepEqual(page.tweets.map((item) => item.rest_id), ["505", "506"]);
   assert.equal(page.tweets[1].legacy.full_text, "Typeless history tweet under camelCase tweetResult");
 });
+
+test("extracts hydration tweet bodies without treating the response as a bookmark timeline", () => {
+  const media = { __typename: "Tweet", rest_id: "101", media_results: [{ result: { type: "photo", media_url_https: "https://pbs.twimg.com/media/a.jpg" } }] };
+  const payload = { data: { tweetResults: [{ tweetResult: { result: media } }, { tweetResult: { result: tweet(102) } }] } };
+  assert.equal(timeline.extractPage(payload).recognized, false);
+  assert.deepEqual(timeline.extractHydration(payload).map(t => t.rest_id), ["101", "102"]);
+  assert.equal(timeline.extractHydration(payload)[0].media_results[0].result.type, "photo");
+});
