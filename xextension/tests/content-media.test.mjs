@@ -85,3 +85,40 @@ test("source-less media stubs do not set has_media and empty tweets are marked u
   assert.deepEqual(Array.from(post.media_items), []);
   assert.equal(post.state, "unavailable");
 });
+
+test("buffer merge keeps a hydrated capture when a later stub arrives", async () => {
+  const store = (await import("../store.js")).default;
+  const rich = normalizeTweet({ rest_id: "1", legacy: { full_text: "hello", extended_entities: { media: [{ type: "photo", media_url_https: "https://pbs.twimg.com/media/a.jpg" }] } } });
+  const stub = normalizeTweet({ rest_id: "1", legacy: {} });
+  const merged = store.mergeItem(rich, stub);
+  assert.equal(merged.text, "hello");
+  assert.equal(merged.media_items.length, 1);
+  assert.equal(merged.state, "available");
+});
+
+test("capture upgrades only observed bookmark IDs from hydration and keeps them after a stub", async () => {
+  const timeline = (await import("../timeline.js")).default;
+  const store = (await import("../store.js")).default;
+  const context = {
+    XTweetMedia: media, XBookmarkTimeline: timeline, XBookmarkStore: store,
+    console, Date, Map, Set, URL, setTimeout, clearTimeout,
+    location: { origin: "https://x.com", pathname: "/i/history" }, document: {},
+    window: { addEventListener() {} },
+    chrome: { storage: { local: { get: async () => ({}), set: async () => {}, remove: async () => {} } }, runtime: { onMessage: { addListener() {} }, sendMessage: async () => {} } },
+  };
+  vm.createContext(context);
+  vm.runInContext(source + "\nglobalThis.handle = handleResponse; globalThis.pending = pendingBeforeCapture; globalThis.normalize = normalizeTweet;", context);
+  const stub = { __typename: "Tweet", rest_id: "101", legacy: {} };
+  const page = { data: { bookmark_timeline_v2: { timeline: { instructions: [{ entries: [{ entryId: "tweet-101", content: { itemContent: { tweet_results: { result: stub } } } }] }] } } } };
+  const rich = { __typename: "Tweet", rest_id: "101", legacy: { full_text: "recovered", extended_entities: { media: [{ type: "photo", media_url_https: "https://pbs.twimg.com/media/a.jpg" }] } } };
+  const hydration = { data: { tweetResults: [{ tweetResult: { result: rich } }, { tweetResult: { result: { ...rich, rest_id: "999" } } }] } };
+  const payload = (json) => ({ ok: true, contentType: "application/json", json });
+  await context.handle(payload(page));
+  await context.handle(payload(hydration));
+  await context.handle(payload(page));
+  assert.equal(context.pending.size, 1);
+  const post = context.normalize(context.pending.get("101"));
+  assert.equal(post.text, "recovered");
+  assert.equal(post.media_items.length, 1);
+  assert.equal(post.state, "available");
+});

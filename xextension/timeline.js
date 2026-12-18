@@ -315,5 +315,31 @@
     };
   }
 
-  return { extractPage, findTimeline, asTweet };
+  // Hydration responses are not bookmark timelines. Callers must restrict these
+  // results to IDs already observed in the bookmark timeline.
+  function extractHydration(json) {
+    const out = new Map();
+    function add(value) {
+      const tweet = asTweet(value);
+      if (tweet && !tweet.__unhydrated && !tweet.__unavailable) out.set(String(tweet.rest_id), tweet);
+    }
+    function walk(node, depth = 0) {
+      if (!node || typeof node !== "object" || depth > 6) return;
+      if (Array.isArray(node)) { node.forEach((v) => walk(v, depth + 1)); return; }
+      if (node.rest_id && (node.legacy || node.note_tweet || node.media_results || node.media_entities)) { add(node); return; }
+      const holder = node.tweet_results || node.tweetResult;
+      if (holder) { (Array.isArray(holder) ? holder : [holder]).forEach(add); return; }
+      for (const [key, value] of Object.entries(node)) {
+        if (["home", "explore", "quoted_status_result", "quoted_tweet", "user_results"].includes(key)) continue;
+        if (value && typeof value === "object") walk(value, depth + 1);
+      }
+    }
+    walk(json?.data);
+    for (const [id, raw] of Object.entries(json?.globalObjects?.tweets || {})) {
+      if (raw && typeof raw === "object") add({ ...raw, rest_id: id, legacy: raw });
+    }
+    return [...out.values()];
+  }
+
+  return { extractPage, findTimeline, asTweet, extractHydration };
 });

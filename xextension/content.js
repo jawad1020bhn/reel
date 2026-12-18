@@ -447,6 +447,7 @@ function buildMediaItems(tweet, legacy) {
 }
 
 function normalizeTweet(tweet) {
+  if (tweet.__normalized) return tweet.__normalized;
   const now = new Date().toISOString();
   const tweetId = tweet.rest_id;
 
@@ -749,9 +750,11 @@ function recordCursors(run, page) {
 }
 
 async function cacheBeforeCapture(page) {
-  pendingBeforeCaptureStats.timelineResponses++;
-  if (page.tweets.length) pendingBeforeCaptureStats.pagesWithTweets++;
-  else pendingBeforeCaptureStats.emptyResponses++;
+  if (!page.hydrationOnly) {
+    pendingBeforeCaptureStats.timelineResponses++;
+    if (page.tweets.length) pendingBeforeCaptureStats.pagesWithTweets++;
+    else pendingBeforeCaptureStats.emptyResponses++;
+  }
   if (page.entryCount > 0 && !page.tweets.length && !page.cursors.length) {
     pendingBeforeCaptureStats.schemaMismatchResponses++;
   }
@@ -761,11 +764,15 @@ async function cacheBeforeCapture(page) {
     if (!id) continue;
     if (pendingBeforeCapture.has(id)) {
       pendingBeforeCaptureStats.duplicateOccurrences++;
-      pendingBeforeCapture.delete(id);
     }
-    // Defer normalization until the user starts capture. This keeps the
-    // pre-capture page hook light and retains malformed entries for auditing.
-    pendingBeforeCapture.set(id, tweet);
+    // Normalize only duplicates, to preserve richer data across responses.
+    const previous = pendingBeforeCapture.get(id);
+    // A later timeline stub must not erase an earlier hydrated response.
+    if (previous) {
+      const oldItem = normalizeTweet(previous), newItem = normalizeTweet(tweet);
+      const merged = XBookmarkStore.mergeItem(oldItem, newItem);
+      pendingBeforeCapture.set(id, { __normalized: merged, rest_id: id });
+    } else pendingBeforeCapture.set(id, tweet);
   }
   while (pendingBeforeCapture.size > PENDING_CACHE_LIMIT) {
     const oldest = pendingBeforeCapture.keys().next().value;
@@ -797,22 +804,29 @@ async function handleResponse(payload) {
     return;
   }
 
-  const page = XBookmarkTimeline.extractPage(json);
-  if (!page.recognized) return; // Never ingest unrelated GraphQL recommendations.
+  let page = XBookmarkTimeline.extractPage(json);
+  if (!page.recognized) {
+    // Hydration may include recommendations: only upgrade IDs already seen in
+    // the bookmark timeline, never add new IDs from an unrelated response.
+    const known = capture ? capture.observedIds : pendingBeforeCapture;
+    const tweets = XBookmarkTimeline.extractHydration(json).filter((tweet) => known.has(String(tweet.rest_id)));
+    if (!tweets.length) return;
+    page = { recognized: true, tweets, cursors: [], entryCount: 0, hydrationOnly: true };
+  }
   const run = capture;
   if (!run) {
     await cacheBeforeCapture(page);
     return;
   }
 
-  run.timelineResponses++;
+  if (!page.hydrationOnly) run.timelineResponses++;
   if (page.entryCount > 0 && !page.tweets.length && !page.cursors.length) {
     run.schemaMismatchResponses++;
   }
   run.activityVersion++;
   run.lastActivityAt = Date.now();
   run.seenTweets += page.tweets.length;
-  if (page.tweets.length) run.pagesWithTweets++;
+  if (page.tweets.length && !page.hydrationOnly) run.pagesWithTweets++;
   recordCursors(run, page);
   wakeRun(run);
   run.breaker.consecutiveErrors = 0;
@@ -856,7 +870,8 @@ async function handleResponse(payload) {
       run.newTotal++;
     }
     run.failedIds.delete(normalized.tweet_id);
-    run.buffer.set(normalized.tweet_id, normalized);
+    const buffered = run.buffer.get(normalized.tweet_id);
+    run.buffer.set(normalized.tweet_id, buffered ? XBookmarkStore.mergeItem(buffered, normalized) : normalized);
     run.lastTweetId = normalized.tweet_id;
   }
 

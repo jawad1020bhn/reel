@@ -61,6 +61,32 @@
     return score;
   }
 
+  function mergeItem(existing, item, total = 0) {
+    const keepExistingMedia = mediaQuality(existing) > mediaQuality(item);
+    const keepExistingText = String(existing.text || "").trim() && !String(item.text || "").trim();
+    const merged = {
+      ...existing,
+      ...item,
+      tweet_id: String(item.tweet_id || existing.tweet_id || ""),
+      first_seen_at: existing.first_seen_at || item.first_seen_at,
+      captured_at: existing.captured_at || item.captured_at,
+      capture_order: Number(existing.capture_order) || Number(item.capture_order) || total,
+    };
+    if (keepExistingMedia) {
+      merged.media_items = existing.media_items;
+      merged.media_types = existing.media_types;
+      merged.has_media = existing.has_media;
+    }
+    if (keepExistingText) merged.text = existing.text;
+    if (Array.isArray(merged.media_items)) {
+      merged.media_items = usableMedia(merged);
+      merged.has_media = merged.media_items.length > 0;
+      merged.media_types = merged.media_items.map((entry) => entry.type || (mediaSources(entry) || isHttpUrl(entry.hls) ? "video" : "photo"));
+    }
+    if (merged.state === "unavailable" && (merged.has_media || String(merged.text || "").trim())) merged.state = "available";
+    return merged;
+  }
+
   function itemCounts(item) {
     const media = usableMedia(item);
     return {
@@ -197,27 +223,7 @@
       if (existing) {
         const loc = locations.get(id);
         const previousCounts = itemCounts(existing);
-        const keepExistingMedia = mediaQuality(existing) > mediaQuality(item);
-        const keepExistingText = String(existing.text || "").trim() && !String(item.text || "").trim();
-        const merged = {
-          ...existing,
-          ...item,
-          tweet_id: id,
-          first_seen_at: existing.first_seen_at || item.first_seen_at,
-          captured_at: existing.captured_at || item.captured_at,
-          capture_order: Number(existing.capture_order) || Number(item.capture_order) || total,
-        };
-        if (keepExistingMedia) {
-          merged.media_items = existing.media_items;
-          merged.media_types = existing.media_types;
-          merged.has_media = existing.has_media;
-        }
-        if (keepExistingText) merged.text = existing.text;
-        if (Array.isArray(merged.media_items)) {
-          merged.media_items = usableMedia(merged);
-          merged.has_media = merged.media_items.length > 0;
-          merged.media_types = merged.media_items.map((entry) => entry.type || (mediaSources(entry) || isHttpUrl(entry.hls) ? "video" : "photo"));
-        }
+        const merged = mergeItem(existing, item, total);
         chunks[loc.chunkIndex][loc.itemIndex] = merged;
         byId.set(id, merged);
         const nextCounts = itemCounts(merged);
@@ -297,6 +303,7 @@
     CHUNK_SIZE,
     chunkKey,
     validMeta,
+    mergeItem,
     summaryFromMeta,
     summary,
     readAll,
