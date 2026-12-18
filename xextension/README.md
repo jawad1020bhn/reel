@@ -33,11 +33,12 @@ The extension observes the authenticated page's bookmark-timeline responses; it 
 
 - The scroller accelerates through rendered rows and brakes near the infinite-scroll boundary. It waits on actual bookmark-response activity instead of fixed multi-second delays between every pass.
 - Only recognized bookmark-timeline payloads are normalized. Unrelated GraphQL tweets (home recommendations, sidebars, etc.) are ignored.
-- Media normalization accepts legacy `entities`/`extended_entities` plus tweet-level `media_entities`, `media_results`, attachment, and note-tweet variants. Only an image/poster or playable video URL is stored as media; metadata-only placeholders do not claim `has_media` or produce blank cards.
+- Media normalization accepts legacy `entities`/`extended_entities` plus tweet-level `media_entities2`, `media_entities`, `media_results`, attachment, and note-tweet variants. Only an image/poster or playable video URL is stored as media; metadata-only placeholders do not claim `has_media` or produce blank cards.
 - Hydration responses can fill in timeline stubs, but only for IDs already observed in the bookmark timeline; unrelated recommendations are not imported. Reload the extension and refresh the X tab before recapturing. This only works when X actually sends the full tweet or media; an existing export with missing URLs cannot recreate them on its own.
 - Re-capturing a partial timeline row cannot replace a previously captured caption or renderable media with an empty stub. Export also sanitizes older stored placeholders and includes a media-integrity summary in JSON verification.
 - IDs are de-duplicated exactly. Similar text is **not** considered a duplicate, because two distinct posts may legitimately share a caption.
 - Data is stored in 256-post chunks to avoid rewriting the entire archive after every batch. Existing `xBookmarks` arrays are migrated lazily and kept compatible with older installs. Export refuses to silently proceed if a chunk is missing or the stored count does not match its metadata.
+- Export verification also reports `media.unavailableRows` and warns when rows have no captured text or media. An ID-coverage result alone does not prove content was captured.
 - **Coverage check** compares unique tweet IDs observed in captured X responses with IDs persisted in the library, reports duplicates/invalid IDs, and shows large Snowflake-ID jumps as *heuristic hints only*. X does not expose a reliable total bookmark count in this flow, and ID gaps alone can never prove a skipped bookmark.
 - Reaching a quiet end after repeated bottom checks is a strong operational signal, not a guarantee that X served every historical/locked/deleted bookmark.
 
@@ -222,3 +223,11 @@ These check the 720px preferred and 600px capped frames, scrolling, the site swi
 and per-site keyboard navigation, confirmation/cancellation for both unsave engines,
 live counters and site signals, pause/stop, and scoped accessibility in light/dark
 mode. Screenshots stay under `.audit/extension/`.
+
+### Relay-format bookmark recovery
+
+X has deployed a newer web client whose bookmark entries use `entry_id`, `cursor_type`, `details.full_text`, and `media_entities2`. Capture supports both the old and newer shapes, while continuing to read requests made by the X page rather than replaying credentials. The format is undocumented and can change again.
+
+Reload the extension in `chrome://extensions`, refresh the active X history tab, and run a **full capture**; then export **XReels JSON** (not incremental) and check the Media counter and the unavailable-row warning. Existing incomplete exports cannot be repaired without recapturing data actually returned by X; removed or private posts may remain unavailable. Keep your old exports as backups. Do not share raw authenticated network traces, cookies, tokens, or private bookmark data.
+
+Research: https://github.com/hfknight/x-bookmarks-sync/issues/11 and https://github.com/daggerok/twitter/pull/70. Both describe a newer API shape; compatibility here is covered by synthetic tests and still needs verification with a live account.

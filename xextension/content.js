@@ -1,7 +1,7 @@
 const STATE_KEY = "xCaptureState";
 const DEAD_KEY = "xDeadLetters";
 const SESSION_KEY = "xCaptureSession";
-const NORMALIZER_VERSION = "2026-12-16.1";
+const NORMALIZER_VERSION = "2026-12-16.2";
 const SOURCE_TYPE = "graphql-bookmarks";
 const pendingBeforeCapture = new Map();
 const PENDING_CACHE_LIMIT = 5000;
@@ -457,10 +457,12 @@ function normalizeTweet(tweet) {
   const outerUsername = user.screen_name;
 
   const legacy = tweet.legacy || {};
+  const retweetResult = legacy.retweeted_status_result || legacy.retweeted_status_results;
+  const quotedResultContainer = tweet.quoted_tweet_results || legacy.quoted_status_result;
   const type =
-    legacy.retweeted_status_result
+    retweetResult
       ? "retweet"
-      : legacy.quoted_status_id_str
+      : (legacy.quoted_status_id_str || quotedResultContainer)
       ? "quote"
       : legacy.in_reply_to_status_id_str
       ? "reply"
@@ -473,8 +475,8 @@ function normalizeTweet(tweet) {
   let retweetedBy = null;
   let quoted = null;
 
-  if (type === "retweet" && legacy.retweeted_status_result) {
-    const orig = legacy.retweeted_status_result.result;
+  if (type === "retweet" && retweetResult) {
+    const orig = retweetResult.result;
     if (orig && orig.__typename === "Tweet") {
       const origUserResult = orig.core && orig.core.user_results && orig.core.user_results.result;
       const origUser = resolveUser(origUserResult);
@@ -490,15 +492,15 @@ function normalizeTweet(tweet) {
   }
 
   if (type === "quote") {
-    const quotedResult = legacy.quoted_status_result && legacy.quoted_status_result.result;
+    const quotedResult = quotedResultContainer && quotedResultContainer.result;
     const quotedLegacy = quotedResult && quotedResult.legacy;
     const quotedUserResult = quotedResult && quotedResult.core && quotedResult.core.user_results && quotedResult.core.user_results.result;
     const quotedUser = resolveUser(quotedUserResult);
-    const quotedId = legacy.quoted_status_id_str || (quotedResult && quotedResult.rest_id) || null;
+    const quotedId = legacy.quoted_status_id_str || quotedResultContainer?.rest_id || (quotedResult && quotedResult.rest_id) || null;
     if (quotedId) {
       quoted = {
         tweet_id: quotedId,
-        text: (quotedLegacy && quotedLegacy.full_text) || "",
+        text: quotedResult?.details?.full_text || (quotedLegacy && quotedLegacy.full_text) || "",
         author_username: quotedUser.screen_name || null,
         author_name: quotedUser.name || null,
         author_id: quotedUser.id,
@@ -517,15 +519,18 @@ function normalizeTweet(tweet) {
   // Prefer note_tweet for long tweets (over 280 chars).
   const noteTweet = displayTweet.note_tweet || tweet.note_tweet;
   const noteTweetText = noteTweet && noteTweet.note_tweet_results && noteTweet.note_tweet_results.result && noteTweet.note_tweet_results.result.text;
-  const fullText = noteTweetText || l.full_text || l.text || "";
+  const fullText = noteTweetText || displayTweet.details?.full_text || l.full_text || l.text || "";
   const mediaItems = buildMediaItems(displayTweet, l);
 
-  const urls = (l.entities && l.entities.urls) || [];
+  const urls = displayTweet.url_entities || (l.entities && l.entities.urls) || [];
   const urlsExpanded = urls
     .map((x) => x.expanded_url || x.url || x.display_url)
     .filter(Boolean);
 
-  const views = tweet.views && typeof tweet.views.count === "number" ? tweet.views.count : 0;
+  const views = Number(tweet.views?.count) || 0;
+  const counts = displayTweet.counts || {};
+  const createdMs = Number(displayTweet.details?.created_at_ms);
+  const createdAt = l.created_at || (Number.isFinite(createdMs) && createdMs > 0 && createdMs < 8640000000000000 ? new Date(createdMs).toISOString() : null);
 
   const base = {
     tweet_id: String(tweetId || ""),
@@ -538,7 +543,7 @@ function normalizeTweet(tweet) {
     author_name: u.name || null,
     author_name_at_capture: u.name || null,
     author_profile_image_url: u.profile_image_url_https || null,
-    tweet_created_at: l.created_at || null,
+    tweet_created_at: createdAt,
     tweet_url: username
       ? `https://x.com/${username}/status/${tweetId}`
       : `https://x.com/i/status/${tweetId}`,
@@ -548,9 +553,9 @@ function normalizeTweet(tweet) {
     url: username
       ? `https://x.com/${username}/status/${tweetId}`
       : `https://x.com/i/status/${tweetId}`,
-    like_count_at_capture: l.favorite_count ?? 0,
-    retweet_count_at_capture: l.retweet_count ?? 0,
-    reply_count_at_capture: l.reply_count ?? 0,
+    like_count_at_capture: Number(counts.favorite_count ?? l.favorite_count) || 0,
+    retweet_count_at_capture: Number(counts.retweet_count ?? l.retweet_count) || 0,
+    reply_count_at_capture: Number(counts.reply_count ?? l.reply_count) || 0,
     view_count_at_capture: views,
     has_media: mediaItems.length > 0,
     has_links: urls.length > 0,
@@ -575,10 +580,10 @@ function normalizeTweet(tweet) {
     // GraphQL tweet duplicates every video variant and can bloat exports 5–10×.
     raw: {
       legacy: {
-        created_at: l.created_at || null,
+        created_at: createdAt,
         lang: l.lang || null,
         possibly_sensitive: !!l.possibly_sensitive,
-        bookmark_count: Number(l.bookmark_count) || 0
+        bookmark_count: Number(counts.bookmark_count ?? l.bookmark_count) || 0
       },
       views: { count: views }
     }

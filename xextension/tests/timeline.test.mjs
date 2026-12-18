@@ -109,3 +109,16 @@ test("extracts hydration tweet bodies without treating the response as a bookmar
   assert.deepEqual(timeline.extractHydration(payload).map(t => t.rest_id), ["101", "102"]);
   assert.equal(timeline.extractHydration(payload)[0].media_results[0].result.type, "photo");
 });
+
+test("Relay bookmark entries retain real posts, handle tombstones and recognize the bottom cursor", () => {
+  const post = { __typename: "Tweet", rest_id: "201", details: { full_text: "hello" }, media_entities2: [{ type: "photo", media_url_https: "https://pbs.twimg.com/media/a.jpg" }], quoted_tweet_results: { result: tweet("999") } };
+  const page = timeline.extractPage({ data: { bookmark_timeline_v2: { timeline: { instructions: [{ __typename: "TimelineAddEntries", entries: [
+    { entry_id: "tweet-201", content: { __typename: "TimelineTimelineItem", content: { __typename: "TimelineTweet", tweet_results: { result: post } } } },
+    { entry_id: "tweet-202", content: { tombstone: { text: "unavailable" } } },
+    { entry_id: "cursor-bottom-1", content: { __typename: "TimelineTimelineCursor", cursor_type: "Bottom", value: "next" } },
+  ] }] } } } });
+  assert.deepEqual(page.tweets.map(t => t.rest_id), ["201", "202"]);
+  assert.equal(page.tweets[0].details.full_text, "hello");
+  assert.equal(page.tweets[1].__unavailable, true);
+  assert.equal(page.bottomCursor, "next");
+});

@@ -1153,6 +1153,11 @@
     if (mediaIntegrity.omittedItems) {
       log(`${mediaIntegrity.omittedItems} unusable media item(s) omitted from the export. Capture again to refresh those posts.`, "warn");
     }
+    const unavailableRows = items.filter((item) => item.state === "unavailable").length;
+    mediaIntegrity.unavailableRows = unavailableRows;
+    if (unavailableRows) {
+      log(`${unavailableRows} post(s) have no captured text or media. ID coverage does not guarantee content; refresh the X tab and recapture if posts are visible there.`, "warn");
+    }
     items = items.map((item) => XTweetMedia.cleanExportItem(item));
 
     const ids = new Set(items.map((b) => b.tweet_id));

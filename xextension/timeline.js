@@ -116,6 +116,7 @@
       const hasBody = Boolean(
         (result.legacy && Object.keys(result.legacy).length > 0) ||
         result.note_tweet ||
+        result.details || result.media_entities2 ||
         result.core ||
         typeof result.full_text === "string" ||
         typeof result.text === "string" ||
@@ -177,7 +178,7 @@
       if (
         nodeId &&
         /^\d+$/.test(String(nodeId)) &&
-        (node.__typename === "Tweet" || node.legacy || node.note_tweet || typeof node.full_text === "string")
+        (node.__typename === "Tweet" || node.legacy || node.details || node.media_entities2 || node.note_tweet || typeof node.full_text === "string")
       ) {
         const tweet = asTweet(node);
         if (tweet) tweets.push(tweet);
@@ -218,7 +219,7 @@
     }
 
     if (!tweets.length) {
-      const entryId = String(entry?.entryId || "");
+      const entryId = String(entry?.entryId || entry?.entry_id || "");
       const match = entryId.match(/^(?:tweet|history-tweet|seen-tweet|post)-(\d+)(?:$|[-_])/i);
       if (match) {
         const id = match[1];
@@ -248,7 +249,7 @@
   }
 
   function collectCursor(entry, cursors) {
-    const entryId = String(entry?.entryId || "");
+    const entryId = String(entry?.entryId || entry?.entry_id || "");
     let type = /cursor-bottom/i.test(entryId) ? "Bottom" : /cursor-top/i.test(entryId) ? "Top" : "";
     const stack = [entry?.content || entry];
     const visited = new Set();
@@ -261,10 +262,10 @@
         for (const item of node) stack.push(item);
         continue;
       }
-      if (node.cursorType) type = String(node.cursorType);
-      if (typeof node.value === "string" && (node.cursorType || type)) value = node.value;
+      if (node.cursorType || node.cursor_type) type = String(node.cursorType || node.cursor_type);
+      if (typeof node.value === "string" && (node.cursorType || node.cursor_type || type)) value = node.value;
       if (node.cursor && typeof node.cursor === "object") {
-        if (node.cursor.cursorType) type = String(node.cursor.cursorType);
+        if (node.cursor.cursorType || node.cursor.cursor_type) type = String(node.cursor.cursorType || node.cursor.cursor_type);
         if (typeof node.cursor.value === "string") value = node.cursor.value;
       }
       for (const [key, child] of Object.entries(node)) {
@@ -326,11 +327,11 @@
     function walk(node, depth = 0) {
       if (!node || typeof node !== "object" || depth > 6) return;
       if (Array.isArray(node)) { node.forEach((v) => walk(v, depth + 1)); return; }
-      if (node.rest_id && (node.legacy || node.note_tweet || node.media_results || node.media_entities)) { add(node); return; }
+      if (node.rest_id && (node.legacy || node.details || node.note_tweet || node.media_results || node.media_entities || node.media_entities2)) { add(node); return; }
       const holder = node.tweet_results || node.tweetResult;
       if (holder) { (Array.isArray(holder) ? holder : [holder]).forEach(add); return; }
       for (const [key, value] of Object.entries(node)) {
-        if (["home", "explore", "quoted_status_result", "quoted_tweet", "user_results"].includes(key)) continue;
+        if (["home", "explore", "quoted_status_result", "quoted_tweet_results", "quoted_tweet", "user_results"].includes(key)) continue;
         if (value && typeof value === "object") walk(value, depth + 1);
       }
     }

@@ -8,7 +8,7 @@
   };
 
   const onHistoryRoute = () => {
-    try { return /^\/i\/history(?:\/|$)/i.test(location.pathname || ""); }
+    try { return /^\/i\/(?:history|bookmarks)(?:\/|$)/i.test(location.pathname || ""); }
     catch { return false; }
   };
 
@@ -30,7 +30,7 @@
   const isHistoryHydrationText = (text) =>
     onHistoryRoute() &&
     typeof text === "string" &&
-    /"full_text"|"note_tweet"|"media_results"|"media_entities"|"extended_entities"/i.test(text) &&
+    /"full_text"|"note_tweet"|"media_results"|"media_entities"|"media_entities2"|"extended_entities"/i.test(text) &&
     /"tweet_results"|"tweetResult"|"globalObjects"/i.test(text);
 
   // Following-list responses share the profile-timeline envelope. Forwarded
