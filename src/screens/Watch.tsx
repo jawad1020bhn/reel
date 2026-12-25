@@ -1,9 +1,9 @@
-import { Bookmark, ChevronDown, ChevronUp, ExternalLink, FolderPlus, Maximize2, Shuffle, Volume2, VolumeX, X } from 'lucide-react'
+import { Bookmark, ExternalLink, FolderPlus, Play, Volume2, VolumeX } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { VideoPlayer } from '@/components/Media'
 import { notify } from '@/lib/notify'
-import { duration, excerpt, posterOf, relative, titleOf } from '@/lib/format'
+import { posterOf, relative, titleOf } from '@/lib/format'
 import { useRouter, screenPath } from '@/router'
 import { useStore } from '@/store'
 import type { Post } from '@/data/types'
@@ -25,7 +25,6 @@ export function WatchScreen() {
   const [mediaIndex, setMediaIndex] = useState(0)
   const [progress, setProgress] = useState(0)
   const [paused, setPaused] = useState(!state.prefs.autoplay)
-  const [viewer, setViewer] = useState(false)
   const [collect, setCollect] = useState<Post | null>(null)
   const drag = useRef<{ y: number; t: number } | null>(null)
   const recorded = useRef<Set<string>>(new Set())
@@ -116,6 +115,16 @@ export function WatchScreen() {
     setPaused(!state.prefs.autoplay)
   }, [index, state.prefs.autoplay])
 
+  /* The lock screen should agree with the frame. */
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return
+    try {
+      navigator.mediaSession.playbackState = paused ? 'paused' : 'playing'
+    } catch {
+      /* a browser that keeps its own counsel */
+    }
+  }, [paused])
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       if (event.metaKey || event.ctrlKey || event.altKey) return
@@ -134,25 +143,11 @@ export function WatchScreen() {
       } else if ((event.key === 's' || event.key === 'S') && current) {
         dispatch({ type: 'star', id: current.id })
         notify.success(state.stars[current.id] ? 'Star removed' : 'Starred')
-      } else if ((event.key === 'f' || event.key === 'F') && current) {
-        setViewer(true)
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [current, dispatch, go, state.prefs.muted, state.stars])
-
-  const share = async (post: Post): Promise<void> => {
-    try {
-      if (navigator.share) await navigator.share({ title: titleOf(post), url: post.url })
-      else {
-        await navigator.clipboard.writeText(post.url)
-        notify.success('Link copied')
-      }
-    } catch {
-      notify.error('Could not share that link')
-    }
-  }
 
   const recordProgress = (currentTime: number, total: number): void => {
     if (!current || !total) return
@@ -194,7 +189,7 @@ export function WatchScreen() {
 
   return (
     <div
-      className="relative h-[100dvh] w-full overflow-hidden bg-black"
+      className="relative h-[100dvh] w-full touch-none overflow-hidden bg-black select-none"
       onPointerDown={(event) => {
         drag.current = { y: event.clientY, t: Date.now() }
       }}
@@ -203,7 +198,16 @@ export function WatchScreen() {
         drag.current = null
         if (!start) return
         const delta = event.clientY - start.y
-        if (Math.abs(delta) > 70 && Date.now() - start.t < 900) go(delta < 0 ? 1 : -1)
+        const quick = Date.now() - start.t < 400
+        if (Math.abs(delta) > 70) {
+          go(delta < 0 ? 1 : -1)
+          return
+        }
+        /* A tap on the reel hushes the video, the way a reel does — a tap on a
+           control stays that control's. */
+        if (!quick || Math.abs(delta) > 12) return
+        if (event.target instanceof Element && event.target.closest('button, a, [role="button"], input')) return
+        if (media && media.kind !== 'photo') setPaused((value) => !value)
       }}
     >
       {media && (
@@ -250,33 +254,72 @@ export function WatchScreen() {
           <img key={post.id} src={posterOf(post) || undefined} alt="" aria-hidden className="hidden" loading="eager" />
         ))}
 
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-44 scrim-t" />
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[52%] scrim-b" />
-      <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-32 scrim-r" />
+      {/* A reel: the media, a hairline of progress while it plays, and the four
+          things one actually does — save, put it in a reel, hush it, open it where
+          it came from. No caption, no counts, no chrome. */}
+      {media && media.kind !== 'photo' && (
+        <div aria-hidden className="absolute inset-x-0 top-0 z-20 h-[2px] bg-white/20">
+          <div
+            className="h-full bg-accent transition-[width] duration-150 ease-linear"
+            style={{ width: `${Math.round(progress * 100)}%` }}
+          />
+        </div>
+      )}
 
-      {/* top strip */}
-      <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-4 safe-top md:p-6">
-        <div className="flex items-center gap-2">
-          <span className="glass rounded-full px-3 py-1.5 font-mono text-[10px] tracking-[0.16em] text-ink-muted uppercase">
-            {String(index + 1).padStart(2, '0')} / {feed.length}
-          </span>
-          <span className="glass hidden rounded-full px-3 py-1.5 font-mono text-[10px] tracking-[0.16em] text-ink-muted uppercase sm:inline">
-            {current.source === 'reddit' ? `r/${current.subreddit || 'saved'}` : 'X bookmark'}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[38%] scrim-b" />
+      <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-28 scrim-r" />
+
+      {/* Paused by a tap: one glyph, so the frame does not look broken. */}
+      {paused && state.prefs.autoplay && media && media.kind !== 'photo' && (
+        <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center">
+          <span className="fade-in grid size-16 place-items-center rounded-full bg-black/45 text-white/90 backdrop-blur-sm">
+            <Play size={22} fill="currentColor" className="ml-0.5" />
           </span>
         </div>
-        <button
-          type="button"
-          onClick={() => navigate(`${screenPath.watch()}?shuffle=1`)}
-          className="glass grid size-10 place-items-center rounded-full text-ink-muted transition-colors hover:text-ink"
-          aria-label="Shuffle"
-          title="Shuffle"
-        >
-          <Shuffle size={16} />
-        </button>
+      )}
+
+      {/* who posted it — one line, above the dock */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 px-4 pb-[calc(env(safe-area-inset-bottom,0px)+98px)]">
+        <div className="flex min-w-0 items-center gap-2.5">
+          {current.author.avatar ? (
+            <img
+              src={current.author.avatar || undefined}
+              alt=""
+              className="size-9 rounded-full border border-white/20 object-cover"
+              loading="lazy"
+              decoding="async"
+            />
+          ) : (
+            <span className="grid size-9 place-items-center rounded-full border border-white/15 bg-white/10 text-[11px] text-ink">
+              {current.author.username.slice(0, 1).toUpperCase()}
+            </span>
+          )}
+          <div className="min-w-0">
+            <p className="truncate text-[13.5px] font-medium text-ink">@{current.author.username}</p>
+            <p className="truncate font-mono text-[9.5px] tracking-[0.1em] text-ink-faint uppercase">
+              {current.source === 'reddit' ? `r/${current.subreddit || 'saved'}` : 'x bookmark'} · {relative(current.createdAt)}
+            </p>
+          </div>
+        </div>
+        {current.media.length > 1 && (
+          <div className="mt-2 flex items-center gap-1.5 pl-[46px]">
+            {current.media.map((item, itemIndex) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-label={`Show media ${itemIndex + 1}`}
+                onClick={() => setMediaIndex(itemIndex)}
+                className={`pointer-events-auto h-1.5 rounded-full transition-all ${
+                  itemIndex === mediaIndex ? 'w-5 bg-ink' : 'w-1.5 bg-white/35'
+                }`}
+              />
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* right rail */}
-      <div className="no-scrollbar absolute right-3 top-1/2 z-20 flex max-h-[78dvh] -translate-y-1/2 flex-col items-center gap-2 overflow-y-auto py-1 md:right-6">
+      {/* the rail — bottom right, where a thumb rests */}
+      <div className="absolute right-3 bottom-[calc(env(safe-area-inset-bottom,0px)+104px)] z-20 flex flex-col items-center gap-2.5 md:right-6">
         <RailButton
           label={state.stars[current.id] ? 'Unstar' : 'Star'}
           active={!!state.stars[current.id]}
@@ -299,95 +342,8 @@ export function WatchScreen() {
         <RailButton label="Open the original" onClick={() => window.open(current.url, '_blank', 'noopener,noreferrer')}>
           <ExternalLink size={17} />
         </RailButton>
-        <RailButton label="Full screen" onClick={() => setViewer(true)}>
-          <Maximize2 size={17} />
-        </RailButton>
-
-        <div className="mt-1 flex flex-col gap-1">
-          <button
-            type="button"
-            onClick={() => go(-1)}
-            disabled={index === 0}
-            aria-label="Previous post"
-            className="glass grid size-9 place-items-center rounded-full text-ink-muted transition-colors hover:text-ink disabled:opacity-35"
-          >
-            <ChevronUp size={16} />
-          </button>
-          <button
-            type="button"
-            onClick={() => go(1)}
-            disabled={index >= feed.length - 1}
-            aria-label="Next post"
-            className="glass grid size-9 place-items-center rounded-full text-ink-muted transition-colors hover:text-ink disabled:opacity-35"
-          >
-            <ChevronDown size={16} />
-          </button>
-        </div>
       </div>
 
-      {/* caption */}
-      <div className="absolute inset-x-0 bottom-0 z-10 px-4 pb-40 md:px-8 md:pb-36">
-        <div className="max-w-2xl">
-          <div className="flex items-center gap-2.5">
-            {current.author.avatar ? (
-              <img src={current.author.avatar || undefined} alt="" className="size-8 rounded-full border border-white/20 object-cover" loading="lazy" />
-            ) : (
-              <span className="grid size-8 place-items-center rounded-full border border-white/15 bg-white/10 text-[11px] text-ink">
-                {current.author.username.slice(0, 1).toUpperCase()}
-              </span>
-            )}
-            <div className="min-w-0">
-              <p className="truncate text-[13px] font-medium text-ink">{current.author.name}</p>
-              <p className="truncate font-mono text-[10px] tracking-[0.08em] text-ink-muted">
-                @{current.author.username} · {relative(current.createdAt)}
-              </p>
-            </div>
-          </div>
-
-          <h1 className="display mt-3 line-clamp-2 text-[clamp(1.6rem,4.4vw,2.6rem)] text-ink">{titleOf(current)}</h1>
-          {current.text && (
-            <p className="mt-1.5 line-clamp-3 text-[13px] leading-relaxed text-ink-muted">{excerpt(current, 220)}</p>
-          )}
-
-          <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            {current.hashtags.slice(0, 5).map((tag) => (
-              <button
-                key={tag}
-                type="button"
-                onClick={() => navigate(screenPath.library(tag))}
-                className="rounded-full border border-white/12 bg-black/35 px-2.5 py-1 font-mono text-[10px] tracking-[0.06em] text-ink-muted backdrop-blur transition-colors hover:text-ink"
-              >
-                #{tag}
-              </button>
-            ))}
-          </div>
-
-          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 font-mono text-[10px] tracking-[0.12em] text-ink-muted uppercase">
-            <span>{media ? duration(media.duration) : '—'}</span>
-            <span>{current.metrics.likes ? `${current.metrics.likes.toLocaleString()} likes` : `${current.metrics.score || 0} points`}</span>
-            <span>{current.author.username}</span>
-            {current.media.length > 1 && (
-              <span className="flex items-center gap-1">
-                {current.media.map((item, itemIndex) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-label={`Media ${itemIndex + 1}`}
-                    onClick={() => setMediaIndex(itemIndex)}
-                    className={`h-1.5 rounded-full transition-all ${itemIndex === mediaIndex ? 'w-5 bg-ink' : 'w-1.5 bg-white/30'}`}
-                  />
-                ))}
-              </span>
-            )}
-          </div>
-
-          <div className="mt-4 h-[3px] w-full max-w-md overflow-hidden rounded-full bg-white/12">
-            <div className="h-full rounded-full bg-accent transition-[width] duration-200" style={{ width: `${Math.round(progress * 100)}%` }} />
-          </div>
-        </div>
-      </div>
-
-      {viewer && <Viewer post={current} mediaIndex={mediaIndex} onMediaIndex={setMediaIndex} onClose={() => setViewer(false)} onCollect={() => setCollect(current)} />}
       {collect && (
         <Suspense fallback={null}>
           <CollectDialog post={collect} onClose={() => setCollect(null)} />
@@ -421,95 +377,5 @@ function RailButton({
     >
       {children}
     </button>
-  )
-}
-
-/* ── the viewer: one post, as large as the screen allows ─────────────────── */
-function Viewer({
-  post,
-  mediaIndex,
-  onMediaIndex,
-  onClose,
-  onCollect,
-}: {
-  post: Post
-  mediaIndex: number
-  onMediaIndex: (index: number) => void
-  onClose: () => void
-  onCollect: () => void
-}) {
-  const { state, dispatch } = useStore()
-  const media = post.media[Math.min(mediaIndex, post.media.length - 1)]
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') onClose()
-      if (event.key === 'ArrowRight') onMediaIndex(Math.min(post.media.length - 1, mediaIndex + 1))
-      if (event.key === 'ArrowLeft') onMediaIndex(Math.max(0, mediaIndex - 1))
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [mediaIndex, onClose, onMediaIndex, post.media.length])
-
-  return (
-    <div className="fade-in fixed inset-0 z-[80] flex flex-col bg-black/92 backdrop-blur-xl">
-      <div className="flex items-center justify-between gap-3 p-4 safe-top">
-        <span className="glass rounded-full px-3 py-1.5 font-mono text-[10px] tracking-[0.16em] text-ink-muted uppercase">
-          Viewer · {mediaIndex + 1}/{post.media.length}
-        </span>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => dispatch({ type: 'star', id: post.id })}
-            aria-label="Star"
-            className={`glass grid size-10 place-items-center rounded-full ${state.stars[post.id] ? 'text-accent-text' : 'text-ink'}`}
-          >
-            <Bookmark size={16} fill={state.stars[post.id] ? 'currentColor' : 'none'} />
-          </button>
-          <button type="button" onClick={onCollect} aria-label="Add to a reel" className="glass grid size-10 place-items-center rounded-full text-ink">
-            <FolderPlus size={16} />
-          </button>
-          <button type="button" onClick={onClose} aria-label="Close viewer" className="glass grid size-10 place-items-center rounded-full text-ink">
-            <X size={17} />
-          </button>
-        </div>
-      </div>
-
-      <div className="relative min-h-0 flex-1">
-        {media.kind === 'photo' ? (
-          <img src={(media.sources[0]?.url || media.poster) || undefined} alt={media.alt} className="size-full object-contain" />
-        ) : (
-          <VideoPlayer
-            media={media}
-            muted={state.prefs.muted}
-            volume={state.prefs.volume}
-            autoPlay
-            loop
-            className="absolute inset-0"
-            onFail={() => dispatch({ type: 'unreachable', id: post.id, value: true })}
-          />
-        )}
-        {post.media.length > 1 && (
-          <div className="absolute inset-x-0 bottom-4 flex justify-center gap-1.5">
-            {post.media.map((item, index) => (
-              <button
-                key={item.id}
-                type="button"
-                aria-label={`Show media ${index + 1}`}
-                onClick={() => onMediaIndex(index)}
-                className={`h-1.5 rounded-full transition-all ${index === mediaIndex ? 'w-6 bg-ink' : 'w-1.5 bg-white/40'}`}
-              />
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div className="p-4 pb-6 safe-bottom">
-        <p className="truncate text-[13px] text-ink">
-          {titleOf(post)} <span className="text-ink-faint">· @{post.author.username}</span>
-        </p>
-        <p className="mt-1 line-clamp-2 text-[12.5px] leading-relaxed text-ink-muted">{excerpt(post, 200)}</p>
-      </div>
-    </div>
   )
 }

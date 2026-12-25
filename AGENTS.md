@@ -50,6 +50,10 @@ law, tests, known edges). Then read the module you are about to change.
   (the `Main sections` dock assertion in `tests/app.test.tsx` is the guard for the
   dock; keep the engine out of `App.tsx`, `Gate.tsx`, `Header.tsx`, `Watch.tsx` and
   `panels.tsx`).
+- **The cinema is a reel, not a page.** `#/watch` shows media and four actions,
+  nothing else: no caption, no counts, no previous/next buttons, no full-screen
+  overlay (a tap hushes the video, a swipe moves on). Anything that reads as a
+  card or a paragraph belongs in Library, not over the artwork.
 - **Screens are chunks.** They are `React.lazy` in `App.tsx`; the palette is its own
   chunk, warmed on idle. A new screen = a lazy import there.
 - **Small devices get the flat material.** `src/lib/perf.ts` writes
