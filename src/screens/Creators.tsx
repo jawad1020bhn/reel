@@ -5,7 +5,7 @@ import { GlassTabs } from '@/components/liquid-glass'
 import { PostTile } from '@/components/PostTile'
 import { EmptyState, SectionHead } from '@/components/ui'
 import type { Post } from '@/data/types'
-import { compact, posterOf } from '@/lib/format'
+import { compact, posterOf, smallImage } from '@/lib/format'
 import { useRouter, screenPath } from '@/router'
 import { useStore } from '@/store'
 
@@ -175,9 +175,10 @@ export function CreatorsScreen() {
                 {creator.posts.slice(0, 3).map((post) => (
                   <img
                     key={post.id}
-                    src={posterOf(post) || undefined}
+                    src={smallImage(posterOf(post)) || undefined}
                     alt=""
                     loading="lazy"
+                    decoding="async"
                     className="aspect-square w-full rounded-lg bg-black object-contain opacity-85"
                   />
                 ))}

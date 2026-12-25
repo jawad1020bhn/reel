@@ -1,6 +1,12 @@
 export {}
 
+
+
 declare global {
+  /** Injected by vite: a hash of the export, so a cached catalog can be trusted
+      (or thrown away) without downloading it first. */
+  const __DATA_VERSION__: string
+
   interface XreelsSiteConfig {
     closed?: boolean
     closedNotice?: string

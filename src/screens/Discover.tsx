@@ -2,13 +2,13 @@ import { ArrowRight, Play, Sparkles, Star } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import { GlassSlideToConfirm, GlassTabs } from '@/components/liquid-glass'
-import { toast } from '@/components/liquid-glass/glass-toast'
+import { notify } from '@/lib/notify'
 import { Poster } from '@/components/Media'
 import { PostTile } from '@/components/PostTile'
 import { Rail, RailItem } from '@/components/Rail'
 import { Chip, SectionHead, Stat } from '@/components/ui'
 import type { Post } from '@/data/types'
-import { compact, duration, posterOf, relative, titleOf } from '@/lib/format'
+import { compact, duration, posterOf, relative, titleOf, smallImage } from '@/lib/format'
 import { useRouter, screenPath } from '@/router'
 import { useDerived, useStore } from '@/store'
 
@@ -91,7 +91,7 @@ export function DiscoverScreen() {
       {featured && (
         <section className="grid gap-4 lg:grid-cols-[1.65fr_1fr]">
           <article className="relative isolate overflow-hidden rounded-3xl border border-white/10 bg-black">
-            <Poster src={posterOf(featured)} alt="" className="aspect-[16/9] w-full" priority />
+            <Poster src={posterOf(featured)} alt="" className="aspect-[16/9] w-full" priority backdrop />
             <div aria-hidden className="pointer-events-none absolute inset-0 scrim-b" />
             <div className="absolute inset-x-0 bottom-0 flex flex-col gap-3 p-5 md:p-7">
               <div className="flex items-center gap-2">
@@ -119,7 +119,7 @@ export function DiscoverScreen() {
                   type="button"
                   onClick={() => {
                     dispatch({ type: 'star', id: featured.id })
-                    toast.success(state.stars[featured.id] ? 'Star removed' : 'Starred')
+                    notify.success(state.stars[featured.id] ? 'Star removed' : 'Starred')
                   }}
                   className="glass inline-flex h-11 items-center gap-2 rounded-full px-4 text-[13px] text-ink"
                 >
@@ -220,7 +220,7 @@ export function DiscoverScreen() {
                 onClick={() => navigate(screenPath.creator(post.author.username))}
                 className="group relative isolate block w-full overflow-hidden rounded-2xl border border-white/8 bg-cinema-2 text-left"
               >
-                <Poster src={posterOf(post) || undefined} alt="" className="aspect-[4/5] w-full" />
+                <Poster src={smallImage(posterOf(post)) || undefined} alt="" className="aspect-[4/5] w-full" />
                 <div aria-hidden className="pointer-events-none absolute inset-0 scrim-b" />
                 <div className="absolute inset-x-0 bottom-0 p-3">
                   <p className="truncate text-[12.5px] font-medium text-ink">@{post.author.username}</p>

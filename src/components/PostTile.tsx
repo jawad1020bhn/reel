@@ -2,7 +2,7 @@ import { Bookmark, Check, Film, Images } from 'lucide-react'
 import { useState } from 'react'
 
 import type { Post } from '@/data/types'
-import { compact, duration, isVideo, posterOf, primaryMedia, titleOf } from '@/lib/format'
+import { compact, duration, isVideo, posterOf, primaryMedia, smallImage, titleOf } from '@/lib/format'
 import { useStore } from '@/store'
 
 export function PostTile({
@@ -22,7 +22,8 @@ export function PostTile({
   const media = primaryMedia(post)
   const starred = !!state.stars[post.id]
   const [failed, setFailed] = useState(false)
-  const poster = posterOf(post)
+  /* A 4:5 tile is at most ~500 CSS px wide; ask the CDN for a small rendition. */
+  const poster = smallImage(posterOf(post))
   const ratio = media ? Math.min(1.5, Math.max(0.62, 1 / (media.aspect || 1))) : 1.2
   const pad = size === 'sm' ? 'p-2.5' : 'p-3.5'
 
@@ -39,26 +40,21 @@ export function PostTile({
       />
 
       {poster && !failed ? (
-        <>
-          <img
-            aria-hidden
-            src={poster || undefined}
-            alt=""
-            className="absolute inset-0 size-full scale-110 object-cover opacity-40 blur-xl"
-            loading="lazy"
-          />
-          <img
-            src={poster || undefined}
-            alt=""
-            loading={priority ? 'eager' : 'lazy'}
-            decoding="async"
-            onError={() => {
-              setFailed(true)
-              if (!state.unreachable[post.id]) dispatch({ type: 'unreachable', id: post.id, value: true })
-            }}
-            className="relative size-full object-contain transition-transform duration-500 group-hover:scale-[1.015]"
-          />
-        </>
+        <img
+          src={poster || undefined}
+          alt=""
+          loading={priority ? 'eager' : 'lazy'}
+          decoding="async"
+          draggable={false}
+          onError={() => {
+            setFailed(true)
+            /* Offline is not the same as gone: a blip must not hide the library. */
+            if (navigator.onLine !== false && !state.unreachable[post.id]) {
+              dispatch({ type: 'unreachable', id: post.id, value: true })
+            }
+          }}
+          className="relative size-full object-contain transition-transform duration-500 group-hover:scale-[1.015]"
+        />
       ) : (
         <div className="absolute inset-0 flex flex-col justify-end gap-2 bg-[linear-gradient(150deg,#17171b,#0b0b0d)] p-4">
           <span className="label">{post.source === 'reddit' ? `r/${post.subreddit || 'saved'}` : 'Text post'}</span>
@@ -70,16 +66,16 @@ export function PostTile({
 
       <div className={`pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-2 ${pad}`}>
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="rounded-full bg-black/55 px-2 py-0.5 font-mono text-[9px] tracking-[0.16em] text-white/75 uppercase backdrop-blur">
+          <span className="rounded-full bg-black/70 px-2 py-0.5 font-mono text-[9px] tracking-[0.16em] text-white/80 uppercase">
             {post.source === 'reddit' ? 'Reddit' : post.source === 'x' ? 'X' : 'File'}
           </span>
           {media?.kind === 'video' && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-black/55 px-1.5 py-0.5 font-mono text-[9px] tracking-[0.1em] text-white/80 backdrop-blur">
+            <span className="inline-flex items-center gap-1 rounded-full bg-black/70 px-1.5 py-0.5 font-mono text-[9px] tracking-[0.1em] text-white/85">
               <Film size={9} /> {duration(media.duration)}
             </span>
           )}
           {post.media.length > 1 && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-black/55 px-1.5 py-0.5 font-mono text-[9px] text-white/80 backdrop-blur">
+            <span className="inline-flex items-center gap-1 rounded-full bg-black/70 px-1.5 py-0.5 font-mono text-[9px] text-white/85">
               <Images size={9} /> {post.media.length}
             </span>
           )}
@@ -92,7 +88,7 @@ export function PostTile({
             event.stopPropagation()
             dispatch({ type: 'star', id: post.id })
           }}
-          className={`pointer-events-auto grid size-8 place-items-center rounded-full border backdrop-blur transition-colors ${
+          className={`pointer-events-auto grid size-8 place-items-center rounded-full border transition-colors ${
             starred
               ? 'border-accent/60 bg-accent text-white'
               : 'border-white/15 bg-black/40 text-white/80 hover:bg-black/65 hover:text-white'
@@ -118,7 +114,7 @@ export function PostTile({
               event.stopPropagation()
               onCollect(post)
             }}
-            className="pointer-events-auto grid size-8 shrink-0 place-items-center rounded-full border border-white/15 bg-black/40 text-white/80 backdrop-blur transition-colors hover:bg-black/65 hover:text-white"
+            className="pointer-events-auto grid size-8 shrink-0 place-items-center rounded-full border border-white/15 bg-black/55 text-white/85 transition-colors hover:bg-black/70 hover:text-white"
           >
             <PlusGlyph />
           </button>

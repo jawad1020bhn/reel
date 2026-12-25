@@ -15,7 +15,7 @@ import {
 } from 'react'
 
 import { parseExport } from '@/data/adapters'
-import { CATALOG_FILE_COUNT, importIntoCatalog, loadCatalog, type LoadProgress } from '@/data/catalog'
+import { CATALOG_FILE_COUNT, importIntoCatalog, loadShippedLibrary, type LoadProgress } from '@/data/catalog'
 import type { Catalog, Post } from '@/data/types'
 
 const KEY = 'saves.v2.state'
@@ -257,11 +257,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(saveTimer.current)
   }, [state])
 
-  const run = useCallback(async () => {
+  /* Files land one at a time: the first paint gets the main window, the rest is
+     merged behind it. `force` skips the IndexedDB copy for an explicit retry. */
+  const run = useCallback(async (force = false) => {
     setLoading(true)
     try {
-      const loaded = await loadCatalog(setProgress)
+      const loaded = await loadShippedLibrary({
+        force,
+        onProgress: setProgress,
+        onPartial: (partial) => {
+          if (!partial.posts.length) return
+          setCatalog(partial)
+          setLoading(false)
+        },
+      })
       setCatalog(loaded)
+    } catch {
+      /* Whatever is on screen stays; the screens say what is missing. */
     } finally {
       setLoading(false)
     }
@@ -272,7 +284,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [run])
 
   const reload = useCallback(async () => {
-    await run()
+    await run(true)
   }, [run])
 
   const importFile = useCallback(async (file: File) => {

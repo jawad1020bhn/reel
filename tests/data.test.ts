@@ -5,8 +5,9 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
 import { parseExport } from '../src/data/adapters'
-import { loadCatalog } from '../src/data/catalog'
-import { bestSource, compact, duration, posterOf, titleOf } from '../src/lib/format'
+import { CATALOG_FILE_COUNT, loadShippedLibrary } from '../src/data/catalog'
+import { bestSource, compact, duration, posterOf, smallImage, titleOf } from '../src/lib/format'
+import { getToasts, notify, subscribeToasts } from '../src/lib/notify'
 
 const root = process.env.SAVES_ROOT || process.cwd()
 
@@ -113,7 +114,25 @@ globalThis.fetch = (async (input: string | URL | Request) => {
   return new Response(text, { status: 200 })
 }) as typeof fetch
 
-const catalog = await loadCatalog()
+/* The loader paints what has arrived: the main window must be handed over on its
+   own before the continuation files are merged, and the last call is the whole
+   library. */
+const partials: string[] = []
+let progressCalls = 0
+const catalog = await loadShippedLibrary({
+  onProgress: ({ total }) => {
+    assert.equal(total, CATALOG_FILE_COUNT, 'the progress total matches the files asked for')
+    progressCalls += 1
+  },
+  onPartial: (partial) => {
+    partials.push(partial.files.map((file) => file.name).join(','))
+    assert.ok(partial.posts.length > 0, 'a partial catalog carries posts')
+  },
+})
+assert.ok(partials.length >= 2, `the library arrives in pieces (${partials.length})`)
+assert.match(partials[0], /^x-posts\.json$/, 'the main window is the first piece')
+assert.equal(partials.at(-1), catalog.files.map((file) => file.name).join(','), 'the final call is the whole library')
+assert.ok(progressCalls > 4, 'progress is reported as files land')
 const ids = new Set(catalog.posts.map((post) => post.id))
 assert.equal(ids.size, catalog.posts.length, 'no post appears twice')
 assert.equal(catalog.files.length, 4, 'the four present files are read')
@@ -125,5 +144,76 @@ assert.ok(
 )
 const sorted = [...catalog.posts].every((post, index, all) => index === 0 || all[index - 1].savedAt >= post.savedAt)
 assert.ok(sorted, 'the catalog is ordered newest-saved first')
+
+/* ── thumbnails: the CDN serves the size we ask for ───────────────────────── */
+assert.equal(
+  smallImage('https://pbs.twimg.com/media/ABC123?format=jpg&name=4096x4096'),
+  'https://pbs.twimg.com/media/ABC123?format=jpg&name=small',
+  'X images are asked for at thumbnail size',
+)
+assert.equal(
+  smallImage('https://i.redd.it/abc.jpg'),
+  'https://i.redd.it/abc.jpg',
+  'a host without renditions is left alone',
+)
+assert.equal(smallImage(''), '', 'an empty url stays empty')
+
+/* ── the worker path: same library, parsed off the main thread ────────────── */
+class FakeWorker {
+  static created: FakeWorker[] = []
+  onmessage: ((event: { data: unknown }) => void) | null = null
+  onerror: (() => void) | null = null
+  terminated = false
+  constructor(
+    public url: URL,
+    public options?: unknown,
+  ) {
+    FakeWorker.created.push(this)
+  }
+  postMessage(message: { paths: string[] }): void {
+    void (async () => {
+      const [first, ...rest] = message.paths
+      const one = async (path: string): Promise<void> => {
+        const response = await fetch(path)
+        if (!response.ok) {
+          this.onmessage?.({ data: { type: 'miss', path } })
+          return
+        }
+        const text = await response.text()
+        const parsed = parseExport(JSON.parse(text) as unknown, path)
+        this.onmessage?.({ data: { type: 'file', file: { path, posts: parsed.posts, adapter: parsed.adapter, bytes: text.length } } })
+      }
+      if (first) await one(first)
+      await Promise.all(rest.map(one))
+      this.onmessage?.({ data: { type: 'done' } })
+    })()
+  }
+  terminate(): void {
+    this.terminated = true
+  }
+}
+;(globalThis as unknown as { Worker: unknown }).Worker = FakeWorker
+const workerCatalog = await loadShippedLibrary({ force: true })
+assert.equal(FakeWorker.created.length, 2, 'the loader opens a worker for the main window and one for the rest')
+assert.ok(FakeWorker.created.every((worker) => worker.terminated), 'the worker is closed when it is done')
+assert.equal(workerCatalog.posts.length, catalog.posts.length, 'the worker path reads the same library')
+assert.equal(workerCatalog.files.length, catalog.files.length, 'the worker path lists the same files')
+delete (globalThis as unknown as { Worker?: unknown }).Worker
+
+/* ── toasts: a tiny store, no engine ─────────────────────────────────────── */
+let seen = 0
+const unsubscribe = subscribeToasts(() => seen++)
+const id = notify.success('Starred', { description: 'In the reel' })
+assert.equal(getToasts().length, 1, 'a toast is queued')
+assert.equal(getToasts()[0].title, 'Starred', 'the title travels')
+assert.ok(seen > 0, 'subscribers hear about it')
+notify.dismiss(id)
+assert.equal(getToasts().length, 0, 'a toast can be dismissed')
+unsubscribe()
+notify.info('one')
+notify.info('two')
+notify.info('three')
+notify.info('four')
+assert.equal(getToasts().length, 3, 'the stack is capped at three')
 
 console.log(`data ok — ${catalog.posts.length} posts from ${catalog.files.length} files`)

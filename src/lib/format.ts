@@ -45,6 +45,26 @@ export function month(timestamp: number): string {
   return new Date(timestamp).toLocaleDateString(undefined, { month: 'short', year: '2-digit' })
 }
 
+/**
+ * The same picture at thumbnail size. X's CDN serves any size from one url
+ * (`?name=`), so a grid of fifty tiles can read 50 × 680 px instead of
+ * 50 × 4 MP — the difference between a phone that scrolls and one that does not.
+ * Every other host is returned untouched.
+ */
+export function smallImage(url: string, size: 'small' | 'medium' = 'small'): string {
+  if (!url) return ''
+  try {
+    const parsed = new URL(url)
+    if (parsed.hostname === 'pbs.twimg.com' || parsed.hostname.endsWith('.pbs.twimg.com')) {
+      parsed.searchParams.set('name', size)
+      return parsed.toString()
+    }
+    return url
+  } catch {
+    return url
+  }
+}
+
 export const isVideo = (media: Media): boolean => media.kind === 'video' || media.kind === 'gif'
 
 export function primaryMedia(post: Post): Media | null {
