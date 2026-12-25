@@ -73,7 +73,7 @@ the cached copy and reads the files again.
 
 | Route | What it is |
 |---|---|
-| `#/watch` | The cinema: one post at a time, swipe / J / K / arrows, glass rail (star, reel, mute, original, full screen), progress, media pager |
+| `#/watch` | Reels: full-bleed media, tap to hush, swipe / J / K / arrows for the next, a progress hairline, the handle, and four actions (star, reel, mute, original). No caption, no counts, no chevrons |
 | `#/discover` | Feature, **slide-to-shuffle**, keep-watching, fresh finds, creators, tags |
 | `#/library` | Masonry of every saved post, kind/source filters, sort (glass select), search, infinite scroll |
 | `#/collections` | Reels: create, rename, remove, play, **slide to delete** |

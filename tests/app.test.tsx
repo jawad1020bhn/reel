@@ -247,7 +247,7 @@ assert.equal(!!stillModal, false, 'Escape closes the palette')
 
 /* Walk every screen; each one must render its own heading. */
 const screens: [string, RegExp][] = [
-  ['#/watch', /\/ \d+/],
+  ['#/watch', /@\w+/],
   ['#/discover', /What to watch/i],
   ['#/library', /Everything you saved/i],
   ['#/collections', /Your reels/i],
@@ -281,7 +281,13 @@ const catalogPost = window.document.querySelector('a[href*="?post="]')
 void catalogPost
 await go('#/watch?post=x-2111540412511051949')
 await settle(220)
-assert.match(text(), /\/ \d/, 'the watch counter is rendered')
+/* The reel keeps essentials only: no caption, no counters, four actions. */
+assert.match(text(), /@\w+/, 'the reel names who posted it')
+assert.equal(text().includes('likes'), false, 'the reel shows no counts')
+assert.ok(window.document.querySelector('button[aria-label="Add to a reel"]'), 'the reel can be filed')
+assert.ok(window.document.querySelector('button[aria-label="Open the original"]'), 'the original is one tap away')
+assert.equal(!!window.document.querySelector('button[aria-label="Full screen"]'), false, 'no full-screen overlay on a reel')
+assert.equal(!!window.document.querySelector('button[aria-label="Next post"]'), false, 'no arrow buttons: a reel is swiped')
 
 /* Toasts wear the CSS material and reach the screen without the kit. */
 const { notify } = await import('../src/lib/notify')
