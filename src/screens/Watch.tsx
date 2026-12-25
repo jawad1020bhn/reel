@@ -1,15 +1,16 @@
 import { Bookmark, ChevronDown, ChevronUp, ExternalLink, FolderPlus, Maximize2, Shuffle, Volume2, VolumeX, X } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { GlassButton } from '@/components/liquid-glass'
 import { VideoPlayer } from '@/components/Media'
-import { toast } from '@/components/liquid-glass/glass-toast'
+import { notify } from '@/lib/notify'
 import { duration, excerpt, posterOf, relative, titleOf } from '@/lib/format'
 import { useRouter, screenPath } from '@/router'
 import { useStore } from '@/store'
 import type { Post } from '@/data/types'
 
-import { CollectDialog } from './shared'
+/* The dialog and its glass are fetched the first time something is collected;
+   until then the cinema does not carry the engine at all. */
+const CollectDialog = lazy(async () => ({ default: (await import('./shared')).CollectDialog }))
 
 /* The cinema: one post at a time, the artwork never cropped, chrome floating over
    it. Swipe or drag up for the next, down for the previous; J/K and the arrows do
@@ -17,7 +18,10 @@ import { CollectDialog } from './shared'
 export function WatchScreen() {
   const { visible, state, dispatch, loading } = useStore()
   const { route, navigate } = useRouter()
-  const [index, setIndex] = useState(0)
+  /* The cinema is anchored to a post, not to a number: the library keeps arriving
+     (and losing posts that 404) behind the frame, and a feed that reorders must
+     not swap what the visitor is watching. */
+  const [anchor, setAnchor] = useState<string | null>(null)
   const [mediaIndex, setMediaIndex] = useState(0)
   const [progress, setProgress] = useState(0)
   const [paused, setPaused] = useState(!state.prefs.autoplay)
@@ -27,40 +31,45 @@ export function WatchScreen() {
   const recorded = useRef<Set<string>>(new Set())
 
   const feed = useMemo(() => visible.filter((post) => post.media.length > 0), [visible])
-  const current = feed[Math.min(index, Math.max(0, feed.length - 1))]
+  const index = useMemo(() => {
+    if (!feed.length) return 0
+    if (!anchor) return 0
+    const found = feed.findIndex((post) => post.id === anchor)
+    return found < 0 ? 0 : found
+  }, [feed, anchor])
+  const current = feed[index]
   const media = current ? current.media[Math.min(mediaIndex, current.media.length - 1)] : null
   const poster = current ? posterOf(current) : ''
 
-  /* A deep link (?post=) or the shuffle intent wins over the saved position. */
+  /* A deep link (?post=) is read from the route, and only the route: the feed
+     changing under it must not move the frame. */
   useEffect(() => {
     const wanted = route.query.get('post')
     if (!wanted) return
-    const found = feed.findIndex((post) => post.id === wanted)
-    if (found >= 0) {
-      setIndex(found)
-      setMediaIndex(0)
-      setProgress(0)
-    }
-  }, [route.query, feed])
+    setAnchor((held) => (held === wanted ? held : wanted))
+  }, [route.hash])
 
   useEffect(() => {
     if (!route.query.get('shuffle') || !feed.length) return
-    setIndex(Math.floor(Math.random() * feed.length))
+    setAnchor(feed[Math.floor(Math.random() * feed.length)].id)
     navigate(screenPath.watch(), { replace: true })
-  }, [route.query, feed.length, navigate])
+  }, [route.hash, feed, navigate])
 
+  /* The next post, the last one, a new one from the shuffle: the url follows the
+     frame the visitor asked for, never a merge in the background. */
   const go = useCallback(
     (delta: number) => {
       if (!feed.length) return
-      setIndex((value) => {
-        const next = Math.min(feed.length - 1, Math.max(0, value + delta))
-        return next
-      })
-      setMediaIndex(0)
-      setProgress(0)
+      const next = Math.min(feed.length - 1, Math.max(0, index + delta))
+      setAnchor(feed[next].id)
     },
-    [feed.length],
+    [feed, index],
   )
+
+  useEffect(() => {
+    setMediaIndex(0)
+    setProgress(0)
+  }, [anchor])
 
   useEffect(() => {
     if (!current) return
@@ -71,9 +80,9 @@ export function WatchScreen() {
   }, [current, dispatch, media?.duration])
 
   useEffect(() => {
-    if (!current) return
-    navigate(`${screenPath.watch()}?post=${encodeURIComponent(current.id)}`, { replace: true })
-  }, [current, navigate])
+    if (!anchor) return
+    navigate(screenPath.viewer(anchor), { replace: true })
+  }, [anchor, navigate])
 
   /* Media Session is the lock screen, not a bonus: title, artwork and the four
      actions a phone expects, re-bound to whatever is on screen. */
@@ -124,7 +133,7 @@ export function WatchScreen() {
         dispatch({ type: 'prefs', patch: { muted: !state.prefs.muted } })
       } else if ((event.key === 's' || event.key === 'S') && current) {
         dispatch({ type: 'star', id: current.id })
-        toast.success(state.stars[current.id] ? 'Star removed' : 'Starred')
+        notify.success(state.stars[current.id] ? 'Star removed' : 'Starred')
       } else if ((event.key === 'f' || event.key === 'F') && current) {
         setViewer(true)
       }
@@ -138,10 +147,10 @@ export function WatchScreen() {
       if (navigator.share) await navigator.share({ title: titleOf(post), url: post.url })
       else {
         await navigator.clipboard.writeText(post.url)
-        toast.success('Link copied')
+        notify.success('Link copied')
       }
     } catch {
-      toast.error('Could not share that link')
+      notify.error('Could not share that link')
     }
   }
 
@@ -171,9 +180,13 @@ export function WatchScreen() {
               ? 'The posts you have saved carry no playable media. Import an export with photos or video.'
               : 'Import a bookmark export to fill the cinema.'}
           </p>
-          <GlassButton className="mt-5" onClick={() => navigate(screenPath.import())}>
+          <button
+            type="button"
+            onClick={() => navigate(screenPath.import())}
+            className="mt-5 h-11 rounded-full bg-accent px-5 text-[13px] font-semibold text-white transition-colors hover:bg-[#ff1a25]"
+          >
             Import a library
-          </GlassButton>
+          </button>
         </div>
       </div>
     )
@@ -199,8 +212,11 @@ export function WatchScreen() {
             <>
               <img
                 aria-hidden
+                data-backdrop=""
                 src={(media.poster || media.thumb) || undefined}
                 alt=""
+                loading="lazy"
+                decoding="async"
                 className="absolute inset-0 size-full scale-110 object-cover opacity-40 blur-2xl"
               />
               <img
@@ -228,7 +244,7 @@ export function WatchScreen() {
 
       {/* preload the next poster so a swipe never waits */}
       {feed
-        .slice(index + 1, index + 3)
+        .slice(index + 1, index + 2)
         .filter((post) => !!posterOf(post))
         .map((post) => (
           <img key={post.id} src={posterOf(post) || undefined} alt="" aria-hidden className="hidden" loading="eager" />
@@ -266,7 +282,7 @@ export function WatchScreen() {
           active={!!state.stars[current.id]}
           onClick={() => {
             dispatch({ type: 'star', id: current.id })
-            toast.success(state.stars[current.id] ? 'Star removed' : 'Starred')
+            notify.success(state.stars[current.id] ? 'Star removed' : 'Starred')
           }}
         >
           <Bookmark size={17} fill={state.stars[current.id] ? 'currentColor' : 'none'} />
@@ -372,7 +388,11 @@ export function WatchScreen() {
       </div>
 
       {viewer && <Viewer post={current} mediaIndex={mediaIndex} onMediaIndex={setMediaIndex} onClose={() => setViewer(false)} onCollect={() => setCollect(current)} />}
-      <CollectDialog post={collect} onClose={() => setCollect(null)} />
+      {collect && (
+        <Suspense fallback={null}>
+          <CollectDialog post={collect} onClose={() => setCollect(null)} />
+        </Suspense>
+      )}
     </div>
   )
 }

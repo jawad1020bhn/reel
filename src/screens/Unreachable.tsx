@@ -3,10 +3,10 @@ import { useMemo, useState } from 'react'
 
 import { GlassActionButton } from '@/components/liquid-glass'
 import { Switch } from '@/components/liquid-glass/controls/Switch'
-import { toast } from '@/components/liquid-glass/glass-toast'
+import { notify } from '@/lib/notify'
 import { EmptyState, SectionHead } from '@/components/ui'
 import type { Post } from '@/data/types'
-import { posterOf, relative, titleOf } from '@/lib/format'
+import { posterOf, relative, titleOf, smallImage } from '@/lib/format'
 import { useRouter, screenPath } from '@/router'
 import { useStore } from '@/store'
 
@@ -43,7 +43,7 @@ export function UnreachableScreen() {
       }
     }
     setChecking(false)
-    toast.success(alive ? `${alive} back in reach` : 'Still unreachable', {
+    notify.success(alive ? `${alive} back in reach` : 'Still unreachable', {
       description: alive ? 'They return to the feeds at once.' : 'Their CDN copies are gone.',
     })
   }
@@ -114,7 +114,7 @@ export function UnreachableScreen() {
                 className="h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-black/60"
                 aria-label={`Open ${titleOf(post)}`}
               >
-                <img src={posterOf(post) || undefined} alt="" loading="lazy" className="size-full object-cover opacity-45" />
+                <img src={smallImage(posterOf(post)) || undefined} alt="" loading="lazy" decoding="async" className="size-full object-cover opacity-45" />
               </button>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[13px] text-ink">{titleOf(post)}</p>
@@ -126,7 +126,7 @@ export function UnreachableScreen() {
                 type="button"
                 onClick={() => {
                   dispatch({ type: 'unreachable', id: post.id, value: false })
-                  toast.success('Back in the feeds')
+                  notify.success('Back in the feeds')
                 }}
                 className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.05] px-3 text-[11.5px] text-ink-muted transition-colors hover:text-ink"
               >

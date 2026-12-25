@@ -14,6 +14,7 @@ export function Poster({
   priority = false,
   onFail,
   fit = 'contain',
+  backdrop = false,
   children,
 }: {
   src?: string
@@ -22,6 +23,9 @@ export function Poster({
   priority?: boolean
   onFail?: () => void
   fit?: 'contain' | 'cover'
+  /* The blurred copy of the picture behind the letterbox. It is a filter over a
+     second full-size image: right for one hero, wrong for fifty tiles. */
+  backdrop?: boolean
   children?: React.ReactNode
 }) {
   const [failed, setFailed] = useState(!src)
@@ -30,11 +34,14 @@ export function Poster({
 
   return (
     <div className={`relative isolate overflow-hidden bg-cinema-2 ${className}`}>
-      {source && !failed && (
+      {backdrop && source && !failed && (
         <img
           aria-hidden
+          data-backdrop=""
           src={source}
           alt=""
+          loading="lazy"
+          decoding="async"
           className="pointer-events-none absolute inset-0 size-full scale-110 object-cover opacity-45 blur-2xl"
         />
       )}
@@ -162,7 +169,8 @@ export function VideoPlayer({
 
   return (
     <div className={`relative isolate overflow-hidden bg-black ${className}`}>
-      {media.poster && <Poster src={media.poster} alt={media.alt} className="absolute inset-0 size-full" />}
+      {/* The <video> paints its own poster: loading a second copy of the same
+          image behind it would double every video's bytes on a phone. */}
       <video
         ref={ref}
         src={mp4 || undefined}

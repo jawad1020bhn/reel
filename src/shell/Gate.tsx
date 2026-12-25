@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 
-import { GlassCard } from '@/components/liquid-glass'
-
 const READY = (): XreelsSiteConfig =>
   (typeof window !== 'undefined' && window.XREELS_SITE) || {}
 
@@ -57,13 +55,13 @@ export function Gate({ children }: { children: ReactNode }) {
     return (
       <main className="relative grid min-h-dvh place-items-center px-4">
         <GateBackdrop />
-        <GlassCard className="w-full max-w-sm p-8 text-center">
+        <div className="glass-deep w-full max-w-sm rounded-3xl p-8 text-center">
           <p className="label">saves</p>
           <p className="display mt-2 text-4xl text-ink">Closed</p>
           <p className="mt-3 text-[13px] leading-relaxed text-ink-muted">
             {config.closedNotice || 'This library has been closed by its owner.'}
           </p>
-        </GlassCard>
+        </div>
       </main>
     )
   }
@@ -101,7 +99,7 @@ export function Gate({ children }: { children: ReactNode }) {
     <main className="relative grid min-h-dvh place-items-center px-4">
       <GateBackdrop />
       <form onSubmit={submit} className="w-full max-w-sm">
-        <GlassCard className="w-full p-7">
+        <div className="glass-deep w-full rounded-3xl p-7">
           <div className="flex items-center gap-2.5">
             <span className="grid size-9 place-items-center rounded-xl bg-accent/15">
               <svg viewBox="0 0 64 64" width="18" height="18" aria-hidden>
@@ -126,8 +124,9 @@ export function Gate({ children }: { children: ReactNode }) {
             ref={input}
             value={value}
             onChange={(event) => setValue(event.target.value)}
-            inputMode="numeric"
-            autoComplete="one-time-code"
+            autoComplete="off"
+            autoCapitalize="none"
+            autoCorrect="off"
             spellCheck={false}
             className="mt-2 h-12 w-full rounded-xl border border-white/12 bg-black/40 px-3.5 font-mono text-[15px] tracking-[0.3em] text-ink outline-none focus-visible:border-accent/60"
             aria-invalid={!!error}
@@ -143,7 +142,7 @@ export function Gate({ children }: { children: ReactNode }) {
           <p className="mt-4 text-center font-mono text-[10px] tracking-[0.14em] text-ink-faint uppercase">
             Private cinema · local-first
           </p>
-        </GlassCard>
+        </div>
       </form>
     </main>
   )

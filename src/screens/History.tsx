@@ -2,9 +2,9 @@ import { Bookmark, History as HistoryIcon, Play } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import { GlassSlideToConfirm, GlassTabs } from '@/components/liquid-glass'
-import { toast } from '@/components/liquid-glass/glass-toast'
+import { notify } from '@/lib/notify'
 import type { Post } from '@/data/types'
-import { day, posterOf, relative, titleOf } from '@/lib/format'
+import { day, posterOf, relative, titleOf, smallImage } from '@/lib/format'
 import { useRouter, screenPath } from '@/router'
 import { useStore } from '@/store'
 
@@ -100,7 +100,7 @@ export function HistoryScreen() {
                         className="relative h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-black"
                         aria-label={`Play ${titleOf(post)}`}
                       >
-                        <img src={posterOf(post) || undefined} alt="" loading="lazy" className="size-full object-cover opacity-85" />
+                        <img src={smallImage(posterOf(post)) || undefined} alt="" loading="lazy" decoding="async" className="size-full object-cover opacity-85" />
                         <span className="absolute inset-0 grid place-items-center bg-black/25 text-white">
                           <Play size={16} fill="currentColor" />
                         </span>
@@ -154,7 +154,7 @@ export function HistoryScreen() {
                 successLabel="Cleared"
                 onConfirm={() => {
                   dispatch({ type: 'history:clear' })
-                  toast.success('History cleared')
+                  notify.success('History cleared')
                 }}
               >
                 Slide to clear the history

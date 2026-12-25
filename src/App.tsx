@@ -1,26 +1,34 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 
-import { GlassToaster } from '@/components/liquid-glass/glass-toast'
 import { Ambience } from '@/components/Ambience'
 import { RouterProvider, useRouter } from '@/router'
 import { StoreProvider, useStore } from '@/store'
-import { CollectionsScreen } from '@/screens/Collections'
-import { CreatorsScreen } from '@/screens/Creators'
-import { DiscoverScreen } from '@/screens/Discover'
-import { HistoryScreen } from '@/screens/History'
-import { ImportScreen } from '@/screens/Import'
-import { InsightsScreen } from '@/screens/Insights'
-import { LibraryScreen } from '@/screens/Library'
-import { SettingsScreen } from '@/screens/Settings'
-import { UnreachableScreen } from '@/screens/Unreachable'
 import { WatchScreen } from '@/screens/Watch'
-import { LibraryLoading, LibraryUnreadable } from '@/screens/shared'
+import { LibraryLoading, LibraryUnreadable } from '@/screens/panels'
 import { ErrorBoundary } from '@/shell/ErrorBoundary'
 import { Gate } from '@/shell/Gate'
 import { handOffBootSplash } from '@/shell/splash'
 import { Header } from '@/shell/Header'
-import { Palette } from '@/shell/Palette'
 import { TabBar } from '@/shell/TabBar'
+import { Toaster } from '@/shell/Toaster'
+
+/* Everything but the cinema is fetched when it is first opened: the first paint
+   on a phone carries one screen, not ten (and not the command palette, which is
+   its own chunk until ⌘K). */
+const load = <K extends string, M>(path: () => Promise<Record<K, React.ComponentType>>, name: K) =>
+  lazy(async () => ({ default: (await path())[name] }))
+
+const DiscoverScreen = load(() => import('@/screens/Discover'), 'DiscoverScreen')
+const LibraryScreen = load(() => import('@/screens/Library'), 'LibraryScreen')
+const CollectionsScreen = load(() => import('@/screens/Collections'), 'CollectionsScreen')
+const CreatorsScreen = load(() => import('@/screens/Creators'), 'CreatorsScreen')
+const InsightsScreen = load(() => import('@/screens/Insights'), 'InsightsScreen')
+const HistoryScreen = load(() => import('@/screens/History'), 'HistoryScreen')
+const ImportScreen = load(() => import('@/screens/Import'), 'ImportScreen')
+const SettingsScreen = load(() => import('@/screens/Settings'), 'SettingsScreen')
+const UnreachableScreen = load(() => import('@/screens/Unreachable'), 'UnreachableScreen')
+const paletteChunk = () => import('@/shell/Palette')
+const Palette = lazy(async () => ({ default: (await paletteChunk()).Palette }))
 
 export function App() {
   /* Above the gate: a passcode screen is still a painted app, not a splash. */
@@ -51,6 +59,14 @@ const TITLES: Record<string, string> = {
   unreachable: 'saves — Unreachable',
 }
 
+function ScreenFallback() {
+  return (
+    <div className="grid min-h-[60vh] place-items-center">
+      <p className="label">Opening…</p>
+    </div>
+  )
+}
+
 function Cinema() {
   const { route, navigate } = useRouter()
   const { preferences, loading, posts, progress, catalog, reload } = useStore()
@@ -68,9 +84,28 @@ function Cinema() {
     navigate(preferences.defaultScreen === 'creator' ? 'creators' : preferences.defaultScreen, { replace: true })
   }, [navigate, preferences.defaultScreen])
 
+  const shown = useRef(route.screen)
   useEffect(() => {
     document.title = TITLES[route.screen] || 'saves'
+    /* A new screen starts at its own top; a new filter on the same screen does not. */
+    if (shown.current !== route.screen) {
+      shown.current = route.screen
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+    }
   }, [route.screen])
+
+  /* The palette is its own chunk; fetch it once the first screen has settled, so
+     the first ⌘K does not wait for a download. */
+  useEffect(() => {
+    const warm = (): void => void paletteChunk()
+    const idle = (window as Window & { requestIdleCallback?: (cb: () => void) => number }).requestIdleCallback
+    if (idle) {
+      const handle = idle(warm)
+      return () => (window as Window & { cancelIdleCallback?: (handle: number) => void }).cancelIdleCallback?.(handle)
+    }
+    const timer = window.setTimeout(warm, 2500)
+    return () => window.clearTimeout(timer)
+  }, [])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
@@ -128,18 +163,24 @@ function Cinema() {
       {!watch && <Header onSearch={() => setPalette(true)} />}
       <main className={watch ? '' : 'pt-24 md:pt-28'}>
         <ErrorBoundary>
-          {unreadable ? (
-            <LibraryUnreadable errors={catalog.errors} onRetry={reload} />
-          ) : firstRead && !watch ? (
-            <LibraryLoading label={progress.label} done={progress.done} total={progress.total} />
-          ) : (
-            screen
-          )}
+          <Suspense fallback={<ScreenFallback />}>
+            {unreadable ? (
+              <LibraryUnreadable errors={catalog.errors} onRetry={reload} />
+            ) : firstRead && !watch ? (
+              <LibraryLoading label={progress.label} done={progress.done} total={progress.total} />
+            ) : (
+              screen
+            )}
+          </Suspense>
         </ErrorBoundary>
       </main>
       <TabBar />
-      <Palette open={palette} onClose={() => setPalette(false)} />
-      <GlassToaster side="top" align="end" offset={84} title="saves" />
+      {palette && (
+        <Suspense fallback={null}>
+          <Palette open onClose={() => setPalette(false)} />
+        </Suspense>
+      )}
+      <Toaster />
     </div>
   )
 }

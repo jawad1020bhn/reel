@@ -73,9 +73,24 @@
   a {
     -webkit-tap-highlight-color: transparent;
   }
-  /* The kit reads these to light its glass on a dark page. */
-  :root {
-    --glass-tint: 0.6;
+  /* `touch-action: manipulation` takes the 300 ms double-tap wait off every
+     control; the page itself never rubber-bands under the cinema. */
+  button,
+  a,
+  [role='button'],
+  label {
+    touch-action: manipulation;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior-y: none;
+  }
+  /* A field smaller than 16 px makes Android and iOS zoom the whole page when it
+     is focused — inside a fixed app shell that is a broken layout, not a hint. */
+  input:not([type='range']),
+  textarea,
+  select {
+    font-size: max(16px, 1em) !important;
   }
 }
 
@@ -215,17 +230,17 @@ html[data-motion="reduce"] *::after {
 @layer utilities {
   .glass {
     background: rgba(20, 20, 24, 0.56);
-    backdrop-filter: blur(22px) saturate(155%);
-    -webkit-backdrop-filter: blur(22px) saturate(155%);
+    backdrop-filter: blur(18px) saturate(150%);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
     border: 1px solid rgba(255, 255, 255, 0.085);
     box-shadow:
       0 16px 40px -18px rgba(0, 0, 0, 0.85),
       inset 0 1px 0 rgba(255, 255, 255, 0.07);
   }
   .glass-deep {
-    background: rgba(12, 12, 15, 0.72);
-    backdrop-filter: blur(30px) saturate(160%);
-    -webkit-backdrop-filter: blur(30px) saturate(160%);
+    background: rgba(12, 12, 15, 0.78);
+    backdrop-filter: blur(24px) saturate(155%);
+    -webkit-backdrop-filter: blur(24px) saturate(155%);
     border: 1px solid rgba(255, 255, 255, 0.1);
     box-shadow:
       0 30px 70px -30px rgba(0, 0, 0, 0.95),
@@ -233,5 +248,47 @@ html[data-motion="reduce"] *::after {
   }
   .glass-line {
     border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+}
+
+/* ── the flat material: for phones that cannot afford the frost ─────────────
+   Same palette, same light, no per-frame blur. Chosen by src/lib/perf.ts from
+   memory, cores, Save-Data and the connection, or asked for by the platform. */
+html[data-perf='low'] .glass,
+html[data-perf='low'] .glass-deep,
+html[data-perf='low'] .glass-line {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-perf='low'] .glass {
+  background: rgba(18, 18, 22, 0.94);
+}
+html[data-perf='low'] .glass-deep {
+  background: rgba(12, 12, 15, 0.97);
+}
+html[data-perf='low'] .grain::after {
+  display: none;
+}
+/* A blurred copy behind the letterbox is a filter over a full-size image: worth
+   it on a hero, not worth a millisecond on a phone. The flat material drops it. */
+html[data-perf='low'] [data-backdrop] {
+  display: none !important;
+}
+html[data-perf='low'] .page-enter,
+html[data-perf='low'] .fade-in,
+html[data-perf='low'] .rise-in {
+  animation-duration: 0.18s;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass-deep,
+  .glass-line {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: rgba(16, 16, 20, 0.95);
+  }
+  .grain::after {
+    display: none;
   }
 }

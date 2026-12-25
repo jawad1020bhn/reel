@@ -2,12 +2,12 @@ import { ArrowLeft, Folder, Pencil, Play, Plus, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import { GlassSlideToConfirm } from '@/components/liquid-glass'
-import { toast } from '@/components/liquid-glass/glass-toast'
+import { notify } from '@/lib/notify'
 import { GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogDescription, GlassDialogFooter, GlassDialogTitle } from '@/components/liquid-glass/glass-dialog'
 import { PostTile } from '@/components/PostTile'
 import { EmptyState, SectionHead } from '@/components/ui'
 import type { Post } from '@/data/types'
-import { compact, posterOf, titleOf } from '@/lib/format'
+import { compact, posterOf, smallImage, titleOf } from '@/lib/format'
 import { useRouter, screenPath } from '@/router'
 import { useStore } from '@/store'
 
@@ -99,7 +99,7 @@ export function CollectionsScreen() {
                     aria-label={`Remove ${titleOf(post)} from ${collection.name}`}
                     onClick={() => {
                       dispatch({ type: 'collection:remove', id: collection.id, postId: post.id })
-                      toast.success('Removed from the reel')
+                      notify.success('Removed from the reel')
                     }}
                     className="absolute right-2 bottom-2 z-30 grid size-8 place-items-center rounded-full border border-white/15 bg-black/60 text-ink-muted backdrop-blur transition-colors hover:text-ink"
                   >
@@ -118,10 +118,10 @@ export function CollectionsScreen() {
             successLabel="Deleted"
             onConfirm={() => {
               dispatch({ type: 'collection:delete', id: collection.id })
-              toast.success(`“${collection.name}” deleted`, {
+              notify.success(`“${collection.name}” deleted`, {
                 action: {
                   label: 'Undo',
-                  onAction: () => dispatch({ type: 'collection:restore', collection }),
+                  onClick: () => dispatch({ type: 'collection:restore', collection }),
                 },
               })
               navigate(screenPath.collections())
@@ -148,7 +148,7 @@ export function CollectionsScreen() {
                 variant="solid"
                 onClick={() => {
                   dispatch({ type: 'collection:rename', id: collection.id, name })
-                  toast.success('Reel renamed')
+                  notify.success('Reel renamed')
                 }}
               >
                 Save
@@ -215,9 +215,10 @@ export function CollectionsScreen() {
                     covers.map((post) => (
                       <img
                         key={post.id}
-                        src={posterOf(post) || undefined}
+                        src={smallImage(posterOf(post)) || undefined}
                         alt=""
                         loading="lazy"
+                        decoding="async"
                         className="size-full bg-black object-contain opacity-90"
                       />
                     ))
