@@ -1,241 +1,180 @@
-# XReels
+# XReels — `saves` v2
 
-A local-first, cinematic viewer for your own X (Twitter) bookmarks. Double-click
-`index.html` and it runs — no server, no login, no build step, no sync. The
-library is a JSON export sitting next to the files.
+A private, local-first cinema for your own bookmarks. The library is a JSON export
+sitting next to the app; there is no account, no server, no sync. Playback is
+local, the artwork is the interface, and the chrome is **liquid glass**.
 
-**This file is the whole documentation.** It replaced six separate docs; there is
-nothing else to read.
+This is a from-scratch rebuild of the UI on **React 19 + Vite + Tailwind CSS v4**,
+using [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass) (MIT) for the
+glass controls. The previous vanilla, `file://`-first implementation is kept, frozen,
+under [`legacy/`](legacy/README.md) for reference and rollback.
 
 ---
 
-## 1. Hard constraints — do not break these
+## 1. What changed, and what it costs
 
-These are the decisions the codebase is built around. A change that violates one
-is wrong even if it works:
+| | v1 (legacy) | v2 (this app) |
+|---|---|---|
+| Runtime | vanilla JS (`XR.define`), plain CSS, **no build** | React 19, TypeScript, **Vite build** |
+| Opening it | double-click `index.html` (`file://`) | `npm run dev`, or serve `dist/` |
+| Chrome | flat cinematic surfaces | **Liquid Glass UI** (WebGL2) + CSS glass |
+| Screens | 12 vanilla features | 10 routed screens + viewer overlay + command palette |
+| Tests | 359 unit tests over pure modules | TypeScript gate + data test + jsdom app test |
 
-| Constraint | Why |
-|---|---|
-| **Plain CSS, no bundler, no build step to ship** | `index.html` must work by double-click from `file://`. `src/**/*.ts` is compiled one-for-one to `src/**/*.js` by `tools/ts-build.mjs` and the `.js` files are what load — the checked-in `.js` is always current, so there is nothing to run before opening the page. A bundler would break `file://`. |
-| **`XR.define(name, deps, factory)` modules** | No `import`/`export` — the compile target is one script per module, so `commonjs`/ESM output would change how every file loads. Every new file needs a `.ts`, a compiled `.js`, and a line in `src/manifest.ts`. |
-| **`file://` support stays** | No absolute URLs, no server-only assumptions in the app path. |
-| **The existing CSP stays** | Do not relax it to make something work. |
-| **Eager budget: 604K scripts / 130K styles** | Enforced by `tests/manifest-split.test.mjs`. An addition is paid for by moving something to `lazyFeatures`, not by raising the ceiling. |
-| **No `@layer`, no framework** | Considered and rejected. TypeScript is the source language; see above. |
-| **Media is never cropped** | Landscape clips are letterboxed (`object-fit: contain` + a blurred backdrop), never `cover`. |
-| **`[data-motion="reduce"]`** is honoured by every animation. |
+Honest trade-off: **`file://` is gone.** A React/Vite bundle needs an origin, and the
+glass engine needs a canvas it is allowed to read. Data still never leaves the
+browser, and the build output is a static folder that any host can serve.
 
-## 2. Architecture
+## 2. Run it
 
-Seven layers, enforced by `tools/lint-deps.mjs` (`npm run check`). A module's
-name prefix **is** its layer, and dependencies may only point downward:
-
-```
-core.        pure logic, no DOM, no storage          (22 modules)
-app.ports    interfaces the app needs               (10 binds in src/boot.ts)
-app.         services: catalog, activity, prefs…     (18)
-infra.       concrete implementations               (15)
-ui.          reusable widgets                       (26)
-shell.       boot, layout, routing                  (8)
-features.    screens; may not import each other     (15)
+```bash
+npm install          # dev-only toolchain + React + UI SDK
+npm run dev          # http://localhost:5173
+npm run build        # tsc --noEmit && vite build → dist/
+npm run preview      # serve dist/ (a deployment build: the passcode gate applies)
+npm test             # typecheck + data test + jsdom app test
 ```
 
-- **Ports** are bound once in `src/boot.ts` (`app.ports.storage` → `infra.storage.auto`).
-  Swapping an implementation = changing one bind line.
-- **Features** register a manifest (`{ id, title, icon, route, mount, unmount }`).
-  A feature in `lazyFeatures` is fetched on first navigation; the outlet shows a
-  skeleton meanwhile. Features talk only through `app.nav`, the event bus, and
-  `app.*` services.
-- **Boot order** (`src/shell/app.ts`): storage → prefs → theme → activity →
-  unreachable (media verdicts, before the first query) → lock → catalog data →
-  features → layout → router → outlet.
-- **Tests** load modules in a VM with a tiny `XR` shim (`tests/helpers/xr.mjs`).
-  Pure logic lives in dependency-free modules precisely so it can be tested this way.
-
-### The performance rules
-
-- **A screen pays only for itself.** Shell + Watch are eager; Discover, Library,
-  Import, Collections, Creators, Insights, History, Settings, Viewer, Unreachable
-  and the palette are in `lazyFeatures` and fetched on first navigation. A feature
-  in that list may also carry shared modules it needs (`ui.rail` ships with
-  Discover; `ui.masonry`/`ui.tiles`/`ui.pullToShuffle` with the four grid screens).
-- **An addition to first paint is paid for by moving something out**, not by
-  raising the ceiling in `tests/manifest-split.test.mjs`. Historic moves that
-  bought the current headroom are recorded next to that constant.
-- **Only what moves gets a layer.** `.cell` reserves `will-change: transform` on
-  the active cell and during a drag — not on all three mounted cells all session.
-- **Artwork decodes off the main thread** and at the right priority: `decoding="async"`
-  everywhere, `loading="lazy"` for grids, `fetchpriority` low→high on the cell
-  that becomes active. Never `lazy` for the next post's poster: that defers it to
-  exactly the moment of the swipe.
-- **A scan may only call a post dead after probing it.** Two rules, both learned from
-  real hidden posts: a `.m3u8` is never handed to a `<video>` (Chromium errors on a
-  format hls.js plays), and when `hlsFirst` says the player uses the playlist, the
-  guessed mp4 ladder is not evidence — the poster decides, and no poster at all is
-  "no answer", never "dead". A stored 404 is also never undone by a later timeout; the
-  merge rule in `policy.summarise` applies across scans, not just within one.
-- **Unreachable is a filter, never a deletion.** A post is out of the feeds while
-  the switch is on and the last scan called its media dead; stars, collections and
-  progress survive and the post is still openable. Posts never scanned are never
-  excluded.
-- Long lists use `content-visibility: auto` **with** an accurate
-  `contain-intrinsic-size`, or the scrollbar jumps.
+`npm run dev` reads the library from `data/` in the repository (see §3) and skips the
+deployment passcode unless you ask for it with `?gate=1`.
 
 ## 3. Data
 
-One library, spread over files. All are optional; absent files are normal.
+All files are optional; absent files are normal. Nothing is copied into Git twice:
+a Vite plugin streams these paths in dev/preview and copies them into `dist/` on
+build.
 
 | File | Read when |
 |---|---|
-| `data/x-posts.json` | the main X bookmarks export — `{ export_version, bookmarks: [...] }` |
-| `data/x-posts2.json` … `data/x-posts24.json` | **continuations**. Every number in the window is probed in parallel and every file that answers is merged by post id. **The numbers do not have to be consecutive** — drop in `x-posts13.json` and it is read. |
-| `data/r-posts.json` | Reddit saved posts — `{ export_version, posts: [...] }` |
-| `data/posts.js` | optional `window.XREELS_DATA = …` wrapper, the only path that works from `file://` |
+| `data/x-posts.json` | the main X bookmark export (`{ export_version, bookmarks: [...] }`) |
+| `data/x-posts2.json` … `x-posts24.json` | **continuations** — every number in the window is probed in parallel; the numbers need not be consecutive |
+| `data/r-posts.json` | Reddit saved posts (`{ export_version: 2, posts: [...] }`) |
+| any dropped `.json` | Import screen: X, Reddit, the app's own `saves-…` export, or a plain array of posts |
 
-- Over http(s) the app fetches the JSON directly; from `file://` it must be
-  `data/posts.js` (fetch is unavailable).
-- Merging is by post id; the most recent capture wins. A broken continuation file
-  is skipped with a warning; a broken main file is an error.
-- Formats are detected in `src/core/adapters/registry.ts`. A new export format =
-  one new adapter file. XDash, Reddit and XReels readers stay eager for automatic startup; the
-  less-common Twitter, Chrome, API v2 and generic readers load with the lazy Import
-  route (or on startup only if the first adapters cannot identify `data/posts.js`).
-  If an error message names `docs/DATA-FORMATS.md`, it means this table — that file
-  does not exist.
-- `xextension/` is a **separate Chrome extension** that produces these exports. It
-  is not part of the app and the app never loads it.
+Merging is by post id; the most recent capture wins, and an older capture fills in
+media the newer one lost. Adapters live in `src/data/adapters.ts`; the loader and
+merge in `src/data/catalog.ts`.
 
-## 4. Commands
+Dropped files are merged into the session only (not persisted). The shipped library
+is re-read on every load and on **Rescan**.
 
-```bash
-npm run check        # tsc typecheck + lint-deps (layers + manifest) + lint-mobile. The gate. Judge by exit code.
-npm run test:unit    # 359 unit tests, no browser needed. The other gate.
-npm run ts:build     # tsc → src/**/*.js (one .js per .ts, same paths). Run after editing a .ts.
-npm run test:ui      # needs IMPECCABLE_BROWSER=/path/to/chrome — synthetic media, real touch, a11y
-npm run audit:ui     # rendered design scans (serve the app first); --static for CSS-only
-npm run site:password -- "pw"   # set the deployment password (salted SHA-256 into site.config.js)
-npm run site:hours              # configure the password's opening hours
+## 4. Screens
+
+| Route | What it is |
+|---|---|
+| `#/watch` | The cinema: one post at a time, swipe / J / K / arrows, glass rail (star, reel, mute, original, full screen), progress, media pager |
+| `#/discover` | Feature, **slide-to-shuffle**, keep-watching, fresh finds, creators, tags |
+| `#/library` | Masonry of every saved post, kind/source filters, sort (glass select), search, infinite scroll |
+| `#/collections` | Reels: create, rename, remove, play, **slide to delete** |
+| `#/creators`, `#/creator/:handle` | Everyone you keep, and one creator's shelf |
+| `#/insights` | Counts, captures per month, media mix, top creators, replays, tags |
+| `#/history` | Watch log grouped by day, progress, filters, **slide to clear** |
+| `#/import` | Drop zone, file list, rescan, skipped files |
+| `#/settings` | Playback switches + volume lens, motion/ambience, density, opening screen, device data |
+| `#/unreachable` | Posts whose media failed: filter switch, restore, re-probe the CDN |
+| `⌘K` / `/` | Command palette: sections, posts, creators, actions |
+
+## 5. The glass
+
+`src/components/liquid-glass/` is the upstream kit, **vendored verbatim** (files +
+`controls/`) from `bilalgursen/liquid-glass` at the commit recorded in
+`src/components/liquid-glass/VENDORED.md`. Do not edit it: customise through props,
+`className` and CSS variables. It draws its glass in WebGL2 and falls back to plain
+frosted panels without it.
+
+Used here: `GlassTabBar` (the dock), `GlassTabs` (filters/sorts), `GlassCard`
+(panels, the passcode), `GlassButton`, `GlassActionButton`, `GlassSlideToConfirm`
+(deliberate destructive actions), `GlassDialog`, `GlassToaster`, `GlassMenu`,
+`GlassSelect`, `Switch`, `RangeSlider`.
+
+Chrome that is pressed all session (header, chips, tiles' labels) wears `.glass` —
+the same material in CSS. That keeps a grid of 54 tiles from asking for 54 WebGL
+canvases, and keeps the artwork the brightest thing on screen.
+
+## 6. Design law
+
+- **"The Private Cinema", now in glass.** Near-black (`#08080a`), crimson `#e50914`
+  for fills and marks, `--accent-text` `#ff6b74` for crimson text.
+- **Media is never cropped.** Every still and clip is letterboxed on a blurred copy
+  of itself (`object-fit: contain`), in grids and in the player.
+- Type: **Bebas Neue** (display), **Geist** (body), **Geist Mono** (labels), all
+  self-hosted from `public/fonts/`.
+- One motion curve, `cubic-bezier(.22,1,.36,1)`; the kit has its own springs.
+- No `:active` scale on chrome; colour and opacity answer a press.
+- `prefers-reduced-motion` and the **Reduce motion** switch (written to
+  `<html data-motion>`) both quiet every animation, including the kit's.
+- Functional text ≥ 11 px; icon-only controls carry `aria-label`; focus ring is one
+  crimson ring.
+
+## 7. Layout
+
+```
+index.html              shell, CSP, splash, fonts
+src/main.tsx            React entry
+src/App.tsx             gate → router → store → shell (header, dock, palette, toaster)
+src/shell/              Header, TabBar, Palette, Gate, ErrorBoundary
+src/screens/            one file per screen (+ shared dialogs)
+src/components/         Media (poster/video/HLS), PostTile, Rail, ui primitives, Ambience
+src/components/liquid-glass/   vendored kit (do not edit)
+src/data/               types, adapters, catalog loader/merge
+src/store.tsx           prefs, stars, reels, history, seen, unreachable + library
+src/router.tsx          hash router with direction
+src/lib/format.ts       compact numbers, durations, relative dates, media helpers
+public/fonts/           Bebas Neue, Geist, Geist Mono
+data/, vendor/, assets/ served as-is; copied into dist/ on build
+tests/                  data test + jsdom app test (esbuild-wrapped, no test runner)
+legacy/                 the v1 vanilla app, frozen
 ```
 
-`npm ci` installs **dev-only** browser test tools (puppeteer-core, axe-core) and
-`typescript` — they are not app dependencies. Nothing is bundled; nothing ships
-from `node_modules`. The compiler is a dev tool: `src/` holds the `.ts` source and
-its build output, so the page runs with no toolchain at all.
+Routing is hash-based, so any static host serves the build without rewrites.
+State lives in one reducer, persisted under `saves.v2.state` in `localStorage`.
 
-## 5. Design law
+## 8. The deployment passcode (optional)
 
-- **"The Private Cinema."** Near-black surfaces (`#000` / `#18181b`) because the
-  artwork is authored for black. Large artwork, thin chrome.
-- Fonts: **Bebas Neue** (display, never faux-bolded), **Geist** (body), **Geist
-  Mono** (labels/keys). Self-hosted in `styles/fonts/`.
-- One motion curve: `cubic-bezier(.22,1,.36,1)`; fast out ~200ms, long settle ~550ms.
-- Crimson `#e50914` (`--accent`) is for **fills, borders and marks only**. Crimson
-  *text* must use `--accent-text` (`#ff6b74`) — `#e50914` only reaches 4.2:1 on
-  near-black. Some older notes call this token `crimson-tint`; that custom
-  property does not exist. Use `--accent-text`.
-- No light theme, no accent picker, no gradient text, no card-in-card, no modal
-  when an inline surface exists. Functional text ≥ 11px; touch targets ≥ 44×44.
-- Palette lives in `styles/tokens.css`; text/keys **use the tokens, never hex**.
-  The ones that matter: `--accent` `#e50914`, `--accent-text` `#ff6b74`,
-  `--bg` `#000`, `--bg-2` `#18181b`, `--ink` `#f8f8f8`, `--ink-muted` `#9b9b9b`,
-  `--line` `#222`, `--warn` `#ffb547`, `--teal` `#54b9c5`.
-- **Anti-references** (these are the failure modes): generic SaaS dashboard,
-  clutter of a bookmark manager (link tables, checkbox toolbars), cheap hacker
-  terminal (neon green, scanlines), gradient text, glassmorphism by default,
-  identical icon-card grids, modal-first thinking.
-- **The media is the interface.** If a screenshot's brightest zone is not the
-  artwork, the chrome is wrong.
-- **One press state, and it is quiet.** A tap answers with a colour lift
-  (`background-color`), never a ripple, never a squeeze. No `:active` scale
-  anywhere — `tools/lint-mobile.mjs` fails a build that reintroduces one. On top
-  of artwork (the player rail, the viewer rail) the answer is colour or opacity
-  only, because a 5% shrink over playing video is visible as a wobble in the
-  clip. Hover lift is pointer-only: `[data-hover="on"]` gates every
-  `translateY`, or a tapped card stays lifted until something else is pressed.
-  A tile answers with a 10% dim of its artwork, which costs no layout.
-- **Navigation has a direction.** `data-nav-dir` (`forward`/`back`) and `data-nav-kind`
-  (`push`/`tab`) are set on `<html>` before `startViewTransition`. A push slides the new
-  page in over the old one (which only dims); Back is the mirror image; a move between
-  two dock tabs fades through with no overlap. Never a cross-fade — two semi-transparent
-  pages is a double-exposure dip and the single clearest "this is a website" tell. The
-  router owns the direction (`hashchange` cannot tell a Back from a tap; `popstate` can).
-- **A page enters already painted.** `page-in` and `page-vt-in` never start at
-  `opacity: 0`: a blank frame is what a page *refresh* looks like, and that is the
-  difference between an app switch and a website. The entrance is an 8px settle.
-  Guarded by `lint-mobile` (13b). The outgoing snapshot may fade; it must not scale.
-- **Nothing replaces a mounted page until a chunk has plainly been slow.** The old
-  page holds for 400ms before a skeleton appears, because a skeleton is a third
-  visual state and a warm chunk used to flash one. The three dock destinations are
-  also prefetched on idle so the first tap on them has no fetch at all.
-- **MediaSession is the lock screen, not a bonus.** `core/media/actions.js` owns the
-  action list and `mount()` returns what it bound so teardown can null exactly
-  that — never a second hand-written list. `seekto` is required for Android to make
-  the scrubber draggable, and `setPositionState` is pushed on load and on progress
-  so the bar is never empty. Tests: `tests/media-actions.test.mjs`.
-- **Haptics are punctuation, not punctuation-per-tap.** Only a committed,
-  deliberate action buzzes: a saved post (15ms), a landed swipe (8ms), the pill
-  arming (8ms). Never the *release* of a gesture that already buzzed on arming.
-- Accessibility is not optional: `prefers-reduced-motion`, keyboard operation,
-  WCAG AA on text over media (scrims are part of the system), `aria-label` on
-  every icon-only control, visible focus ring (one focus language).
+`site.config.js` carries only a salted SHA-256 digest, never a password. The gate
+hashes what you type with `crypto.subtle` and compares. Nothing about the unlock is
+stored, and `closed: true` closes the library outright.
 
-## 6. Deployment
+Set it with the legacy tool (it writes the same file):
 
-Static host serves the folder. Nothing is built.
+```bash
+node legacy/tools/set-site-password.mjs "your password"
+```
 
-**`site.config.js`** carries only a salted SHA-256 digest, never a password. Set it
-with `npm run site:password -- "pw"`. The same file can:
+**Not ported:** the opening-hours calendar (`legacy/src/core/availability.ts`). The
+gate accepts the right passcode at any time. The honesty note still applies: a
+client-side gate stops casual visitors, not anyone who fetches `data/x-posts.json`
+directly.
 
-- **close the library entirely** (`closed: true`) — nothing boots, no passcode is
-  asked, no dataset is fetched, anywhere including local `file://`. Only
-  `npm run site:password -- "new pw" --reopen` opens it again.
-- **restrict the password to opening hours** (`availability`, derived
-  deterministically from the digest — `npm run site:hours` shows the calendar).
+## 9. Testing
 
-**The password gate is not access control.** It lives in the browser: anyone who
-knows the path can fetch `data/x-posts.json` directly and the prompt never runs for
-them. To actually protect the data, either keep the export out of the deployment
-(import it by drag-and-drop instead), or put a real server-side gate in front
-(hosting-level auth / WAF). Pushing a password does not un-publish an export that
-is already in git history.
+```bash
+npm run typecheck   # strict TS across the app and the vendored kit
+npm run test:data   # adapters + catalog merge against the real 13 MB export
+npm run test:app    # jsdom: mounts every screen, opens the palette, flips a switch
+```
 
-Permanent "delete from library" needs the serverless function in `api/` and these
-environment variables:
+Both tests bundle TypeScript with the esbuild that ships inside Vite — no test
+runner, no extra dependency. The app test fails on any React error or warning other
+than jsdom's own "no canvas/WebGL" notices.
 
-| Variable | Meaning |
-|---|---|
-| `LIBRARY_GITHUB_TOKEN` | fine-grained token, **Contents: Read and write** on the library repo |
-| `LIBRARY_GITHUB_REPOSITORY` | `owner/repo` holding the live dataset |
-| `LIBRARY_GITHUB_BRANCH` | exact branch; no default |
-| `LIBRARY_DELETE_PASSWORD` | separate deletion password, ≥16 chars |
-| `LIBRARY_DATA_PATH` | optional: `data/x-posts.json` (default) or `data/posts.js` |
+## 10. Known edges
 
-Deletion edits every continuation file that holds the post and commits a ledger, so
-the post cannot return when files are merged.
+- **Not verified in a browser here.** The sandbox this was built in has no Chrome
+  and no WebGL, so the glass is verified by type-checking, the production build and
+  the jsdom test — not by eye. Feel the springs before shipping.
+- The WebGL glass needs `prefers-reduced-motion` **off** to animate; it degrades to
+  frosted panels where WebGL2 is unavailable.
+- **Unreachable** is a client-side probe of the poster image, not the full CDN scan
+  of v1. It flags, never deletes, and the filter can be switched off.
+- **Deletion** (`api/library.js` GitHub commit flow) lives in `legacy/` and is not
+  wired to v2.
+- The service worker, the manifest, and Live Mode are not ported; the app is a
+  static bundle.
+- Dropped imports do not survive a reload.
 
-**When something looks wrong:**
+## 11. Credits
 
-| Symptom | Cause |
-|---|---|
-| Page only says "Closed." | `closed: true` — reopen with `--reopen`, restore the dataset |
-| Opens without asking | empty `hash`, or the change was never redeployed |
-| Right password refused ("closed right now") | opening hours are on — check `npm run site:hours` |
-| Asks again after every reload | expected; nothing about the unlock is stored |
-| Blank page / red error | a file failed to load — the error names file and line |
-
-The shipped `site.config.js` has an empty hash on purpose: double-clicking
-`index.html` keeps working with no prompt and no network.
-
-## 7. Known rough edges
-
-- **Nothing was verified on physical hardware.** The mobile work is pinned by
-  static guards (`tools/lint-mobile.mjs`) and unit tests, not by a device. Treat
-  touch behaviour as unproven until it is felt.
-- **The live-media scan cannot be unit tested** — it probes real CDNs. Its
-  decision logic is tested; its network behaviour is not.
-- `sw.js` `VERSION` (`v5`) only changes when the cache contract changes; bumping
-  it alone does nothing useful.
-- A few error messages still name paths for a format doc that this README
-  replaced; the shapes are in §3.
-- `src/core/availability.ts` (the passcode's opening hours) is deliberately
-  involved and has its own tests — read them before touching it.
+- Liquid Glass UI — [bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass), MIT.
+- UI SDK (`@ui-sdk/core`, `@ui-sdk/react`) — Apache-2.0, pinned to one beta version.
+- Bebas Neue, Geist and Geist Mono, self-hosted under their open licences.
