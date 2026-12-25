@@ -1,73 +1,43 @@
-# Agent guide — XReels / `saves` v2
+# XReels agent guide
 
-Read `README.md` first; it is the whole documentation (stack, data, routes, design
-law, tests, known edges). Then read the module you are about to change.
+## Working method
 
-## The shape of the app
+No third-party methodology plugin. Work directly, and let the repository's own
+conventions decide the process:
 
-- **React 19 + Vite + Tailwind CSS v4.** `src/main.tsx` mounts `App` inside a
-  root `ErrorBoundary` and hands the boot splash over; `App` is gate → router →
-  store → shell. Anything that must happen even when the passcode keeps the app
-  closed belongs in `main.tsx`/`App`, not in a screen.
-- **Screens are files in `src/screens/`**, one per route, registered in
-  `src/router.tsx` (`SCREENS`) and rendered by the `switch` in `src/App.tsx`.
-  Adding a screen means touching both, plus `DESTINATIONS` in
-  `src/components/ui.tsx` if it belongs in the nav.
-- **State is one reducer** in `src/store.tsx` (`prefs`, `stars`, `collections`,
-  `history`, `unreachable`, `seen`) persisted to `localStorage` under
-  `saves.v2.state`. Add a field = add it to `State`, `initialState`, the reducer and
-  the hydrate sanitiser. Bump `version` if an old record would break a new shape.
-- **Data is read, never bundled**: `src/data/catalog.ts` probes `data/x-posts*.json`
-  and `data/r-posts.json`; adapters in `src/data/adapters.ts` produce `Post`.
-  A new export format = one new branch in `parseExport` and a test in
-  `tests/data.test.ts`.
-- **The kit in `src/components/liquid-glass/` is vendored verbatim.** Never edit it.
-  See its `VENDORED.md`. Use its props; if a component is missing, add a thin wrapper
-  in `src/components/`, not a fork.
+- **Read `README.md` before writing.** It is the whole documentation now: constraints,
+  layers, data, commands, design law, deployment. Then read the module you are about to
+  change.
+- **Test what you decide.** Anything with a decision in it — a gesture, a filter, a rule —
+  goes in a pure module with a test that calls it, rather than being provable only by
+  clicking. `npm run test:unit` is the gate; `tools/lint-*.mjs` behind `npm run check`.
+- **Say what was not verified.** If a change is real only on a device, say so in the PR.
 
-## Rules that keep the UI honest
+## Frontend craft: Impeccable
 
-- **Media is never cropped.** Use `Poster` / `VideoPlayer` from
-  `src/components/Media.tsx`; they letterbox on a blurred copy.
-- **Glass is for interactions, not for every box.** A grid of tiles uses `.glass`
-  (CSS) or nothing; kit components (WebGL) belong on chrome and deliberate actions.
-  A screen with fifty canvases is a bug, not a look.
-- **One press state.** Colour and opacity only; no `:active` scale.
-- **Reduced motion is honoured twice**: `prefers-reduced-motion` in CSS and the
-  `Reduce motion` preference written to `<html data-motion>`.
-- **Icon-only controls carry `aria-label`**; touch targets ≥ 40 px; functional text
-  ≥ 11 px.
-- **Palette tokens, not hex**, in app code (`text-ink`, `bg-cinema-2`,
-  `border-accent/60`). Hex is allowed only inside the kit's own files and the
-  aurora/ambience gradient.
-- **The splash belongs to the boot.** `src/shell/splash.ts` fades `#boot-splash`
-  from `main.tsx` and from `App`; it must never be a screen's job — the gate can
-  hold every screen back, and a splash left in front of the passcode form looks
-  exactly like a hung deployment. `index.html` also carries a 12 s failsafe and
-  `pointer-events: none`, so the splash can never block a click.
-- **An unreadable library is a state, not a spinner.** `loadCatalog` aborts a
-  stalled request and names the missing file; `App` renders `LibraryUnreadable`
-  with a retry instead of an empty cinema.
-- **Destructive actions are deliberate**: `GlassSlideToConfirm`, or a `GlassDialog`
-  with the destructive choice last. Never a bare one-click delete.
+For frontend work, use the installed **Impeccable 4.6.0** skill:
+.claude/skills/impeccable/SKILL.md`. Read `README.md` §5 first.
+For mobile changes, load its `reference/adapt.md`; for final refinements, load
+`reference/polish.md`. Preserve the Private Cinema direction unless the user
+explicitly asks to replace it. Do not regenerate the existing product/design
+files as a setup step.
 
-## Verify
+- App runtime stays vanilla JavaScript (`XR.define`) and plain CSS, with no
+  build step. New app files must be registered in `src/manifest.js`.
+- Keep `file://` support and the existing CSP. Live Mode is optional and is not
+  configured here; do not silently relax CSP to enable it.
+- `npm run check` verifies the layer rules and the mobile contract. Judge it by exit code.
+- `npm ci` installs **dev-only** browser test tools, not app dependencies.
+- `IMPECCABLE_BROWSER=/path/to/chrome npm run test:ui` runs isolated synthetic
+  media tests, real touch input in Chromium, and scoped accessibility checks.
+- Serve the project, then run `npm run audit:ui`; point `IMPECCABLE_BROWSER` at
+  Chrome/Chromium. Static-only: `npm run audit:ui -- --static`. A failed URL
+  scan is an incomplete audit, not a pass.
+- Keep `.audit/`, browser binaries, private library exports, and local agent
+  state out of Git. Only deliberate brand-font exceptions are configured.
 
-```bash
-npm run typecheck   # strict TS, app + vendored kit
-npm run test:data   # adapters + merge against the real export
-npm run test:app    # jsdom: the gate opens, every screen mounts, palette opens, a switch reaches <html>
-npm run build       # production bundle + static copy of data/, vendor/, assets/
-```
+Nothing was verified on physical hardware; see README.md §7.
 
-The gates to judge by exit code are `npm test` and `npm run build`.
+## Third-party skills
 
-## Environment notes
-
-- The sandbox this was rebuilt in has **no browser and no WebGL**, so the glass is
-  verified by type-checking, the build and jsdom only. If you change a screen, say
-  what you could not see.
-- `data/` (13 MB) is user content: keep it out of code changes and out of the
-  bundle. The Vite plugin serves it in dev and copies it into `dist/` on build.
-- UI SDK is a beta pinned to one exact version together with the kit. Bump both at
-  once, or neither.
+- `impeccable` (Apache-2.0) — `.claude/skills/impeccable/`. License ships with it.
