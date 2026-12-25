@@ -14,14 +14,18 @@ import { LibraryScreen } from '@/screens/Library'
 import { SettingsScreen } from '@/screens/Settings'
 import { UnreachableScreen } from '@/screens/Unreachable'
 import { WatchScreen } from '@/screens/Watch'
-import { LibraryLoading } from '@/screens/shared'
+import { LibraryLoading, LibraryUnreadable } from '@/screens/shared'
 import { ErrorBoundary } from '@/shell/ErrorBoundary'
 import { Gate } from '@/shell/Gate'
+import { handOffBootSplash } from '@/shell/splash'
 import { Header } from '@/shell/Header'
 import { Palette } from '@/shell/Palette'
 import { TabBar } from '@/shell/TabBar'
 
 export function App() {
+  /* Above the gate: a passcode screen is still a painted app, not a splash. */
+  useEffect(() => handOffBootSplash(), [])
+
   return (
     <Gate>
       <RouterProvider>
@@ -49,20 +53,8 @@ const TITLES: Record<string, string> = {
 
 function Cinema() {
   const { route, navigate } = useRouter()
-  const { preferences, loading, posts, progress } = useStore()
+  const { preferences, loading, posts, progress, catalog, reload } = useStore()
   const [palette, setPalette] = useState(false)
-
-  /* The splash in index.html hands the first frame over as soon as React has
-     painted; the in-app loader then reports the export being read. */
-  useEffect(() => {
-    const splash = document.getElementById('boot-splash')
-    if (!splash) return
-    const frame = requestAnimationFrame(() => {
-      splash.classList.add('is-done')
-      window.setTimeout(() => splash.remove(), 420)
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [])
 
   useEffect(() => {
     document.documentElement.dataset.motion = preferences.reduceMotion ? 'reduce' : 'full'
@@ -126,13 +118,24 @@ function Cinema() {
   })()
 
   const firstRead = loading && posts.length === 0
+  /* Nothing read and something said so: an export that is missing, blocked or
+     unreachable deserves a retry instead of an empty library. */
+  const unreadable = !loading && posts.length === 0 && catalog.errors.length > 0
 
   return (
     <div className="relative min-h-dvh">
       <Ambience />
       {!watch && <Header onSearch={() => setPalette(true)} />}
       <main className={watch ? '' : 'pt-24 md:pt-28'}>
-        <ErrorBoundary>{firstRead && !watch ? <LibraryLoading label={progress.label} done={progress.done} total={progress.total} /> : screen}</ErrorBoundary>
+        <ErrorBoundary>
+          {unreadable ? (
+            <LibraryUnreadable errors={catalog.errors} onRetry={reload} />
+          ) : firstRead && !watch ? (
+            <LibraryLoading label={progress.label} done={progress.done} total={progress.total} />
+          ) : (
+            screen
+          )}
+        </ErrorBoundary>
       </main>
       <TabBar />
       <Palette open={palette} onClose={() => setPalette(false)} />

@@ -141,13 +141,36 @@ process.on('uncaughtException', (error) => {
   process.exit(2)
 })
 
-const { createRoot } = await import('react-dom/client')
-const { createElement, StrictMode } = await import('react')
-const { App } = await import('../src/App')
+/* A deployment carries a passcode, so the gate is the first thing a visitor sees.
+   The boot splash has to be handed over from the boot: if a screen owns it, a gated
+   deployment sits on "Opening your library" over the passcode form forever. */
+const PASSCODE = 'hunter2'
+const SALT = 't3st-salt'
+const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${SALT}:${PASSCODE}`)))]
+  .map((byte) => byte.toString(16).padStart(2, '0'))
+  .join('')
+;(window as any).XREELS_SITE = { closed: false, salt: SALT, hash: digest, hint: '', title: 'saves' }
+window.history.replaceState({}, '', '/?gate=1')
+
+const splashNode = window.document.createElement('div')
+splashNode.id = 'boot-splash'
+splashNode.innerHTML = '<div class="bs-wrap"><p class="bs-label">Opening your library</p></div>'
+window.document.body.appendChild(splashNode)
+
+const type = (field: HTMLInputElement | HTMLTextAreaElement, value: string): void => {
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')!.set!
+  setter.call(field, value)
+  field.dispatchEvent(new window.Event('input', { bubbles: true }))
+}
+
+const submitForm = (form: HTMLFormElement): void => {
+  form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }))
+}
+
+/* The real entry point: ErrorBoundary, splash handoff and App, mounted into #root. */
+await import('../src/main')
 
 const container = window.document.getElementById('root')!
-const reactRoot = createRoot(container)
-reactRoot.render(createElement(App))
 
 const settle = async (ms = 120): Promise<void> => {
   await new Promise((resolve) => setTimeout(resolve, ms))
@@ -157,7 +180,26 @@ const text = (): string => window.document.body.textContent || ''
 
 await settle(900)
 assert.ok(container.childElementCount > 0, 'the app mounted')
-assert.match(text(), /WatchDiscoverLibrary/, 'the dock is on screen')
+
+/* The gate, not the app: the splash still has to be gone. */
+const splashLeft = window.document.getElementById('boot-splash')
+assert.equal(!splashLeft || splashLeft.classList.contains('is-done'), true, 'the boot splash is handed over even while the gate is closed')
+assert.match(text(), /one passcode away/i, 'the passcode gate renders')
+assert.equal(text().includes('WatchDiscoverLibrary'), false, 'the dock stays closed until the passcode is entered')
+
+const gateForm = window.document.querySelector<HTMLFormElement>('form')!
+const passcode = window.document.getElementById('site-passcode') as HTMLInputElement | null
+assert.ok(passcode, 'the gate has its field')
+type(passcode!, 'not-the-passcode')
+submitForm(gateForm)
+await settle(320)
+assert.match(text(), /not right/i, 'a wrong passcode is refused')
+
+type(passcode!, PASSCODE)
+submitForm(gateForm)
+await settle(500)
+assert.match(text(), /WatchDiscoverLibrary/, 'the right passcode opens the dock'
+)
 
 const go = async (hash: string): Promise<void> => {
   window.location.hash = hash
@@ -224,6 +266,5 @@ assert.match(text(), /\/ \d/, 'the watch counter is rendered')
 if (problems.length) console.log(problems.slice(0, 6))
 assert.equal(problems.length, 0, 'React reported nothing')
 
-reactRoot.unmount()
-console.log('app ok — every screen mounts, the palette opens, settings reach <html>')
+console.log('app ok — the gate opens, every screen mounts, the palette opens, settings reach <html>')
 process.exit(0)

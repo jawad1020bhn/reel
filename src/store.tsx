@@ -15,7 +15,7 @@ import {
 } from 'react'
 
 import { parseExport } from '@/data/adapters'
-import { importIntoCatalog, loadCatalog, type LoadProgress } from '@/data/catalog'
+import { CATALOG_FILE_COUNT, importIntoCatalog, loadCatalog, type LoadProgress } from '@/data/catalog'
 import type { Catalog, Post } from '@/data/types'
 
 const KEY = 'saves.v2.state'
@@ -241,7 +241,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, undefined, firstRead)
   const [catalog, setCatalog] = useState<Catalog>({ posts: [], files: [], loadedAt: 0, errors: [] })
   const [loading, setLoading] = useState(true)
-  const [progress, setProgress] = useState<LoadProgress>({ done: 0, total: 26, label: 'data/x-posts.json' })
+  const [progress, setProgress] = useState<LoadProgress>({ done: 0, total: CATALOG_FILE_COUNT, label: 'data/x-posts.json' })
   const saveTimer = useRef<number | undefined>(undefined)
 
   useEffect(() => {

@@ -20,6 +20,8 @@ try {
     target: 'node22',
     jsx: 'automatic',
     external: ['jsdom'],
+    /* main.tsx imports the stylesheet; the smoke test wants the app, not the CSS. */
+    loader: { '.css': 'empty' },
     outfile,
     logLevel: 'warning',
     define: {
