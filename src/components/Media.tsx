@@ -202,20 +202,3 @@ export function VideoPlayer({
     </div>
   )
 }
-
-export function DurationBadge({ seconds, kind }: { seconds: number; kind: Media['kind'] }) {
-  if (!seconds && kind === 'photo') return null
-  return (
-    <span className="rounded-full bg-black/65 px-1.5 py-0.5 font-mono text-[9.5px] tracking-[0.08em] text-white/90 backdrop-blur">
-      {kind === 'photo' ? 'PHOTO' : formatSeconds(seconds)}
-    </span>
-  )
-}
-
-function formatSeconds(seconds: number): string {
-  if (!seconds) return 'LOOP'
-  const total = Math.round(seconds)
-  const mins = Math.floor(total / 60)
-  const secs = total % 60
-  return `${mins}:${String(secs).padStart(2, '0')}`
-}

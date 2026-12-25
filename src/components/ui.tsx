@@ -1,8 +1,7 @@
-import { useMemo, type ComponentType, type ReactNode } from 'react'
+import type { ComponentType, ReactNode } from 'react'
 import { Compass, Folder, Grid2x2, History, Play, Settings, Sparkles, Upload, Users, ChartNoAxesColumn } from 'lucide-react'
 
-import { useRouter, screenPath } from '@/router'
-import { useStore } from '@/store'
+import { screenPath } from '@/router'
 
 export type IconType = ComponentType<{ size?: number | string; strokeWidth?: number; className?: string }>
 
@@ -31,38 +30,6 @@ export function Chip({
           ? 'border-accent/60 bg-accent/15 text-ink'
           : 'border-white/10 bg-white/[0.045] text-ink-muted hover:border-white/20 hover:text-ink'
       }`}
-    >
-      {children}
-    </button>
-  )
-}
-
-export function IconButton({
-  label,
-  onClick,
-  children,
-  variant = 'default',
-  className = '',
-}: {
-  label: string
-  onClick?: () => void
-  children: ReactNode
-  variant?: 'default' | 'accent' | 'plain'
-  className?: string
-}) {
-  const tone =
-    variant === 'accent'
-      ? 'bg-accent text-white border-accent/40 hover:bg-[#ff1a25]'
-      : variant === 'plain'
-        ? 'border-transparent bg-transparent text-ink-muted hover:text-ink'
-        : 'border-white/10 bg-white/[0.05] text-ink hover:border-white/20 hover:bg-white/[0.09]'
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-      className={`inline-flex size-10 items-center justify-center rounded-full border backdrop-blur-xl transition-colors duration-200 ${tone} ${className}`}
     >
       {children}
     </button>
@@ -109,16 +76,6 @@ export function Stat({ label, value, hint }: { label: string; value: ReactNode; 
   )
 }
 
-export function Meter({ value, max, tone = 'accent' }: { value: number; max: number; tone?: 'accent' | 'teal' | 'ink' }) {
-  const width = max > 0 ? Math.min(100, Math.max(2, (value / max) * 100)) : 0
-  const colour = tone === 'accent' ? 'bg-accent' : tone === 'teal' ? 'bg-teal' : 'bg-white/60'
-  return (
-    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/8">
-      <div className={`h-full rounded-full ${colour}`} style={{ width: `${width}%` }} />
-    </div>
-  )
-}
-
 export function EmptyState({
   icon: Icon,
   title,
@@ -139,15 +96,6 @@ export function EmptyState({
       {children && <p className="max-w-md text-[13px] leading-relaxed text-ink-muted">{children}</p>}
       {action && <div className="mt-2">{action}</div>}
     </div>
-  )
-}
-
-export function SourceTag({ source }: { source: 'x' | 'reddit' | 'file' }) {
-  const label = source === 'x' ? 'X' : source === 'reddit' ? 'Reddit' : 'File'
-  return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-white/12 bg-black/40 px-2 py-0.5 font-mono text-[9.5px] tracking-[0.14em] text-ink-muted uppercase backdrop-blur">
-      {label}
-    </span>
   )
 }
 
@@ -174,15 +122,3 @@ export const DESTINATIONS: Destination[] = [
   { value: 'unreachable', label: 'Unreachable', path: screenPath.unreachable(), icon: Sparkles, hint: 'Missing media', group: 'more' },
   { value: 'settings', label: 'Settings', path: screenPath.settings(), icon: Settings, hint: 'How it behaves', group: 'more' },
 ]
-
-export function useDestination() {
-  const { route } = useRouter()
-  const { navigate } = useRouter()
-  return useMemo(
-    () => ({
-      current: route.screen,
-      go: (destination: Destination) => navigate(destination.path),
-    }),
-    [navigate, route.screen],
-  )
-}
