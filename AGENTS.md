@@ -17,13 +17,10 @@ law, tests, known edges). Then read the module you are about to change.
   `history`, `unreachable`, `seen`) persisted to `localStorage` under
   `saves.v2.state`. Add a field = add it to `State`, `initialState`, the reducer and
   the hydrate sanitiser. Bump `version` if an old record would break a new shape.
-- **Data is read, never bundled**: `loadShippedLibrary` in `src/data/catalog.ts`
-  probes `data/x-posts*.json` and `data/r-posts.json`; adapters in
-  `src/data/adapters.ts` produce `Post`. A new export format = one new branch in
-  `parseExport` and a test in `tests/data.test.ts`. The reading happens in
-  `catalog.worker.ts` (with an inline fallback), the result is cached in
-  IndexedDB (`cache.ts`) under vite's `__DATA_VERSION__`, and the main window is
-  delivered on its own so the first screen paints early. Keep that order.
+- **Data is read, never bundled**: `src/data/catalog.ts` probes `data/x-posts*.json`
+  and `data/r-posts.json`; adapters in `src/data/adapters.ts` produce `Post`.
+  A new export format = one new branch in `parseExport` and a test in
+  `tests/data.test.ts`.
 - **The kit in `src/components/liquid-glass/` is vendored verbatim.** Never edit it.
   See its `VENDORED.md`. Use its props; if a component is missing, add a thin wrapper
   in `src/components/`, not a fork.
@@ -43,26 +40,6 @@ law, tests, known edges). Then read the module you are about to change.
 - **Palette tokens, not hex**, in app code (`text-ink`, `bg-cinema-2`,
   `border-accent/60`). Hex is allowed only inside the kit's own files and the
   aurora/ambience gradient.
-- **Chrome is CSS, interactions are glass.** The dock, header, menu, toasts,
-  loading/error panels and the passcode card are `.glass`; the kit is for what the
-  visitor touches and then dismisses. Nothing in the boot chunk may import
-  `@/components/liquid-glass` — that pulls the WebGL engine into the first screen
-  (the `Main sections` dock assertion in `tests/app.test.tsx` is the guard for the
-  dock; keep the engine out of `App.tsx`, `Gate.tsx`, `Header.tsx`, `Watch.tsx` and
-  `panels.tsx`).
-- **The cinema is a reel, not a page.** `#/watch` shows media and four actions,
-  nothing else: no caption, no counts, no previous/next buttons, no full-screen
-  overlay (a tap hushes the video, a swipe moves on). Anything that reads as a
-  card or a paragraph belongs in Library, not over the artwork.
-- **Screens are chunks.** They are `React.lazy` in `App.tsx`; the palette is its own
-  chunk, warmed on idle. A new screen = a lazy import there.
-- **Small devices get the flat material.** `src/lib/perf.ts` writes
-  `<html data-perf="low">` from memory/cores/Save-Data before the first paint, and
-  `styles.css` drops `backdrop-filter`, the grain and `[data-backdrop]` copies. Test
-  both modes when touching the material.
-- **Thumbnails are asked for, not scaled.** Any poster in a grid or rail goes through
-  `smallImage()` so X's CDN serves a small rendition; only the cinema uses the full
-  one.
 - **The splash belongs to the boot.** `src/shell/splash.ts` fades `#boot-splash`
   from `main.tsx` and from `App`; it must never be a screen's job — the gate can
   hold every screen back, and a splash left in front of the passcode form looks

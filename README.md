@@ -55,25 +55,14 @@ Merging is by post id; the most recent capture wins, and an older capture fills 
 media the newer one lost. Adapters live in `src/data/adapters.ts`; the loader and
 merge in `src/data/catalog.ts`.
 
-**Reading 13 MB without freezing the page.** Three things, in order:
-
-1. `data/catalog.worker.ts` fetches and `JSON.parse`s the export **in a worker**, so
-   the first frame after the passcode never waits for a parse. Browsers without
-   workers (and the tests) fall back to the same code inline.
-2. The main window is handed over on its own (`onPartial`) and painted, while the
-   continuation files are probed in parallel and merged behind it.
-3. The finished catalog is kept in **IndexedDB** under a hash of the files that Vite
-   injects at build time (`__DATA_VERSION__`). A second visit reads nothing from the
-   network — replace the export and the hash changes, so the copy is thrown away.
-
-Dropped files are merged into the session only (not persisted). **Rescan** ignores
-the cached copy and reads the files again.
+Dropped files are merged into the session only (not persisted). The shipped library
+is re-read on every load and on **Rescan**.
 
 ## 4. Screens
 
 | Route | What it is |
 |---|---|
-| `#/watch` | Reels: full-bleed media, tap to hush, swipe / J / K / arrows for the next, a progress hairline, the handle, and four actions (star, reel, mute, original). No caption, no counts, no chevrons |
+| `#/watch` | The cinema: one post at a time, swipe / J / K / arrows, glass rail (star, reel, mute, original, full screen), progress, media pager |
 | `#/discover` | Feature, **slide-to-shuffle**, keep-watching, fresh finds, creators, tags |
 | `#/library` | Masonry of every saved post, kind/source filters, sort (glass select), search, infinite scroll |
 | `#/collections` | Reels: create, rename, remove, play, **slide to delete** |
@@ -93,31 +82,14 @@ the cached copy and reads the files again.
 `className` and CSS variables. It draws its glass in WebGL2 and falls back to plain
 frosted panels without it.
 
-Used here: `GlassDialog` (the command palette, dialogs), `GlassSelect`,
-`GlassSlideToConfirm` (deliberate destructive actions), `GlassCard`, `GlassTabs`,
-`GlassButton`, `GlassActionButton`, `Switch`, `RangeSlider`, `GlassMenu`,
-`GlassCounter`, `GlassLens`.
+Used here: `GlassTabBar` (the dock), `GlassTabs` (filters/sorts), `GlassCard`
+(panels, the passcode), `GlassButton`, `GlassActionButton`, `GlassSlideToConfirm`
+(deliberate destructive actions), `GlassDialog`, `GlassToaster`, `GlassMenu`,
+`GlassSelect`, `Switch`, `RangeSlider`.
 
-**Chrome is CSS, interactions are glass.** The dock, the header and its menu, the
-toasts, the loading and error panels, the passcode card and every chip and tile
-label wear `.glass` — the same material in CSS. The kit draws what you touch and
-then dismiss. Two reasons:
-
-- a grid of 54 tiles must not ask for 54 WebGL canvases;
-- the dock and the menu used to be WebGL surfaces that re-read the page behind them
-  on every scroll. That was the biggest cost on a phone, and the kit's light
-  material read as a white slab over the dark page. They are plain DOM now.
-
-Because of that split, **the glass engine is not in the boot chunk**: the app opens,
-the passcode works and the cinema plays with no WebGL context at all; the engine
-arrives with the first dialog, select or switch. Bundle: ~287 kB / 90 kB gzip for
-the first screen, the rest in per-screen chunks.
-
-**On a small device it goes flat.** `src/lib/perf.ts` reads `deviceMemory`,
-`hardwareConcurrency`, Save-Data and the connection type before the first paint and
-writes `<html data-perf="low">`. That removes `backdrop-filter`, the film grain, the
-blurred backdrop copy behind the letterbox and the long entrances — same palette,
-no per-frame blur. `prefers-reduced-transparency` does the same thing.
+Chrome that is pressed all session (header, chips, tiles' labels) wears `.glass` —
+the same material in CSS. That keeps a grid of 54 tiles from asking for 54 WebGL
+canvases, and keeps the artwork the brightest thing on screen.
 
 ## 6. Design law
 
@@ -174,25 +146,7 @@ gate accepts the right passcode at any time. The honesty note still applies: a
 client-side gate stops casual visitors, not anyone who fetches `data/x-posts.json`
 directly.
 
-## 9. Performance, and phones
-
-What is done, so nobody re-does it:
-
-| Cost | What it does now |
-|---|---|
-| 13 MB `JSON.parse` on the main thread | worker + IndexedDB cache (section 3) |
-| 688 kB boot bundle | per-screen chunks + lazy palette; ~287 kB first screen |
-| WebGL dock re-snapshotting the page on scroll | CSS dock, no canvas |
-| Kit toaster/menu at boot | CSS toaster and menu; engine loads on first dialog |
-| 4 MP images in 2-column grids | `smallImage()` asks X's CDN for `?name=small` |
-| two images + three `backdrop-blur` chips per tile | one image, solid chips |
-| `blur(40px)` backdrop on 54 tiles | backdrop is opt-in (`<Poster backdrop>`), Watch only |
-| full-size blurred copy behind every video | the `<video>` paints its own poster |
-| `backdrop-filter` everywhere on a cheap phone | `data-perf="low"` → flat material |
-| page zoom-on-focus from small inputs | fields are ≥ 16 px, `touch-action: manipulation` |
-| navigating mid-page keeps the scroll | a new screen starts at the top |
-
-## 10. Testing
+## 9. Testing
 
 ```bash
 npm run typecheck   # strict TS across the app and the vendored kit
@@ -204,7 +158,7 @@ Both tests bundle TypeScript with the esbuild that ships inside Vite — no test
 runner, no extra dependency. The app test fails on any React error or warning other
 than jsdom's own "no canvas/WebGL" notices.
 
-## 11. Known edges
+## 10. Known edges
 
 - **Not verified in a browser here.** The sandbox this was built in has no Chrome
   and no WebGL, so the glass is verified by type-checking, the production build and
@@ -219,7 +173,7 @@ than jsdom's own "no canvas/WebGL" notices.
   static bundle.
 - Dropped imports do not survive a reload.
 
-## 12. Credits
+## 11. Credits
 
 - Liquid Glass UI — [bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass), MIT.
 - UI SDK (`@ui-sdk/core`, `@ui-sdk/react`) — Apache-2.0, pinned to one beta version.

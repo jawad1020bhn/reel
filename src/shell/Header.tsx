@@ -1,6 +1,6 @@
 import { Ellipsis, Search, Shuffle } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
 
+import { GlassMenu, GlassMenuContent, GlassMenuItem, GlassMenuLabel, GlassMenuSeparator, GlassMenuTrigger } from '@/components/liquid-glass/glass-menu'
 import { DESTINATIONS } from '@/components/ui'
 import { useRouter, screenPath } from '@/router'
 import { useStore } from '@/store'
@@ -13,26 +13,6 @@ export function Header({ onSearch }: { onSearch: () => void }) {
   const { state } = useStore()
   const primary = DESTINATIONS.filter((destination) => destination.group === 'dock')
   const secondary = DESTINATIONS.filter((destination) => destination.group === 'more')
-  const [menu, setMenu] = useState(false)
-  const box = useRef<HTMLDivElement | null>(null)
-
-  /* A little menu of links: CSS, not a canvas over the page. Escape closes it and
-     hands the focus back to the button, a tap outside closes it. */
-  useEffect(() => {
-    if (!menu) return
-    const onDown = (event: PointerEvent): void => {
-      if (box.current && !box.current.contains(event.target as Node)) setMenu(false)
-    }
-    const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') setMenu(false)
-    }
-    window.addEventListener('pointerdown', onDown)
-    window.addEventListener('keydown', onKey)
-    return () => {
-      window.removeEventListener('pointerdown', onDown)
-      window.removeEventListener('keydown', onKey)
-    }
-  }, [menu])
 
   const openRandom = (): void => {
     navigate(`${screenPath.watch()}?shuffle=1`)
@@ -101,53 +81,23 @@ export function Header({ onSearch }: { onSearch: () => void }) {
             <Shuffle size={16} />
           </button>
 
-          <div className="relative" ref={box}>
-            <button
-              type="button"
-              aria-label="More sections"
-              aria-haspopup="menu"
-              aria-expanded={menu}
-              onClick={() => setMenu((open) => !open)}
-              className={`glass grid size-12 place-items-center rounded-full transition-colors ${menu ? 'text-ink' : 'text-ink-muted hover:text-ink'}`}
-            >
+          <GlassMenu>
+            <GlassMenuTrigger aria-label="More sections" className="w-12 px-0">
               <Ellipsis size={18} />
-            </button>
-            {menu && (
-              <div
-                role="menu"
-                aria-label="Sections"
-                className="page-enter absolute top-[calc(100%+8px)] right-0 z-50 w-60 rounded-2xl border border-white/10 bg-cinema-2/97 p-1.5 shadow-[0_30px_70px_-30px_rgba(0,0,0,0.95)] backdrop-blur-xl"
-              >
-                <p className="label px-2.5 pt-1.5 pb-1">Sections</p>
-                {secondary.map((destination) => (
-                  <button
-                    key={destination.value}
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setMenu(false)
-                      navigate(destination.path)
-                    }}
-                    className="flex h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-[13px] text-ink-muted transition-colors hover:bg-white/[0.07] hover:text-ink"
-                  >
-                    {destination.label}
-                  </button>
-                ))}
-                <div aria-hidden className="my-1.5 h-px bg-white/8" />
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setMenu(false)
-                    navigate(screenPath.settings())
-                  }}
-                  className="flex h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-[13px] text-ink-muted transition-colors hover:bg-white/[0.07] hover:text-ink"
-                >
-                  {state.collections.length} collections · Settings
-                </button>
-              </div>
-            )}
-          </div>
+            </GlassMenuTrigger>
+            <GlassMenuContent align="end">
+              <GlassMenuLabel>Sections</GlassMenuLabel>
+              {secondary.map((destination) => (
+                <GlassMenuItem key={destination.value} onSelect={() => navigate(destination.path)}>
+                  {destination.label}
+                </GlassMenuItem>
+              ))}
+              <GlassMenuSeparator />
+              <GlassMenuItem onSelect={() => navigate(screenPath.settings())}>
+                {state.collections.length} collections · Settings
+              </GlassMenuItem>
+            </GlassMenuContent>
+          </GlassMenu>
         </div>
       </div>
     </header>
