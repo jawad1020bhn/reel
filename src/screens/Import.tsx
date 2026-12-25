@@ -2,7 +2,7 @@ import { FileJson, RefreshCw, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 
 import { GlassActionButton } from '@/components/liquid-glass'
-import { notify } from '@/lib/notify'
+import { toast } from '@/components/liquid-glass/glass-toast'
 import { compact } from '@/lib/format'
 import { useRouter, screenPath } from '@/router'
 import { useStore } from '@/store'
@@ -22,11 +22,11 @@ export function ImportScreen() {
     for (const file of Array.from(files)) {
       try {
         const result = await importFile(file)
-        notify.success(`${compact(result.posts)} posts from ${file.name}`, {
+        toast.success(`${compact(result.posts)} posts from ${file.name}`, {
           description: `Read as a ${result.adapter} export.`,
         })
       } catch (error) {
-        notify.error(`${file.name} could not be read`, {
+        toast.error(`${file.name} could not be read`, {
           description: error instanceof Error ? error.message : 'Unknown shape',
         })
       }

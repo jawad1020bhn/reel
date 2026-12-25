@@ -1,5 +1,4 @@
-import { createHash } from 'node:crypto'
-import { cpSync, createReadStream, existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { cpSync, createReadStream, existsSync, statSync } from 'node:fs'
 import { extname, join, normalize } from 'node:path'
 
 import tailwindcss from '@tailwindcss/vite'
@@ -7,24 +6,6 @@ import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 
 const ROOT = process.cwd()
-
-/* A hash of the export as it stands now. The app stores its parsed library in
-   IndexedDB under this key, so replacing the files in `data/` invalidates every
-   visitor's copy by itself — no version to remember, no stale library. */
-function dataVersion(): string {
-  const dir = join(ROOT, 'data')
-  if (!existsSync(dir)) return 'none'
-  const hash = createHash('sha256')
-  for (const name of readdirSync(dir).sort()) {
-    hash.update(name)
-    try {
-      hash.update(readFileSync(join(dir, name)))
-    } catch {
-      /* a file that cannot be read simply does not change the version */
-    }
-  }
-  return hash.digest('hex').slice(0, 16)
-}
 
 /* The library export (data/), the optional HLS player (vendor/) and the deployment
    config (site.config.js) are plain files that live beside the app, not modules the
@@ -81,9 +62,6 @@ export default defineConfig({
      dev server must accept whatever Host header it is reached with. */
   server: { host: true, port: 5173, strictPort: false, allowedHosts: true },
   preview: { host: true, allowedHosts: true },
-  define: {
-    __DATA_VERSION__: JSON.stringify(dataVersion()),
-  },
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 4500,

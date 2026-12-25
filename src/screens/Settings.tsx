@@ -4,7 +4,7 @@ import { GlassSlideToConfirm, GlassTabs } from '@/components/liquid-glass'
 import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider'
 import { Switch } from '@/components/liquid-glass/controls/Switch'
 import { GlassSelect } from '@/components/liquid-glass/glass-select'
-import { notify } from '@/lib/notify'
+import { toast } from '@/components/liquid-glass/glass-toast'
 import { DESTINATIONS } from '@/components/ui'
 import { useDerived, useStore } from '@/store'
 
@@ -114,7 +114,7 @@ export function SettingsScreen() {
                 onValueChange={(value) => {
                   if (!value) return
                   patch({ defaultScreen: value as typeof prefs.defaultScreen })
-                  notify.success(`Opens on ${DESTINATIONS.find((entry) => entry.value === value)?.label || value}`)
+                  toast.success(`Opens on ${DESTINATIONS.find((entry) => entry.value === value)?.label || value}`)
                 }}
                 options={DESTINATIONS.map((destination) => ({ value: destination.value, label: destination.label }))}
               />
@@ -130,7 +130,7 @@ export function SettingsScreen() {
                 type="button"
                 onClick={() => {
                   void reload()
-                  notify.success('Rescanning the folder')
+                  toast.success('Rescanning the folder')
                 }}
                 className="rounded-full border border-white/12 bg-white/[0.05] px-3 py-1.5 text-[11.5px] text-ink-muted transition-colors hover:text-ink"
               >
@@ -154,7 +154,7 @@ export function SettingsScreen() {
               type="button"
               onClick={() => {
                 dispatch({ type: 'history:clear' })
-                notify.success('History cleared')
+                toast.success('History cleared')
               }}
               className="h-10 w-full rounded-full border border-white/12 bg-white/[0.05] text-[12.5px] text-ink transition-colors hover:bg-white/10"
             >
@@ -167,7 +167,7 @@ export function SettingsScreen() {
               onConfirm={() => {
                 dispatch({ type: 'reset' })
                 document.documentElement.dataset.motion = 'full'
-                notify.success('Preferences and activity reset')
+                toast.success('Preferences and activity reset')
               }}
             >
               Slide to reset everything on this device
