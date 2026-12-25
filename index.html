@@ -23,17 +23,19 @@
   <script src="/site.config.js"></script>
 
   <!-- Paint the app's own background before the first module runs: the perceived start is
-       the HTML response, not the end of the bundle. shell/Splash takes the node over. -->
+       the HTML response, not the end of the bundle. src/shell/splash.ts hands the node over
+       from main.tsx — from the boot, never from a screen the passcode may hold back. -->
   <style>
     html { background: #08080a; color-scheme: dark; }
     #boot-splash { position: fixed; inset: 0; display: grid; place-items: center; background: inherit;
-      transition: opacity .3s cubic-bezier(.22,1,.36,1); z-index: 9999; }
+      pointer-events: none; transition: opacity .3s cubic-bezier(.22,1,.36,1); z-index: 9999; }
     #boot-splash.is-done { opacity: 0; pointer-events: none; }
     #boot-splash .bs-wrap { display: grid; justify-items: center; gap: 14px; }
     #boot-splash .bs-mark { width: 52px; height: 52px; opacity: .95; animation: bs-pulse 1.7s ease-in-out infinite; }
     #boot-splash .bs-label { font: 500 11px/1.4 "Geist Mono", ui-monospace, monospace;
       letter-spacing: .18em; text-transform: uppercase; color: #75757d; }
     @keyframes bs-pulse { 0%,100% { opacity: .38; transform: scale(.97); } 50% { opacity: 1; transform: scale(1); } }
+    #boot-splash.is-slow .bs-label { color: #ffb547; }
     @media (prefers-reduced-motion: reduce) { #boot-splash .bs-mark { animation: none; } }
   </style>
 </head>
@@ -46,6 +48,18 @@
     </div>
   </div>
   <div id="root"></div>
+  <!-- Failsafe: if the bundle never runs (offline, blocked, an old browser) the splash
+       must not look like progress. It is decorative, so it never blocks a click. -->
+  <script>
+    window.setTimeout(function () {
+      var splash = document.getElementById('boot-splash');
+      var root = document.getElementById('root');
+      if (!splash || splash.classList.contains('is-done') || (root && root.childElementCount)) return;
+      var label = splash.querySelector('.bs-label');
+      if (label) label.textContent = 'Still loading — check your connection';
+      splash.classList.add('is-slow');
+    }, 12000);
+  </script>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

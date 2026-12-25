@@ -5,8 +5,10 @@ law, tests, known edges). Then read the module you are about to change.
 
 ## The shape of the app
 
-- **React 19 + Vite + Tailwind CSS v4.** `src/main.tsx` mounts `App`; `App` is
-  gate → router → store → shell.
+- **React 19 + Vite + Tailwind CSS v4.** `src/main.tsx` mounts `App` inside a
+  root `ErrorBoundary` and hands the boot splash over; `App` is gate → router →
+  store → shell. Anything that must happen even when the passcode keeps the app
+  closed belongs in `main.tsx`/`App`, not in a screen.
 - **Screens are files in `src/screens/`**, one per route, registered in
   `src/router.tsx` (`SCREENS`) and rendered by the `switch` in `src/App.tsx`.
   Adding a screen means touching both, plus `DESTINATIONS` in
@@ -38,6 +40,14 @@ law, tests, known edges). Then read the module you are about to change.
 - **Palette tokens, not hex**, in app code (`text-ink`, `bg-cinema-2`,
   `border-accent/60`). Hex is allowed only inside the kit's own files and the
   aurora/ambience gradient.
+- **The splash belongs to the boot.** `src/shell/splash.ts` fades `#boot-splash`
+  from `main.tsx` and from `App`; it must never be a screen's job — the gate can
+  hold every screen back, and a splash left in front of the passcode form looks
+  exactly like a hung deployment. `index.html` also carries a 12 s failsafe and
+  `pointer-events: none`, so the splash can never block a click.
+- **An unreadable library is a state, not a spinner.** `loadCatalog` aborts a
+  stalled request and names the missing file; `App` renders `LibraryUnreadable`
+  with a retry instead of an empty cinema.
 - **Destructive actions are deliberate**: `GlassSlideToConfirm`, or a `GlassDialog`
   with the destructive choice last. Never a bare one-click delete.
 
@@ -46,7 +56,7 @@ law, tests, known edges). Then read the module you are about to change.
 ```bash
 npm run typecheck   # strict TS, app + vendored kit
 npm run test:data   # adapters + merge against the real export
-npm run test:app    # jsdom: every screen mounts, palette opens, a switch reaches <html>
+npm run test:app    # jsdom: the gate opens, every screen mounts, palette opens, a switch reaches <html>
 npm run build       # production bundle + static copy of data/, vendor/, assets/
 ```
 

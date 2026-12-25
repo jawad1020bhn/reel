@@ -8,6 +8,12 @@ import type { Catalog, CatalogSourceFile, Post } from './types'
 const X_MAIN = '/data/x-posts.json'
 const X_WINDOW = 24
 const REDDIT = '/data/r-posts.json'
+/* Every entry the loader will ask for: the main window, the Reddit save and the
+   continuation files it probes in parallel. */
+export const CATALOG_FILE_COUNT = 1 + 1 + (X_WINDOW - 1)
+/* A request that produces no headers by then is treated as unreachable: the
+   library opens (empty, with the reason) instead of loading forever. */
+const STALL_MS = 25_000
 
 export interface LoadProgress {
   done: number
@@ -16,13 +22,17 @@ export interface LoadProgress {
 }
 
 async function readJson(path: string): Promise<{ json: unknown; bytes: number } | null> {
+  const stop = new AbortController()
+  const timer = setTimeout(() => stop.abort(), STALL_MS)
   try {
-    const response = await fetch(path, { cache: 'no-cache' })
+    const response = await fetch(path, { cache: 'no-cache', signal: stop.signal })
     if (!response.ok) return null
     const text = await response.text()
     return { json: JSON.parse(text), bytes: text.length }
   } catch {
     return null
+  } finally {
+    clearTimeout(timer)
   }
 }
 
@@ -51,7 +61,7 @@ function mergePosts(target: Map<string, Post>, posts: Post[]): void {
  */
 export async function loadCatalog(onProgress?: (progress: LoadProgress) => void): Promise<Catalog> {
   const paths = [X_MAIN, REDDIT, ...Array.from({ length: X_WINDOW - 1 }, (_, i) => `/data/x-posts${i + 2}.json`)]
-  const total = paths.length
+  const total = CATALOG_FILE_COUNT
   let done = 0
   const progress = (label: string): void => {
     done += 1
@@ -77,6 +87,9 @@ export async function loadCatalog(onProgress?: (progress: LoadProgress) => void)
   const posts = new Map<string, Post>()
   const files: CatalogSourceFile[] = []
   const errors: string[] = []
+
+  /* The one file the library cannot open without: name it when it is missing. */
+  if (!('json' in main) || !main.json) errors.push(`${X_MAIN}: could not be read`)
 
   for (const entry of extra) {
     const parsed = parseExport(entry.json, entry.path)
