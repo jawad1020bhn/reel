@@ -1,0 +1,237 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ── self-hosted type ─────────────────────────────────────────────────────── */
+@font-face {
+  font-family: "Bebas Neue";
+  src: url("/fonts/bebas-neue.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist";
+  src: url("/fonts/geist-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("/fonts/geist-mono.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ── the cinema palette ───────────────────────────────────────────────────── */
+@theme {
+  --font-display: "Bebas Neue", "Oswald", "Arial Narrow", sans-serif;
+  --font-sans: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", monospace;
+
+  --color-cinema: #08080a;
+  --color-cinema-2: #101013;
+  --color-cinema-3: #17171b;
+  --color-ink: #f6f6f7;
+  --color-ink-muted: #a3a3ab;
+  --color-ink-faint: #71717a;
+  --color-line: #232328;
+  --color-accent: #e50914;
+  --color-accent-text: #ff6b74;
+  --color-warn: #ffb547;
+  --color-teal: #54b9c5;
+
+  --ease-cinema: cubic-bezier(0.22, 1, 0.36, 1);
+  --radius-glass: 22px;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-cinema);
+  }
+  body {
+    margin: 0;
+    background: var(--color-cinema);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overscroll-behavior-y: none;
+  }
+  ::selection {
+    background: var(--color-accent);
+    color: #fff;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent-text);
+    outline-offset: 3px;
+  }
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* The kit reads these to light its glass on a dark page. */
+  :root {
+    --glass-tint: 0.6;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .label {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    line-height: 1.4;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-ink-faint);
+  }
+  .display {
+    font-family: var(--font-display);
+    letter-spacing: 0.015em;
+    line-height: 0.92;
+    text-transform: uppercase;
+  }
+  .scrim-b {
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.55) 34%, rgba(0, 0, 0, 0) 72%);
+  }
+  .scrim-t {
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.35) 46%, rgba(0, 0, 0, 0) 80%);
+  }
+  .scrim-r {
+    background: linear-gradient(to left, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0) 70%);
+  }
+  .safe-bottom {
+    padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
+  }
+  .safe-top {
+    padding-top: max(env(safe-area-inset-top), 0.5rem);
+  }
+  .page-enter {
+    animation: page-in 0.42s var(--ease-cinema) both;
+  }
+  .fade-in {
+    animation: fade-in 0.3s ease both;
+  }
+  .rise-in {
+    animation: rise-in 0.5s var(--ease-cinema) both;
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0.001;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes shimmer {
+  0% {
+    background-position: -160% 0;
+  }
+  100% {
+    background-position: 260% 0;
+  }
+}
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(229, 9, 20, 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 14px rgba(229, 9, 20, 0);
+  }
+}
+
+/* A film-grain veil over the aurora; keeps the black from banding. */
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.14;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+}
+
+html[data-motion="reduce"] *,
+html[data-motion="reduce"] *::before,
+html[data-motion="reduce"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* Track colour for the native scrollbars inside the app. */
+* {
+  scrollbar-color: #303036 transparent;
+  scrollbar-width: thin;
+}
+
+/* ── CSS glass: the chrome's material ───────────────────────────────────────
+   The kit draws refractive glass in WebGL for the controls that need it. Chrome
+   that is pressed all session (chips, docks, tiles' labels) wears this: the same
+   light, a fraction of the cost. */
+@layer utilities {
+  .glass {
+    background: rgba(20, 20, 24, 0.56);
+    backdrop-filter: blur(22px) saturate(155%);
+    -webkit-backdrop-filter: blur(22px) saturate(155%);
+    border: 1px solid rgba(255, 255, 255, 0.085);
+    box-shadow:
+      0 16px 40px -18px rgba(0, 0, 0, 0.85),
+      inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  }
+  .glass-deep {
+    background: rgba(12, 12, 15, 0.72);
+    backdrop-filter: blur(30px) saturate(160%);
+    -webkit-backdrop-filter: blur(30px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow:
+      0 30px 70px -30px rgba(0, 0, 0, 0.95),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  .glass-line {
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+}
