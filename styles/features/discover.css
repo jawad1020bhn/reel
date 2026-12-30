@@ -8,56 +8,50 @@
 .discover-bar-note { margin: 0; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--fg-3, rgb(255 255 255 / 0.5)); }
 @media (max-width: 640px) { .discover-bar { padding-top: 12px; } .discover-bar-note { display: none; } }
 
-/* ── Discover rails — no caption/account overlay on hover, keep the lift ── */
+/* ── Discover rails — the artwork stays clean, but every card keeps its name ──
+   The hover overlay (creator, caption, badges) is dropped so the shelf reads as
+   cinema stills; the title sits under the frame instead, always legible, one
+   quiet line. Nothing on the shelf is anonymous any more. */
+.discover .rail .tile:hover .tile-info,
+.discover .rail .tile:focus-within .tile-info { opacity: 0; pointer-events: none; visibility: hidden; }
 .discover .rail .tile-info {
-  display: none !important;
-  visibility: hidden !important;
+  position: static; opacity: 1; visibility: visible; transform: none; pointer-events: none;
+  padding: 8px 2px 0; height: auto; min-height: 0; flex-wrap: nowrap; align-items: center; gap: 6px;
+  color: var(--fg);
 }
-.discover .rail .tile:hover .tile-badges {
-  opacity: 1 !important;
+.discover .rail .tile-scrim { opacity: 0.5; }
+.discover .rail .tile-creator, .discover .rail .tile-likes { display: none; }
+.discover .rail .tile-caption {
+  flex: 1 1 auto; display: -webkit-box; -webkit-line-clamp: 1; opacity: 0.92;
+  font-size: 12px; line-height: 1.3; color: var(--fg-1);
 }
+.discover .rail .tile-badges { opacity: 1; }
+[data-touch="on"] .discover .rail .tile:not(.tile-info-always) .tile-info { height: auto; padding: 8px 2px 0; }
 
 /* ── Mobile: Discover rails — hide the creator row, let artwork breathe ── */
 @media (max-width: 767px) {
-  /* Remove the 44px account row (avatar + handle + likes) under each card */
-  .discover .tile-info {
-    display: none !important;
-    visibility: hidden !important;
-    height: 0 !important;
-    padding: 0 !important;
-    margin: 0 !important;
-  }
-  [data-touch="on"] .discover .tile-info {
-    display: none !important;
-  }
+  /* Phone: the title is the card's name, kept under the artwork — [data-touch]
+     hides captions by default, so the shelf opts back in explicitly */
+  [data-touch="on"] .discover .rail .tile-info { height: auto; padding: 7px 2px 0; }
+  [data-touch="on"] .discover .rail .tile-caption { display: -webkit-box; -webkit-line-clamp: 1; font-size: 11.5px; }
 
-  /* Reclaim the freed height: larger cards, calmer rhythm, clearer artwork */
-  .discover .rail-track {
-    gap: 12px;
-    padding-block: 6px 14px;
-  }
-  .discover .rail-item {
-    width: min(248px, calc((100vw - var(--gutter) * 2 - var(--tile-gap)) / 1.42));
-  }
-  .discover .rail-wide .rail-item {
-    width: min(300px, 82vw);
-  }
+  /* Phone shelves: the caption lives under the frame now, so the covers are a
+     little narrower and the row reads as a strip of stills, not two giants */
+  .discover .rail-track { gap: 10px; padding-block: 4px 12px; }
+  .discover .rail-item { width: min(168px, calc((100vw - var(--gutter) * 2 - var(--tile-gap)) / 1.6)); }
+  .discover .rail-wide .rail-item { width: min(232px, 72vw); }
+  .discover .rail-rank .rail-item { width: min(232px, 68vw); }
 
-  /* Skeletons must match the new card height so loading doesn't jump */
-  .discover .rail-skel-card {
-    height: 140px;
-  }
-  .discover .rail-wide .rail-skel-card {
-    height: 169px;
-  }
+  /* Skeletons match the new card height so loading doesn't jump */
+  .discover .rail-skel-card { height: 128px; }
+  .discover .rail-wide .rail-skel-card { height: 156px; }
+  .discover .rail-rank .rail-skel-card { width: 108px; height: 170px; margin-left: auto; }
 }
 
-/* Touch tablets just above the phone breakpoint (e.g. 768–1024px iPads)
-   still stack the info row via [data-touch] — hide it there too. */
 @media (pointer: coarse) and (max-width: 1024px) {
-  .discover .tile-info {
-    display: none !important;
-  }
+  [data-touch="on"] .discover .rail .tile-info { position: static; opacity: 1; visibility: visible; height: auto; padding: 7px 2px 0; }
+  .discover .rail .tile-creator, .discover .rail .tile-likes { display: none; }
+  [data-touch="on"] .discover .rail .tile-caption { display: -webkit-box; }
 }
 
 /* ----------------------------------------------------------- just watched --
@@ -67,7 +61,7 @@
    as a strip of moments rather than another wall of covers. */
 .recent-strip { margin: 2px 0 26px; }
 .recent-head { display: flex; align-items: center; gap: 12px; padding: 0 var(--gutter) 10px; }
-.recent-title { font-size: 19px; font-weight: 700; letter-spacing: -0.015em; margin: 0; }
+.recent-title { font-family: var(--display); font-weight: 400; font-size: 22px; letter-spacing: var(--display-tracking); margin: 0; }
 .recent-acts { margin-left: auto; display: flex; gap: 4px; }
 .recent-act {
   display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px;
@@ -85,13 +79,13 @@
 }
 .recent-track::-webkit-scrollbar { display: none; }
 .recent-item {
-  flex: none; width: 96px; display: flex; flex-direction: column; gap: 6px;
+  flex: none; width: 112px; display: flex; flex-direction: column; gap: 6px;
   text-align: left; scroll-snap-align: start;
 }
 .recent-art {
   position: relative; display: block; width: 100%; aspect-ratio: 3 / 4;
-  border-radius: var(--r-sm); overflow: hidden; background: var(--bg-1);
-  outline: 1px solid rgb(255 255 255 / 0.07); outline-offset: -1px;
+  border-radius: var(--r-md); overflow: hidden; background: var(--screen);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07);
 }
 .recent-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .recent-kind {

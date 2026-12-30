@@ -74,7 +74,10 @@ XR.define("app.importer", ["app.ports.storage", "app.ports.dataSources", "app.po
     const j = json;
     const rows = Array.isArray(json) ? json : j?.bookmarks ?? j?.posts ?? j?.tweets ?? j?.data ?? j?.items ?? j?.results ?? j?.list;
     if (!detected && Array.isArray(rows) && rows.length === 0) return { json, result: { posts: [], adapter: "empty", dropped: 0, textOnly: 0 }, detected: null };
-    if ((!detected || detected.adapter.id === "generic" || detected.adapter.id === "xreels") && sources.ensureAdapters) {
+    /* Only an unknown or generic result needs the lazy export adapters. An
+           xreels/xdash/reddit library is read by an eager adapter, so booting must
+           not fetch the four alternate-format scripts before first paint. */
+    if ((!detected || detected.adapter.id === "generic") && sources.ensureAdapters) {
       await sources.ensureAdapters();
       detected = registry.detect(json);
     }

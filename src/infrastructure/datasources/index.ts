@@ -12,7 +12,7 @@
    url  : fetch(url) — http(s) only; blocked on file:// by the browser.
    reddit : fetch("data/r-posts.json") — the Reddit saved-posts export, read next to the
           X library on every boot. http(s) only, like data/x-posts.json. */
-XR.define("infra.datasources", [], function () {
+XR.define("infra.datasources", ["core.util"], function (util: UtilModule) {
   "use strict";
   const GLOBALS = ["XREELS_DATA", "POSTS_DATA", "POSTS", "BOOKMARKS", "xdashData", "DATA"];
   const isFile = (): boolean => typeof location !== "undefined" && location.protocol === "file:";
@@ -73,20 +73,31 @@ XR.define("infra.datasources", [], function () {
     }
     return null;
   }
+  /** One adapter file, one <script> tag: concurrent import requests share the load. */
+  const pendingInjects = new Map<string, Promise<{ ok: boolean; error: string | null }>>();
   /** Resolves {ok, error?}: a syntax error inside the file is captured via the window error event. */
   function injectScript(src: string): Promise<{ ok: boolean; error: string | null }> {
-    return new Promise<{ ok: boolean; error: string | null }>((resolve) => {
+    /* The lazy feature bundle can have evaluated the same file already; a second
+       classic-script evaluation throws inside XR.define, so the shared record wins. */
+    if (util.isScriptLoaded(src)) return Promise.resolve({ ok: true, error: null });
+    const pending = pendingInjects.get(src);
+    if (pending) return pending;
+    const promise = new Promise<{ ok: boolean; error: string | null }>((resolve) => {
       const s = document.createElement("script");
       const file = src.split("?")[0];
       let syntax: string | null = null;
       const onErr = (e: ErrorEvent) => { if (e && e.filename && String(e.filename).split("?")[0].endsWith(file)) { syntax = `${file}:${e.lineno || "?"} — ${e.message}`; e.preventDefault(); } };
       window.addEventListener("error", onErr, true);
-      const done = (ok: boolean) => { window.removeEventListener("error", onErr, true); s.remove(); resolve({ ok: ok && !syntax, error: syntax }); };
+      const done = (ok: boolean) => { window.removeEventListener("error", onErr, true); if (ok && !syntax) util.markScriptLoaded(src); s.remove(); resolve({ ok: ok && !syntax, error: syntax }); };
       s.src = src; s.async = true;
       s.onload = () => done(true);
       s.onerror = () => done(false);
       document.head.appendChild(s);
     });
+    pendingInjects.set(src, promise);
+    const clear = (): void => { if (pendingInjects.get(src) === promise) pendingInjects.delete(src); };
+    promise.then(clear, clear);
+    return promise;
   }
 
   /* Less common export formats are fetched only when an input needs them. Import routes

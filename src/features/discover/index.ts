@@ -100,11 +100,12 @@ XR.define("features.discover", ["ui.dom", "ui.icons", "ui.widgets", "ui.rail", "
         starBtn);
 
       /* a genuine state marker instead of a decorative eyebrow: this is the newest unseen post */
-      const slate = h("p.billboard-slate",
+      const slateNode = (): HTMLElement => h("p.billboard-slate",
         h("span.billboard-slate-dot", { "aria-hidden": "true" }),
         h("span", t("Spotlight")),
         h("i", { "aria-hidden": "true" }, "·"),
         h("span.billboard-slate-soft", t("newest unseen")));
+      const slate = slateNode();
       const content = h("div.billboard-content",
         h("h1.billboard-title", headline),
         meta,
@@ -164,6 +165,7 @@ XR.define("features.discover", ["ui.dom", "ui.icons", "ui.widgets", "ui.rail", "
         h("div.bb-mobile-card",
           bg ? artReveal(h("img.bb-mobile-art", { src: bg, alt: m?.alt || "", draggable: false, decoding: "async" })) : h("div.bb-mobile-art"),
           h("div.bb-mobile-scrim"),
+          slateNode(),
           h("div.bb-mobile-info",
             h("h1.bb-mobile-title", headline),
             h("div.bb-mobile-meta", h("b", "@" + post.author.username), h("i.dot", "•"), h("span", KIND_LABEL[kind] || "Post"), m?.duration && m.kind !== "photo" ? [h("i.dot", "•"), h("span", dom.duration(m.duration))] : []),

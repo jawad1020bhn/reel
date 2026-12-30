@@ -1,7 +1,6 @@
 /* components.css — the ui kit (ui.*), reskinned as the 1FLEX component language:
    white pill CTAs, glass secondary buttons, crimson reserved for status, 10px cards. */
 
-/* ---------------------------------------------------------------- buttons -- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; padding: 0 18px;
   border-radius: var(--r-pill);
@@ -26,17 +25,6 @@
 .btn-danger:hover { background: rgb(224 29 41 / 0.28); }
 .btn-sm { height: 30px; padding: 0 13px; font-size: 12.5px; gap: 6px; }
 
-/* ---------------------------------------------------------------- press --
-   One press state for the whole app, and it is a quiet one: no ripple, no
-   scale bounce. A control sitting on a fingerprint-sized surface shows only a
-   small lift in colour while the finger is down — the same answer a native
-   control gives, which is the point. Anything more (ink spreading from the
-   touch point, a 3% squeeze) reads as a toy when it happens on every tap, and
-   on a video surface it competes with the artwork.
-
-   Depth is left to hover, which is capability-gated: a finger never gets a
-   lifted card, because a lifted card it cannot un-lift is a stuck state. */
-
 .btn:active,
 .chip:active,
 .menu-item:active,
@@ -52,7 +40,6 @@
 .btn-icon:hover { background: rgb(255 255 255 / 0.12); }
 .btn-icon.btn-sm { width: 30px; }
 
-/* ----------------------------------------------------------------- inputs -- */
 .input, .select, textarea.input {
   height: 38px; padding: 0 14px; border-radius: var(--r-sm); background: rgb(255 255 255 / 0.07);
   border: 1px solid var(--line); color: var(--fg); min-width: 0;
@@ -118,9 +105,9 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
 /* stats */
 .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 10px; margin-bottom: 22px; }
 .stat-grid.compact { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); margin: 10px 0; }
-.stat { background: rgb(255 255 255 / 0.04); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 14px 16px; display: flex; flex-direction: column; gap: 3px; }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-xl); padding: 14px 16px; display: flex; flex-direction: column; gap: 3px; }
 .stat .icon { color: var(--fg-3); margin-bottom: 4px; }
-.stat-value { font-family: var(--display); font-weight: 400; font-size: 27px; letter-spacing: var(--display-tracking); line-height: 1; font-variant-numeric: tabular-nums; }
+.stat-value { font-family: var(--display); font-weight: 400; font-size: 30px; letter-spacing: var(--display-tracking); line-height: 1; font-variant-numeric: tabular-nums; }
 .stat-label { font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--fg-2); }
 .stat { transition: transform var(--dur) var(--ease), border-color var(--dur) var(--ease-soft), background var(--dur) var(--ease-soft), box-shadow var(--dur) var(--ease-soft); }
 .stat-link { cursor: pointer; }
@@ -128,7 +115,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
 [data-hover="on"] .stat-link:hover .stat-value { color: var(--accent-strong); }
 
 /* sections / rows (settings) */
-.section { background: rgb(255 255 255 / 0.03); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 6px 22px 10px; margin-bottom: 24px; }
+.section { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-xl); padding: 6px 22px 10px; margin-bottom: 24px; }
 .section-head { padding: 17px 0 9px; }
 .section-title { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-family: var(--mono); }
 .section-desc { color: var(--fg-2); font-size: 13px; margin-top: 2px; }
@@ -138,14 +125,13 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
 .row-desc { color: rgb(255 255 255 / 0.55); font-size: 12.5px; margin-top: 2px; }
 .row-control { flex: none; display: flex; align-items: center; gap: 8px; max-width: 60%; }
 .row-error .row-desc { color: var(--danger); font-family: var(--mono); font-size: 12px; }
-/* A sub-option sits under its parent row: inset, with a short guide line instead of the
-   full-width rule, so the hierarchy reads at a glance. Disabled rows stay legible. */
+
 .row-sub { margin-left: 14px; padding-left: 16px; border-top: 1px dashed var(--line); border-left: 2px solid var(--line); }
 .row-sub .row-label { font-size: 13px; }
 .row[aria-disabled="true"] .row-text { opacity: 0.5; }
 .switch.is-disabled { cursor: not-allowed; opacity: 0.5; }
-.panel { background: rgb(255 255 255 / 0.03); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 16px 18px; }
-.panel-title { font-size: 14px; font-weight: 600; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-xl); padding: 16px 18px; }
+.panel-title { font-family: var(--display); font-weight: var(--display-weight); font-size: 20px; line-height: 1.1; letter-spacing: var(--display-tracking); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
 .panel-foot { margin-top: 10px; }
 
 /* empty + spinner */
@@ -158,14 +144,11 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
 .spinner { width: 26px; height: 26px; border-radius: 50%; border: 3px solid rgb(255 255 255 / 0.14); border-top-color: var(--accent); animation: spin 0.8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* ------------------------------------------------------------------ toast -- */
-/* Immersive Watch has no dock (--bottom-nav-h is 0), so lift toasts above the
-   44px player bar instead of dropping them on the scrubber. */
 :root:has(.app-immersive) .toast-host { bottom: calc(18px + 72px + var(--inset-b)); }
 .toast-host { position: fixed; left: 50%; bottom: calc(18px + var(--bottom-nav-h)); transform: translateX(-50%); z-index: var(--z-toast); display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; width: min(92vw, 480px); }
-.toast { pointer-events: none; display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--line-strong); box-shadow: var(--shadow-2); color: var(--fg); max-width: 100%; opacity: 0; transform: translateY(12px) scale(0.98); transition: opacity var(--dur) var(--ease-soft), transform var(--dur) var(--ease); }
+.toast { pointer-events: none; display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 16px; border-radius: var(--r-pill); background: var(--surface); border: 1px solid var(--line-strong); box-shadow: var(--shadow-2); color: var(--fg); max-width: 100%; opacity: 0; transform: translateY(12px) scale(0.98); transition: opacity var(--dur) var(--ease-soft), transform var(--dur) var(--ease); }
 .toast button, .toast a { pointer-events: auto; }
-/* A notification must not intercept a menu choice (for example Star → Speed). */
+
 body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
 .toast.in { opacity: 1; transform: none; }
 .toast.out { opacity: 0; transform: translateY(6px); }
@@ -173,8 +156,7 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
 .toast-error .icon:first-child { color: #ff6b74; }
 .toast-info .icon:first-child { color: var(--accent); }
 .toast-msg { flex: 1; font-weight: 500; }
-/* The way back is the loudest thing in the notice, and it is a 44px target on
-   touch like every other control. */
+
 .toast-action { flex: none; font-weight: 700; color: var(--accent); border: 0; background: transparent; padding: 6px 10px; border-radius: var(--r-xs); min-height: 36px; }
 [data-hover="on"] .toast-action:hover { background: rgb(255 255 255 / 0.1); }
 [data-touch="on"] .toast-action { min-height: 44px; color: #fff; background: rgb(255 255 255 / 0.1); }
@@ -182,11 +164,10 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
 [data-touch="on"] .toast-x { width: 44px; height: 44px; margin: -11px -6px -11px 0; }
 [data-hover="on"] .toast-x:hover { opacity: 1; background: rgb(255 255 255 / 0.12); }
 
-/* ----------------------------------------------------------------- dialog -- */
 .dialog-backdrop { position: fixed; inset: 0; z-index: var(--z-dialog); background: rgb(0 0 0 / 0.72); display: grid; place-items: center; padding: 16px; padding-bottom: calc(16px + var(--kb-inset, 0px)); opacity: 0; transition: opacity var(--dur) var(--ease-soft); }
 .dialog-backdrop.in { opacity: 1; }
 .dialog-backdrop.out { opacity: 0; }
-.dialog { width: 100%; max-height: min(86vh, 820px); max-height: min(86dvh, 820px); display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-lg); box-shadow: var(--shadow-3); transform: translateY(12px) scale(0.97); transition: transform var(--dur-slow) var(--ease); overflow: hidden; }
+.dialog { width: 100%; max-height: min(86vh, 820px); max-height: min(86dvh, 820px); display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line-2); border-radius: 20px; box-shadow: var(--shadow-3); transform: translateY(12px) scale(0.97); transition: transform var(--dur-slow) var(--ease); overflow: hidden; }
 .dialog-backdrop.in .dialog { transform: none; }
 .dialog-sm { max-width: 420px; } .dialog-md { max-width: 600px; } .dialog-lg { max-width: 860px; } .dialog-full { max-width: 1100px; height: 86vh; height: 86dvh; }
 .dialog-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 14px 10px 20px; }
@@ -195,9 +176,7 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
 .dialog-text { color: var(--fg-1); line-height: 1.55; }
 .dialog-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px 16px; border-top: 1px solid var(--line); }
 @media (max-width: 600px) { .dialog-backdrop { align-items: end; padding: 0; padding-bottom: var(--kb-inset, 0px); } .dialog { border-radius: var(--r-xl) var(--r-xl) 0 0; max-height: 92vh; max-height: 92dvh; } }
-/* README.md §5: vh measures the largest viewport, so a phone with its URL bar
-   showing gets a list that runs past the screen. dvh follows the bar; the vh line
-   stays as the fallback for an engine without dvh. */
+
 .choice-list { display: flex; flex-direction: column; gap: 4px; max-height: 50vh; max-height: 50dvh; overflow: auto; }
 .choice { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r-sm); width: 100%; transition: background var(--dur) var(--ease-soft); }
 [data-hover="on"] .choice:hover { background: rgb(255 255 255 / 0.07); }
@@ -206,11 +185,10 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
 .choice-check { width: 22px; height: 22px; border-radius: var(--r-xs); border: 1.5px solid var(--line-strong); display: grid; place-items: center; color: transparent; }
 .choice.checked .choice-check { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 
-/* ------------------------------------------------------------------- menu -- */
-.menu { position: fixed; z-index: var(--z-menu); min-width: 224px; max-width: 320px; padding: 6px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r); box-shadow: var(--shadow-2); opacity: 0; transform: translateY(-4px) scale(0.98); transition: opacity var(--dur-1) var(--ease-soft), transform var(--dur-1) var(--ease); max-height: 80vh; max-height: 80dvh; overflow: auto; }
+.menu { position: fixed; z-index: var(--z-menu); min-width: 224px; max-width: 320px; padding: 6px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 14px; box-shadow: var(--shadow-2); opacity: 0; transform: translateY(-4px) scale(0.98); transition: opacity var(--dur-1) var(--ease-soft), transform var(--dur-1) var(--ease); max-height: 80vh; max-height: 80dvh; overflow: auto; }
 .menu.in { opacity: 1; transform: none; }
 .menu-title { padding: 7px 10px 6px; font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--fg-2); text-transform: uppercase; letter-spacing: 0.14em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.menu-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border-radius: var(--r-xs); color: var(--fg); font-size: 13.5px; }
+.menu-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 8px 10px; border-radius: 9px; color: var(--fg); font-size: 13.5px; }
 .menu-item:hover, .menu-item:focus-visible { background: rgb(255 255 255 / 0.09); outline: none; }
 .menu-item.danger { color: #ff6b74; }
 .menu-item .icon { color: var(--fg-2); } .menu-item.danger .icon { color: inherit; } .menu-item.checked .icon:first-child { color: var(--accent); }
@@ -219,24 +197,17 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
 .menu-hint { font-size: 11px; color: var(--fg-3); font-family: var(--mono); }
 .menu-sep { height: 1px; background: var(--line); margin: 5px 4px; }
 
-/* Touch / narrow screens turn the same menu into a bottom sheet. menu.js already
-   renders .menu-sheet + grip + backdrop there; this is the frame for them. */
 .menu-sheet {
   left: 0; right: 0; top: auto; bottom: 0;
   width: 100%; max-width: none; min-width: 0; max-height: min(86vh, 720px); max-height: min(86dvh, 720px);
   padding: 0 10px calc(10px + var(--inset-b) + var(--kb-inset, 0px));
-  border-radius: var(--r-xl) var(--r-xl) 0 0; border-inline: 0; border-bottom: 0;
+  border-radius: 22px 22px 0 0; border-inline: 0; border-bottom: 0;
   transform: translateY(14%); box-shadow: 0 -18px 60px rgb(0 0 0 / 0.65);
-  /* arriving: decelerate; leaving: accelerate (the .is-closing rule below),
-     so a dismissal never feels slower than the arrival it undoes. */
+  
   transition: opacity var(--dur-exit) var(--ease-soft), transform var(--dur-enter) var(--ease-emph-decel);
   overscroll-behavior: contain;
 }
-/* Leaving: accelerate, and do it as an ANIMATION, not a transition. ui.menu removes the
-   node on `animationend`, so a transition here meant the event never fired and the exit
-   was whatever the 260ms fallback timer produced — a cut. `--drag-y` carries wherever the
-   finger had pulled the sheet to, so a dismissed-by-drag sheet continues from there
-   instead of snapping back up first. */
+
 .menu-sheet.is-closing { animation: sheet-out var(--dur-3) var(--ease-emph-accel) forwards; }
 @keyframes sheet-out {
   from { transform: translateY(var(--drag-y, 0px)); opacity: 1; }
@@ -260,20 +231,14 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
   .menu-sheet, .sheet-backdrop { transition: opacity var(--dur-1) linear; }
 }
 
-/* ------------------------------------------------------------------- tile -- */
-/* A wall can hold 200 tiles; a phone can paint perhaps 20. content-visibility
-   lets the browser skip the rest, and the intrinsic size keeps the scroll
-   position honest while it does. */
 .tile { position: relative; display: block; width: 100%; cursor: pointer; outline-offset: 3px; -webkit-tap-highlight-color: transparent; content-visibility: auto; contain-intrinsic-size: auto var(--tile-min, 180px); }
 .tile-media {
   position: relative; aspect-ratio: var(--aspect, 1); border-radius: var(--r-lg); overflow: hidden;
-  background: var(--bg-1); isolation: isolate;
-  box-shadow: 0 2px 10px rgb(0 0 0 / 0.28);
+  background: var(--screen); isolation: isolate;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.28), inset 0 0 0 1px rgb(255 255 255 / 0.06);
   transition: box-shadow var(--dur) var(--ease-soft), transform var(--dur) var(--ease);
 }
-/* shimmer placeholder until the thumbnail reports back (img.is-loaded set in ui.tile).
-   The sheen lives on its own layer and only moves via transform, so pending grids
-   repaint once instead of re-rasterising a gradient on every tile every frame. */
+
 .tile-skel { position: absolute; inset: 0; z-index: 0; overflow: hidden; background: #24242a; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.045); }
 .tile-skel::after {
   content: ""; position: absolute; inset: 0;
@@ -282,10 +247,10 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
 }
 .tile-media:has(.tile-img.is-loaded, .tile-img.is-broken) .tile-skel { display: none; }
 @keyframes media-sheen { to { background-position: -240% 0; } }
-[data-hover="on"] .tile:hover .tile-media { transform: translateY(-3px); box-shadow: 0 18px 42px rgb(0 0 0 / 0.55); }
+[data-hover="on"] .tile:hover .tile-media { transform: translateY(-3px); box-shadow: 0 20px 46px rgb(0 0 0 / 0.6), inset 0 0 0 1px rgb(255 255 255 / 0.16); }
 .tile-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity var(--dur) var(--ease-soft); opacity: 0; }
 .tile-img.is-loaded { opacity: 1; }
-/* the 1FLEX readability scrim — always on, never lets text fight artwork */
+
 .tile-scrim { position: absolute; inset: 0; z-index: 2; background: linear-gradient(to top, rgb(0 0 0 / 0.68), rgb(0 0 0 / 0.18) 46%, transparent 74%); pointer-events: none; }
 .tile-badges { position: absolute; left: 9px; bottom: 9px; z-index: 3; display: flex; gap: 5px; }
 .tile-tag {
@@ -301,8 +266,7 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
 .tile.is-starred .tile-star { display: grid; }
 .tile-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; z-index: 4; background: rgb(255 255 255 / 0.25); }
 .tile-progress i { display: block; height: 100%; background: var(--accent);
-  /* full width revealed by scaleX(): the wall recycles tiles, and a width write on every
-     recycled tile is a layout pass per tile per scroll frame */
+  
   width: 100%; transform: scaleX(0); transform-origin: left center; }
 .tile-play { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; color: #fff; opacity: 0; transition: opacity var(--dur) var(--ease-soft), transform var(--dur) var(--ease); pointer-events: none; filter: drop-shadow(0 2px 10px rgb(0 0 0 / 0.6)); }
 .tile-play .icon { width: 46px; height: 46px; padding: 13px; border-radius: 50%; background: rgb(10 10 10 / 0.55); border: 1px solid rgb(255 255 255 / 0.2); transform: scale(0.9); transition: transform var(--dur) var(--ease); }
@@ -315,10 +279,7 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
 }
 .tile:hover .tile-more, .tile:focus-within .tile-more, [data-touch="on"] .tile-more { opacity: 1; }
 .tile-more:hover { background: rgb(10 10 10 / 0.85); }
-/* Touch targets: 44×44 is the floor for anything a finger has to hit
-   (the XReels interaction target). The chrome stays as small as the design wants — the
-   HIT AREA is what grows, via a transparent ::after on the round controls so
-   the visual density of the grid is untouched. */
+
 [data-touch="on"] .btn { min-height: 44px; }
 [data-touch="on"] .btn-sm { min-height: 44px; }
 [data-touch="on"] .btn-icon { width: 44px; height: 44px; }
@@ -326,13 +287,11 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
 [data-touch="on"] .hdr-icon { width: 44px; height: 44px; }
 [data-touch="on"] .chipnav-link { height: 44px; }
 [data-touch="on"] .brand { min-height: 44px; align-items: center; }
-/* segmented choices need their own 44px targets, not just a larger wrapper */
+
 [data-touch="on"] .seg { height: 44px; min-width: 44px; }
 [data-touch="on"] .segmented { padding: 3px; }
 /* form fields */
-/* M-02 / M-12. The two fields M-02's fix sketch missed: the library's sort
-   control is a <select> styled at 13px/40px, and a search input is a field.
-   --tap-min is the same 44px, declared once in tokens.css. */
+
 [data-touch="on"] .input,
 [data-touch="on"] .select,
 [data-touch="on"] .lib-search,
@@ -343,12 +302,12 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
 [data-touch="on"] .tile-more { top: auto; bottom: 8px; right: 8px; width: 30px; height: 30px; opacity: 0.66; background: rgb(8 8 10 / 0.5); }
 [data-touch="on"] .tile-more::after { content: ""; position: absolute; inset: -7px; border-radius: 50%; }
 [data-touch="on"] .tile:active .tile-more { opacity: 1; }
-/* the creator line inside a tile is a real button — give it a real target */
+
 [data-touch="on"] .tile-creator { min-height: 44px; }
 /* sheet rows and dialog choices are controls too */
 [data-touch="on"] .choice { min-height: 44px; }
 [data-touch="on"] .menu-sheet .menu-item { min-height: 44px; }
-/* Dense chart marks keep their own layout; the surrounding heatmap scrolls. */
+
 [data-touch="on"] .cal { --cal-cell: 22px; --cal-gap: 4px; }
 [data-touch="on"] .cal-gutter { width: 15px; }
 /* chart rows are buttons too */
@@ -358,9 +317,7 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
 /* Touch: one intentional press state instead of the OS grey flash. */
 [data-touch="on"] button, [data-touch="on"] a, [data-touch="on"] .tile { -webkit-tap-highlight-color: transparent; }
 [data-touch="on"] .choice:active, [data-touch="on"] .toast-x:active { background: rgb(255 255 255 / 0.13); }
-/* The artwork is the biggest surface on the screen, so it needs an answer too —
-   and a dim is the one that costs nothing: composited, no layout, and it leaves
-   the picture's colour alone instead of washing a white circle over it. */
+
 [data-touch="on"] .tile:active .tile-media { opacity: 0.9; }
 .tile.is-seen .tile-img { opacity: 0.5; }
 .tile.is-seen .tile-media::after { content: ""; position: absolute; inset: 0; z-index: 1; background: rgb(12 12 14 / 0.35); }
@@ -391,23 +348,20 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
 .tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .tile:focus-visible .tile-media { box-shadow: 0 0 0 3px rgb(0 0 0 / 0.65); }
 
-/* -------------------------------------------------------------- masonry -- */
 .masonry { position: relative; width: 100%; contain: layout style; }
 .masonry-item { position: absolute; top: 0; left: 0; contain: layout; }
-/* windowed re-mounts: gentle fade-settle instead of a harsh pop (opacity only —
-   the item's own transform is layout-critical and must never be animated) */
+
 .masonry-item > * { animation: item-in 320ms var(--ease) both; animation-delay: calc(min(var(--i, 0), 8) * 28ms); }
 .rail-item { animation: item-in 320ms var(--ease) both; animation-delay: calc(min(var(--i, 0), 8) * 28ms); }
 @keyframes item-in { from { opacity: 0; transform: translateY(8px); } }
 
-/* ----------------------------------------------------------------- rail -- */
 .rail { margin: 0 0 30px; }
 .rail-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 0 var(--gutter) 10px; }
 .rail-head .rail-ticks { margin-left: 10px; }
 .rail-titles { display: flex; align-items: baseline; gap: 14px; min-width: 0; flex-wrap: wrap; }
-.rail-title { display: flex; align-items: center; gap: 8px; font-size: 19px; font-weight: 700; letter-spacing: -0.015em; }
+.rail-title { display: flex; align-items: center; gap: 8px; font-family: var(--display); font-weight: var(--display-weight); font-size: 24px; line-height: 1; letter-spacing: var(--display-tracking); }
 .rail-title-text { display: inline-flex; align-items: center; }
-.rail-hint { color: var(--fg-2); font-size: 12.5px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: min(100%, 520px); }
+.rail-hint { color: var(--fg-2); font-size: 12px; margin-top: 2px; font-family: var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: min(100%, 520px); }
 .rail-actions { margin-left: auto; display: inline-flex; gap: 4px; align-items: center; flex: none; opacity: 0; transform: translateX(-6px); transition: opacity var(--dur) var(--ease-soft), transform var(--dur) var(--ease-soft); }
 .rail:hover .rail-actions, .rail:focus-within .rail-actions { opacity: 1; transform: none; }
 [data-touch="on"] .rail-actions { opacity: 1; transform: none; }
@@ -436,16 +390,11 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
   }
 }
 .rail-track::-webkit-scrollbar { display: none; }
-.rail-item { flex: none; width: 250px; scroll-snap-align: start; }
-.rail-wide .rail-item { width: 316px; }
-.rail-rank .rail-item { width: 296px; }
+.rail-item { flex: none; width: 214px; scroll-snap-align: start; }
+.rail-wide .rail-item { width: 284px; }
+.rail-rank .rail-item { width: 268px; }
 .rail-item .tile-media { height: auto; }
 
-/* --------------------------------------------------------------- skeleton -- */
-/* One primitive for "content is on its way": a sunken block with a single slow
-   sheen. It never invents progress and never moves on its own — only the light.
-   Reserved by rail shelves (height matched to the real cards) and by the
-   feature pages that hold a poster-sized image. */
 .sk {
   position: relative; display: block; overflow: hidden;
   background: linear-gradient(180deg, #27272c, #1d1d21); border-radius: var(--r-lg);
@@ -457,10 +406,9 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
   transform: translateX(-101%); animation: sk-sweep 1.35s var(--ease-soft) infinite;
 }
 @keyframes sk-sweep { to { transform: translateX(101%); } }
-/* media settle: a real image fades over its own shimmer once the frame lands */
+
 @keyframes media-in { from { opacity: 0; } }
 
-/* shelf ghosts — same box as the card they stand in for, so nothing shifts */
 .rail-skel { pointer-events: none; }
 /* an empty shelf has nothing to page through yet */
 .rail.is-loading .rail-arrow, .rail.is-loading .rail-ticks { opacity: 0; pointer-events: none; }
@@ -472,7 +420,7 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
   .rail-wide .rail-skel-card { height: 137px; }
   .rail-rank .rail-skel-card { width: 126px; height: 188px; }
 }
-/* the sheen runs once per insertion; shelves that load off-screen still arrive full */
+
 .rail-skel-card::after { animation-delay: calc(var(--i, 0) * 60ms); }
 .rail-arrow {
   position: absolute; top: 0; bottom: 16px; width: 3.5%; min-width: 42px; z-index: var(--z-arrow);
@@ -502,9 +450,6 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
   .rail-act span { display: none; }          /* icon-only actions on phones */
 }
 
-/* --------------------------------------------------------- preview card -- */
-/* Hover is a look, not a menu: the card is the artwork at its own ratio.
-   No caption, no action row, no badges — just the still (or a muted clip). */
 .preview-card {
   position: fixed; z-index: var(--z-preview); border-radius: var(--r-lg);
   background: #050506; overflow: hidden; cursor: pointer;
@@ -520,7 +465,6 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
 .preview-videoslot { position: absolute; inset: 0; }
 .preview-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
-/* ------------------------------------------------------------- bars/charts -- */
 .chart { width: 100%; height: auto; display: block; }
 .chart-bars-narrow { margin-inline: auto; }
 .chart-label { fill: var(--fg-2); font-size: 11px; }
@@ -540,7 +484,6 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
 .heat-cell { flex: 1; height: 18px; border-radius: 3px; }
 .heat-wrap { display: flex; flex-direction: column; }
 
-/* ------------------------------------------------------- shortcuts, syntax -- */
 .shortcut-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px 26px; padding: 8px 0; }
 .shortcut-group h3 { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.16em; color: var(--fg-2); margin-bottom: 8px; }
 .shortcut { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 13px; border-top: 1px solid var(--line); }
@@ -549,21 +492,16 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
 .syntax-table td:first-child { white-space: nowrap; }
 .syntax p { margin-bottom: 10px; color: var(--fg-1); }
 
-/* -------------------------------------------------------------- progress -- */
 .progress-line { height: 3px; border-radius: 3px; background: rgb(255 255 255 / 0.1); overflow: hidden; display: none; }
 .progress-line.on { display: block; }
 .progress-line > span { display: block; height: 100%; width: 100%; background: var(--accent);
   transform: scaleX(0); transform-origin: left center; transition: transform var(--dur-3) var(--ease-soft); }
 
-/* ---------------------------------------------------- reduced-motion guard -- */
-/* belt-and-braces on top of the global [data-motion="reduce"] nuke in tokens.css */
 @media (prefers-reduced-motion: reduce) {
   .tile-media:has(.tile-img:not(.is-loaded)) { animation: none; }
   .rail-item, .masonry-item > * { animation-duration: 1ms; animation-delay: 0ms; }
 }
 
-/* Metadata on a phone cannot depend on hover. Reserve a compact, single-line
-   creator row (ui.tiles.infoHeight includes it in virtual masonry geometry). */
 .tile-open { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; border-radius: inherit; background: transparent; }
 .tile:focus-within .tile-media { outline: 2px solid var(--accent); outline-offset: -2px; }
 .tile-creator { flex: 1; }
@@ -583,10 +521,8 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
   .rail-track { -webkit-mask-image: linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 24px), transparent); }
 }
 
-/* Failed media keeps its dark reserved slot instead of an endless shimmer. */
 img.is-broken:not(.avatar) { opacity: 0; }
 
-/* pull-to-shuffle pill (touch): follows the finger from under the header, turns crimson when armed */
 .pull-to-shuffle {
   position: fixed; left: 50%; top: calc(var(--hdr-offset) - 46px + var(--inset-t)); z-index: var(--z-toast);
   display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: var(--r-pill);
@@ -600,8 +536,6 @@ img.is-broken:not(.avatar) { opacity: 0; }
 .pull-to-shuffle .icon { transition: transform var(--dur-3) var(--ease); }
 .pull-to-shuffle.is-armed .icon { transform: rotate(180deg); }
 
-/* Media feedback reports observed waits, never download percentages or deletion guesses.
-   A delayed, compact status leaves playback controls and thumb rails unobstructed. */
 .media-feedback {
   position: absolute; z-index: 6; left: 50%; top: 44%; transform: translate(-50%, -50%);
   width: min(380px, calc(100% - 116px)); padding: 16px; display: flex;
@@ -623,11 +557,6 @@ img.is-broken:not(.avatar) { opacity: 0; }
   .media-feedback .media-feedback-note { margin-top: 4px; }
 }
 
-/* --------------------------------------------------------------- transport --
-   The one playback bar (ui.transport): play, buffer/fill track, a native range
-   with a 44px hit band, time codes, speed chip, optional mute. Watch and the
-   Viewer mount the same markup; each skins it through `transport-watch` /
-   `transport-viewer` and only adds placement. */
 .transport {
   display: flex;
   align-items: center;
@@ -679,9 +608,7 @@ img.is-broken:not(.avatar) { opacity: 0; }
   left: 0;
   height: 3px;
   border-radius: 3px;
-  /* Full width, revealed by a composited scaleX(). Animating `width` here meant a layout
-     pass on the main thread every progress tick — while a video decodes. transform is
-     handed to the compositor, so progress no longer competes with the decoder. */
+  
   width: 100%;
   transform: scaleX(0);
   transform-origin: left center;
@@ -707,7 +634,7 @@ img.is-broken:not(.avatar) { opacity: 0; }
   white-space: nowrap;
   opacity: 0.92;
 }
-/* The drawn track does not define the hit area: a native 44px range does. */
+
 .transport-seek {
   appearance: none;
   -webkit-appearance: none;
@@ -727,7 +654,7 @@ img.is-broken:not(.avatar) { opacity: 0; }
 .transport-seek::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 13px; height: 13px; margin-top: -5px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgb(0 0 0 / 0.65); }
 .transport-seek::-moz-range-thumb { width: 13px; height: 13px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgb(0 0 0 / 0.65); }
 .transport-seek:disabled { opacity: 0.35; cursor: default; }
-/* Touch devices never enter :hover, so hover must not thicken the track there. */
+
 @media (hover: none) {
   .transport-play:hover, .transport-mute:hover, .transport-speed:hover { background: transparent; }
   .transport-scrub:hover::before,
@@ -740,10 +667,6 @@ img.is-broken:not(.avatar) { opacity: 0; }
   .transport-viewer .transport-time { flex: 1; }
 }
 
-/* ------------------------------------------------------------------ wall --
-   The bounded grid of the current list (ui.imageWall). Windowed (60 cells) and
-   lazy; the grid scrolls, the stage behind it does not. Shared: the Viewer
-   mounts it over the stage, the Watch feed mounts it over the root. */
 .viewer-wall {
   position: absolute;
   inset: 0;
@@ -809,8 +732,7 @@ img.is-broken:not(.avatar) { opacity: 0; }
 }
 .viewer-wall-kind { left: 6px; top: 6px; width: 20px; height: 20px; }
 .viewer-wall-badge { right: 6px; top: 6px; min-width: 20px; height: 20px; padding: 0 6px; }
-/* A list that has not finished loading keeps its slots: the grid does not
-   reflow when the missing posts arrive. */
+
 .viewer-wall-cell.is-pending { background: linear-gradient(180deg, #202026, #17171b); cursor: default; }
 .viewer-wall-cell.is-pending::before {
   content: ""; position: absolute; inset: 0;
