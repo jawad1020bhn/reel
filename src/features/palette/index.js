@@ -1,6 +1,6 @@
 /* features.palette — command palette (⌘K / Ctrl+K): navigation, feature commands,
    creators, collections, saved views and a free-text library search. Also the "?" shortcut sheet. */
-XR.define("features.palette", ["ui.dom", "ui.icons", "ui.widgets", "ui.keys", "ui.dialog", "ui.overlayHistory", "app.features", "app.nav", "app.catalog", "app.actions", "core.events", "core.domain.events", "core.util", "core.i18n"], function (dom, icons, W, keys, dialog, overlay, features, nav, catalog, actions, events, EV, util, i18n) {
+XR.define("features.palette", ["ui.dom", "ui.icons", "ui.widgets", "ui.keys", "ui.dialog", "ui.overlayHistory", "app.features", "app.nav", "app.catalog", "app.actions", "core.events", "core.domain.events", "core.util", "core.query.paletteRank", "core.i18n"], function (dom, icons, W, keys, dialog, overlay, features, nav, catalog, actions, events, EV, util, paletteRank, i18n) {
   "use strict";
   const h = dom.h;
   let el = null, input = null, list = null;
@@ -95,7 +95,7 @@ XR.define("features.palette", ["ui.dom", "ui.icons", "ui.widgets", "ui.keys", "u
     else if (q.startsWith(">"))
       items = baseCommands.filter((c) => c.title.toLowerCase().includes(ql.slice(1).trim()));
     else {
-      const scored = baseCommands.map((c) => ({ c, s: score(c.title.toLowerCase(), ql) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 8).map((x) => x.c);
+      const scored = paletteRank.rank(baseCommands, ql, (c) => c.title, 8);
       items.push(...scored);
       if (q.startsWith("@")) {
         const u = q.slice(1).toLowerCase();
@@ -122,10 +122,6 @@ XR.define("features.palette", ["ui.dom", "ui.icons", "ui.widgets", "ui.keys", "u
     cursor = 0;
     renderList();
   }
-  function score(title, q) { if (title.includes(q))
-    return 10 - title.indexOf(q) / 100; let i = 0; for (const ch of title)
-    if (ch === q[i])
-      i++; return i === q.length ? 1 : 0; }
   function renderList() {
     if (!items.length) {
       const q = input.value.trim();

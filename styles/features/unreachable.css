@@ -16,10 +16,10 @@
 .unreach-switch {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
   padding: 14px 16px; border-radius: var(--r-md);
-  background: var(--panel); border: 1px solid var(--line-2); border-left: 2px solid var(--accent);
+  background: var(--panel); border: 1px solid var(--line-2); border-left: 2px solid var(--signal);
 }
 .unreach-switch-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.unreach-switch-text b { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
+.unreach-switch-text b { font-family: var(--font); font-size: 12px; font-weight: 600; }
 .unreach-switch-text p { margin: 0; }
 
 /* the scan's own progress bar — the same one Settings uses for a boot budget */
@@ -30,7 +30,7 @@
 .unreach-bar.on { opacity: 1; }
 .unreach-bar span {
   display: block; height: 100%; width: 100%; transform-origin: left center; transform: scaleX(0);
-  background: var(--accent); transition: transform var(--dur-2) var(--ease);
+  background: var(--signal); transition: transform var(--dur-2) var(--ease);
 }
 
 /* ---- the four numbers ---------------------------------------------------- */
@@ -46,7 +46,7 @@
   display: flex; align-items: center; gap: 10px;
   padding: 8px 10px; border-radius: var(--r-sm);
   background: var(--bg-1); border: 1px solid var(--line);
-  transition: background var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
+  transition: background-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
 }
 [data-hover="on"] .unreach-row:hover { background: var(--bg-3); border-color: var(--line-2); }
 
@@ -63,17 +63,17 @@
 .unreach-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .unreach-line { display: flex; align-items: baseline; gap: 8px; }
 .unreach-line b { font-size: 13px; font-weight: 500; }
-.unreach-kind { font-family: var(--mono); font-size: 10px; color: var(--fg-3); text-transform: uppercase; letter-spacing: 0.14em; }
+.unreach-kind { font-family: var(--font); font-size: 12px; color: var(--fg-3); }
 .unreach-text {
   font-size: 12.5px; color: var(--fg-2);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 /* the reason is the one thing this page knows that no other page does */
-.unreach-why { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--warning); }
+.unreach-why { font-family: var(--font); font-size: 12px; color: var(--warning); }
 
 .unreach-actions { flex: none; display: flex; align-items: center; gap: 2px; }
 .unreach-actions .btn-icon { width: 36px; height: 36px; }
-.unreach-actions .is-on { color: var(--accent); }
+.unreach-actions .is-on { color: var(--signal); }
 
 @media (max-width: 899px) {
   .unreach-switch { flex-direction: column; align-items: stretch; gap: 12px; }

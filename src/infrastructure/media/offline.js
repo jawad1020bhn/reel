@@ -35,7 +35,7 @@ XR.define("infra.media.offline", ["infra.media.swUpdate"], function (swUpdate) {
     "./", "index.html", "manifest.webmanifest", "site.config.js",
     "src/manifest.js", "src/kernel/kernel.js", "src/kernel/loader.js", "src/boot.js",
     "styles/tokens.css", "styles/base.css", "styles/components.css", "styles/shell.css", "styles/site-gate.css",
-    "styles/fonts/geist-latin.woff2", "styles/fonts/geist-mono.woff2", "styles/fonts/bebas-neue.woff2",
+    "styles/fonts/geist-latin.woff2", "styles/fonts/geist-mono.woff2",
     "data/x-posts.json", "data/r-posts.json",
   ];
   const supported = () => typeof navigator !== "undefined" &&

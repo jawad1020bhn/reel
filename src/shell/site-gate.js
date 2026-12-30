@@ -149,9 +149,9 @@ XR.define("shell.siteGate", ["ui.dom", "ui.icons", "app.site"], function (dom, i
     sub = h("p.site-sub", { "aria-live": "polite" }, "Your library is one passcode away.");
     note = h("span.site-header-note", icons.icon("lock", 13), "Passcode required");
     card = h("section.site-card", { "aria-labelledby": "site-heading" }, h("div.site-lock", { "aria-hidden": "true" }, icons.icon(mode === "closed" ? "clock" : "lock", 22)), h("h1.site-title#site-heading", mode === "closed" ? "Closing time." : "Welcome back."), sub, form);
-    const brand = h("div.site-brand", h("span.site-wordmark", site.title()), h("span.site-edition", "PRIVATE CINEMA"));
-    const intro = h("div.site-intro", { "aria-hidden": "true" }, h("p.site-eyebrow", "SAVED BY YOU. JUST FOR YOU."), h("p.site-statement", "Good finds.", h("br"), "Great rewatches."), h("p.site-intro-note", "Your collection, ready when you are."));
-    el = h("div.site-gate", { role: "dialog", "aria-modal": "true", "aria-labelledby": "site-heading", class: mode === "closed" ? "is-closing" : "" }, h("header.site-header", brand, note), h("main.site-entry", intro, card), h("footer.site-footer", h("span", "YOUR COLLECTION. YOUR SPACE."), h("span", "SAVES")));
+    const brand = h("div.site-brand", h("span.site-wordmark", site.title()), h("span.site-edition", "Obsidian Pulse"));
+    const intro = h("div.site-intro", { "aria-hidden": "true" }, h("p.site-eyebrow", "Saved by you, just for you"), h("p.site-statement", "Good finds.", h("br"), "Great rewatches."), h("p.site-intro-note", "Your collection, ready when you are."));
+    el = h("div.site-gate", { role: "dialog", "aria-modal": "true", "aria-labelledby": "site-heading", class: mode === "closed" ? "is-closing" : "" }, h("header.site-header", brand, note), h("main.site-entry", intro, card), h("footer.site-footer", h("span", "Your collection. Your space."), h("span", "SAVES")));
     // Keep keyboard focus inside the gate — and, when the app is running behind
     // it (re-lock), keep its shortcuts from reaching the document.
     el.addEventListener("keydown", (e) => {
@@ -199,7 +199,7 @@ XR.define("shell.siteGate", ["ui.dom", "ui.icons", "app.site"], function (dom, i
     if (el) return;
     mode = "closed-for-good";
     const card = h("section.site-card.site-card--closed", { "aria-labelledby": "site-heading" }, h("div.site-lock", { "aria-hidden": "true" }, icons.icon("lock", 22)), h("h1.site-title#site-heading", "Closed."), h("p.site-sub", site.closedNotice()), h("p.site-help", "Nothing is loaded here any more. There is no passcode for this screen."));
-    el = h("div.site-gate.is-closed-for-good", { role: "dialog", "aria-modal": "true", "aria-labelledby": "site-heading" }, h("header.site-header", h("div.site-brand", h("span.site-wordmark", site.title())), h("span.site-header-note.is-closed", icons.icon("lock", 13), "Closed")), h("main.site-entry", h("div.site-intro", { "aria-hidden": "true" }, h("p.site-statement", "The end.")), card), h("footer.site-footer", h("span", "CLOSED BY ITS OWNER."), h("span", "SAVES")));
+    el = h("div.site-gate.is-closed-for-good", { role: "dialog", "aria-modal": "true", "aria-labelledby": "site-heading" }, h("header.site-header", h("div.site-brand", h("span.site-wordmark", site.title())), h("span.site-header-note.is-closed", icons.icon("lock", 13), "Closed")), h("main.site-entry", h("div.site-intro", { "aria-hidden": "true" }, h("p.site-statement", "The end.")), card), h("footer.site-footer", h("span", "Closed by its owner."), h("span", "SAVES")));
     el.addEventListener("keydown", (e) => e.stopPropagation());
     document.body.appendChild(el);
     document.documentElement.classList.add("is-site-gated", "is-site-closed");

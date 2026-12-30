@@ -1,4 +1,4 @@
-/* shell.splash — boot screen: crimson wordmark that zooms out of the black,
+/* shell.splash — boot screen: obsidian field, signal pulse mark, wordmark in Geist 800,
    live progress messages until the catalog is ready. Pure CSS, skippable,
    and completely static when reduce-motion is on. */
 XR.define("shell.splash", ["ui.dom", "ui.icons", "core.events", "core.domain.events"], function (dom, icons, events, EV) {
