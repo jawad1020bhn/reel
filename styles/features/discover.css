@@ -1,17 +1,21 @@
-/* features/discover.css — page-level layout for Discover (billboard, rails and
-   footer visuals live in editorial.css). */
+/* features/discover.css — edition 03. The shelf bar becomes a ruled filter band;
+   Discover rails keep the artwork clean and put the title under the frame in mono. */
 .discover { padding: 0 0 30px; }
 .discover-foot { padding: 10px var(--gutter); }
 
-/* shelf bar — sits between the billboard and the first rail */
-.discover-bar { display: flex; align-items: center; gap: 12px; padding: 18px var(--gutter) 2px; }
-.discover-bar-note { margin: 0; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--fg-3, rgb(255 255 255 / 0.5)); }
-@media (max-width: 640px) { .discover-bar { padding-top: 12px; } .discover-bar-note { display: none; } }
+/* shelf bar — sticks under the masthead once the hero has passed */
+.discover-bar {
+  display: flex; align-items: center; gap: 12px; padding: 14px var(--gutter) 10px;
+  position: sticky; top: var(--hdr-offset); z-index: 12;
+  background: var(--bg); border-bottom: 1px solid var(--line);
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.35);
+}
+.discover-bar-note { margin: 0; font-family: var(--mono); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--fg-2); }
+@media (max-width: 640px) { .discover-bar { padding-top: 10px; } .discover-bar-note { display: none; } }
 
-/* ── Discover rails — the artwork stays clean, but every card keeps its name ──
-   The hover overlay (creator, caption, badges) is dropped so the shelf reads as
-   cinema stills; the title sits under the frame instead, always legible, one
-   quiet line. Nothing on the shelf is anonymous any more. */
+/* Discover rails: the artwork stays clean, every card keeps its name.
+   The hover overlay is dropped so the shelf reads as cinema stills; the title
+   sits under the frame instead, always legible, one quiet mono line. */
 .discover .rail .tile:hover .tile-info,
 .discover .rail .tile:focus-within .tile-info { opacity: 0; pointer-events: none; visibility: hidden; }
 .discover .rail .tile-info {
@@ -22,27 +26,21 @@
 .discover .rail .tile-scrim { opacity: 0.5; }
 .discover .rail .tile-creator, .discover .rail .tile-likes { display: none; }
 .discover .rail .tile-caption {
-  flex: 1 1 auto; display: -webkit-box; -webkit-line-clamp: 1; opacity: 0.92;
-  font-size: 12px; line-height: 1.3; color: var(--fg-1);
+  flex: 1 1 auto; display: -webkit-box; -webkit-line-clamp: 1; opacity: 0.9;
+  font-family: var(--mono); font-size: 10px; line-height: 1.35; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg-1);
 }
 .discover .rail .tile-badges { opacity: 1; }
 [data-touch="on"] .discover .rail .tile:not(.tile-info-always) .tile-info { height: auto; padding: 8px 2px 0; }
 
-/* ── Mobile: Discover rails — hide the creator row, let artwork breathe ── */
 @media (max-width: 767px) {
-  /* Phone: the title is the card's name, kept under the artwork — [data-touch]
-     hides captions by default, so the shelf opts back in explicitly */
   [data-touch="on"] .discover .rail .tile-info { height: auto; padding: 7px 2px 0; }
-  [data-touch="on"] .discover .rail .tile-caption { display: -webkit-box; -webkit-line-clamp: 1; font-size: 11.5px; }
+  [data-touch="on"] .discover .rail .tile-caption { display: -webkit-box; -webkit-line-clamp: 1; font-size: 9.5px; }
 
-  /* Phone shelves: the caption lives under the frame now, so the covers are a
-     little narrower and the row reads as a strip of stills, not two giants */
   .discover .rail-track { gap: 10px; padding-block: 4px 12px; }
   .discover .rail-item { width: min(168px, calc((100vw - var(--gutter) * 2 - var(--tile-gap)) / 1.6)); }
   .discover .rail-wide .rail-item { width: min(232px, 72vw); }
   .discover .rail-rank .rail-item { width: min(232px, 68vw); }
 
-  /* Skeletons match the new card height so loading doesn't jump */
   .discover .rail-skel-card { height: 128px; }
   .discover .rail-wide .rail-skel-card { height: 156px; }
   .discover .rail-rank .rail-skel-card { width: 108px; height: 170px; margin-left: auto; }
@@ -56,20 +54,19 @@
 
 /* ----------------------------------------------------------- just watched --
    The visit log as a shelf: the last posts watched, in the order they were
-   watched, each with a progress hairline under the art. Deliberately narrower
-   than a normal rail — it is a memory, not a recommendation, and it should read
-   as a strip of moments rather than another wall of covers. */
+   watched, each with a progress hairline under the art. Narrower than a normal
+   rail — it is a memory, not a recommendation. */
 .recent-strip { margin: 2px 0 26px; }
 .recent-head { display: flex; align-items: center; gap: 12px; padding: 0 var(--gutter) 10px; }
-.recent-title { font-family: var(--display); font-weight: 400; font-size: 22px; letter-spacing: var(--display-tracking); margin: 0; }
+.recent-title { font-family: var(--display); font-weight: 400; font-size: 22px; letter-spacing: 0.03em; text-transform: uppercase; margin: 0; }
 .recent-acts { margin-left: auto; display: flex; gap: 4px; }
 .recent-act {
   display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px;
-  border-radius: var(--r-pill); font-size: 12px; font-weight: 600; color: var(--fg-2);
-  background: rgb(255 255 255 / 0.05); border: 1px solid transparent;
-  transition: color var(--dur) var(--ease-soft), background var(--dur) var(--ease-soft);
+  border-radius: var(--r-pill); font-family: var(--mono); font-size: 10px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg-2);
+  background: var(--bg-1); border: 1px solid var(--line-2);
+  transition: color var(--dur) var(--ease-soft), background var(--dur) var(--ease-soft), border-color var(--dur) var(--ease-soft);
 }
-.recent-act:hover { color: var(--fg); background: rgb(255 255 255 / 0.1); }
+.recent-act:hover { color: var(--fg); background: var(--bg-3); border-color: var(--line-strong); }
 .recent-track {
   display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden;
   padding: 2px var(--gutter) 6px;
@@ -84,24 +81,23 @@
 }
 .recent-art {
   position: relative; display: block; width: 100%; aspect-ratio: 3 / 4;
-  border-radius: var(--r-md); overflow: hidden; background: var(--screen);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07);
+  border-radius: var(--r-sm); overflow: hidden; background: var(--screen);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 .recent-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .recent-kind {
   position: absolute; left: 5px; top: 5px; z-index: 1;
   display: inline-flex; align-items: center; justify-content: center;
   width: 20px; height: 20px; border-radius: 50%;
-  background: rgb(0 0 0 / 0.55); color: #fff;
+  background: rgb(5 5 6 / 0.6); color: var(--fg);
 }
-/* how much of it played: the one number that makes this a log, not a gallery */
-.recent-bar { position: absolute; inset: auto 0 0; height: 2px; background: rgb(255 255 255 / 0.22); }
+.recent-bar { position: absolute; inset: auto 0 0; height: 2px; background: rgb(242 237 228 / 0.22); }
 .recent-bar-fill { display: block; height: 100%; background: var(--accent); }
 .recent-meta { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .recent-meta b { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.recent-when { font-size: 11px; color: var(--fg-3); font-family: var(--mono); }
+.recent-when { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg-3); font-family: var(--mono); }
 @media (max-width: 640px) {
   .recent-acts { display: none; }
   .recent-item { width: 82px; }
-  .recent-title { font-size: 16px; }
+  .recent-title { font-size: 18px; }
 }

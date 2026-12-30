@@ -136,9 +136,11 @@ its build output, so the page runs with no toolchain at all.
 - No light theme, no accent picker, no gradient text, no card-in-card, no modal
   when an inline surface exists. Functional text ≥ 11px; touch targets ≥ 44×44.
 - Palette lives in `styles/tokens.css`; text/keys **use the tokens, never hex**.
-  The ones that matter: `--accent` `#e50914`, `--accent-text` `#ff6b74`,
-  `--bg` `#000`, `--bg-2` `#18181b`, `--ink` `#f8f8f8`, `--ink-muted` `#9b9b9b`,
-  `--line` `#222`, `--warn` `#ffb547`, `--teal` `#54b9c5`.
+  The ones that matter (edition 03): `--accent` `#e01b33`, `--accent-text` `#ff7a84`,
+  `--bg` `#0b0a0c` (warm ink), `--panel` `#121116`, `--fg` `#f2ede4` (paper),
+  `--fg-2` `#a29ca6`, `--line` `#211f25`, `--warning` `#ffb547`, `--teal` `#57bcc6`.
+  There is no `--ink`, `--ink-muted`, `--warn` or `--crimson-tint` token; the names
+  above are the ones that exist.
 - **Anti-references** (these are the failure modes): generic SaaS dashboard,
   clutter of a bookmark manager (link tables, checkbox toolbars), cheap hacker
   terminal (neon green, scanlines), gradient text, glassmorphism by default,
@@ -175,15 +177,38 @@ its build output, so the page runs with no toolchain at all.
 - **Haptics are punctuation, not punctuation-per-tap.** Only a committed,
   deliberate action buzzes: a saved post (15ms), a landed swipe (8ms), the pill
   arming (8ms). Never the *release* of a gesture that already buzzed on arming.
-- **Chrome v2 (this pass).** The header is a Bebas wordmark on a flat crimson slate
-  (no glow) and the desktop nav is bare text with one sliding crimson underline —
-  no pill tray. The phone app bar keeps the wordmark until content moves, then
-  swaps it for the page name; the dock is a film strip (`#0e0e10`, 18px, one
-  moving surface, a crimson tick on the active tab). Discover's phone hero is
-  edge-to-edge artwork (`clamp(300px, 58svh, 540px)`) with the slate chip on the
-  picture; shelves always name their cards in a one-line caption under the frame
-  (hover overlay is dropped there, the title is not). Panels and dialogs sit on
-  `--panel` at 14–20px; surfaces are `--void → --bg → --panel → --screen`.
+- **Chrome v3 — "The Screening Room" (this pass).** The whole system was rebuilt
+  around a screening ledger rather than a streaming chrome:
+  - **Warm ink, paper type.** `--void #050506 → --bg #0b0a0c → --panel #121116 →
+    --screen #07070a`, with `--fg #f2ede4` (paper ivory) for text and one crimson
+    `#e01b33` for fills/marks only (`--accent-text #ff7a84` for crimson text).
+  - **Mono microtype for every label.** Buttons, chips, segmented controls, nav
+    links, section titles, tile captions, stats labels and the dock labels are
+    Geist Mono 10–11.5px, uppercase, letterspaced. Bebas Neue carries the big
+    statements only (page titles, section headings, numerals).
+  - **Hairlines instead of glass.** Panels, cards, dialogs, menus, sheets and the
+    dock are `--panel`/`--bg-1` surfaces with a 1px `--line`/`--line-2` edge and
+    radii that tightened (3 → 18px; pill only for chips and markers).
+  - **The masthead is numbered.** Desktop nav is `01 DISCOVER … 06 INSIGHTS` in
+    mono with a sliding crimson underline; the data-source chip reads as a mono
+    badge; search is a ruled field with a `/` key. The phone app bar still swaps
+    the wordmark for the page name on scroll.
+  - **The dock is a console.** Opaque `#0b0a0c`, 22px, hairline border, mono
+    uppercase labels, one moving surface with a crimson tick on the active tab.
+  - **Panels are ledgers.** Section heads carry a crimson tick before the title;
+    rows are hairline-separated, not card-in-card; stat cards have a top rule and
+    a Bebas numeral; dialogs are bottom sheets on phones.
+  - **Discover is a ruled shelf.** The filter bar is a sticky band under the
+    masthead (it used to float over the hero); shelves keep one mono caption under
+    every frame; the phone hero is edge-to-edge artwork
+    (`clamp(300px, 58svh, 540px)`) with the slate chip on the picture.
+  - **The player is a console too.** Side rail buttons are glass discs with mono
+    labels; the top bar, up-next chip, info card and end card use the same paper
+    / ink / hairline vocabulary.
+  - **Inner pages state their own name.** `pageBar` pages (Collections, Creators,
+    Insights, Settings) now show their Bebas page title above the mono subline.
+  Eager CSS is 114K of the 130K budget; `sw.js` is at `v7` so installed devices
+  drop the old shell at activate.
 - Accessibility is not optional: `prefers-reduced-motion`, keyboard operation,
   WCAG AA on text over media (scrims are part of the system), `aria-label` on
   every icon-only control, visible focus ring (one focus language).

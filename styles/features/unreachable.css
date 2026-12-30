@@ -15,11 +15,11 @@
 .unreach-controls { display: flex; flex-direction: column; gap: 8px; }
 .unreach-switch {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  padding: 14px 16px; border-radius: var(--r-lg, 14px);
-  background: var(--bg-2); border: 1px solid var(--line);
+  padding: 14px 16px; border-radius: var(--r-md);
+  background: var(--panel); border: 1px solid var(--line-2); border-left: 2px solid var(--accent);
 }
 .unreach-switch-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.unreach-switch-text b { font-size: 14px; }
+.unreach-switch-text b { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
 .unreach-switch-text p { margin: 0; }
 
 /* the scan's own progress bar — the same one Settings uses for a boot budget */
@@ -44,11 +44,11 @@
 .unreach-rows { display: flex; flex-direction: column; gap: 6px; }
 .unreach-row {
   display: flex; align-items: center; gap: 10px;
-  padding: 8px 10px; border-radius: var(--r-md, 10px);
-  background: var(--bg-2); border: 1px solid var(--line);
+  padding: 8px 10px; border-radius: var(--r-sm);
+  background: var(--bg-1); border: 1px solid var(--line);
   transition: background var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
 }
-.unreach-row:hover { background: var(--bg-3); border-color: var(--line-2, var(--line)); }
+[data-hover="on"] .unreach-row:hover { background: var(--bg-3); border-color: var(--line-2); }
 
 /* the whole left side is the tap target: the post opens in Watch whatever its state */
 .unreach-open {
@@ -56,20 +56,20 @@
   text-align: left; color: inherit; background: none; border: 0; padding: 0; cursor: pointer;
 }
 .unreach-thumb {
-  flex: none; width: 54px; height: 54px; border-radius: 8px; overflow: hidden;
-  background: var(--bg-3); display: grid; place-items: center; color: var(--muted);
+  flex: none; width: 54px; height: 54px; border-radius: var(--r-xs); overflow: hidden;
+  background: var(--bg-2); display: grid; place-items: center; color: var(--fg-3); box-shadow: inset 0 0 0 1px var(--line);
 }
 .unreach-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .unreach-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .unreach-line { display: flex; align-items: baseline; gap: 8px; }
-.unreach-line b { font-size: 13px; }
-.unreach-kind { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.unreach-line b { font-size: 13px; font-weight: 500; }
+.unreach-kind { font-family: var(--mono); font-size: 10px; color: var(--fg-3); text-transform: uppercase; letter-spacing: 0.14em; }
 .unreach-text {
-  font-size: 12.5px; color: var(--muted);
+  font-size: 12.5px; color: var(--fg-2);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 /* the reason is the one thing this page knows that no other page does */
-.unreach-why { font-size: 11.5px; color: var(--warn, #d9a441); }
+.unreach-why { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--warning); }
 
 .unreach-actions { flex: none; display: flex; align-items: center; gap: 2px; }
 .unreach-actions .btn-icon { width: 36px; height: 36px; }

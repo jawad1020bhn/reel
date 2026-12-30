@@ -15,7 +15,7 @@
    first load after a deploy is served the PREVIOUS stylesheet while a fresh copy
    is fetched behind the user, so a CSS fix on its own looks like it did nothing
    on an installed PWA. Renaming the cache also drops the old shell at activate. */
-const VERSION = "v6";   // v6: The Private Cinema v2 shell — a new cache generation so installed devices drop the old shell at activate (v5: precache the shell on install)
+const VERSION = "v7";   // v7: The Screening Room — edition 03 of the design system (warm ink tokens, paper type, mono chrome, ruled panels). A new cache generation so installed devices drop the old shell at activate (v6: The Private Cinema v2 shell)
 const SHELL_CACHE = `xreels-shell-${VERSION}`;
 const MEDIA_CACHE = `xreels-media-${VERSION}`;
 const CURRENT = new Set([SHELL_CACHE, MEDIA_CACHE]);
