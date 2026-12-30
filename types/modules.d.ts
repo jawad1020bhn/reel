@@ -2667,3 +2667,23 @@ interface PaletteModule extends FeaturePageModule {
   mount?: undefined;
   init(): void;
 }
+
+interface AmbientModule {
+  average(data: ArrayLike<number>, stride?: number): [number, number, number];
+  toAmbient(rgb: readonly number[]): string;
+  ambientFor(key: string, data: ArrayLike<number>, stride?: number): string;
+  remember(key: string, value: string): string;
+  recall(key: string): string;
+  cacheSize(): number;
+  MAX_CACHE: number;
+}
+interface DockModule {
+  SHOW_AT_TOP: number; HIDE_AFTER: number; DELTA: number;
+  initial(): { hidden: boolean; lastY: number };
+  next(state: { hidden: boolean; lastY: number }, scrollY: number, eligible: boolean): { hidden: boolean; lastY: number };
+}
+interface PaletteRankModule {
+  normalize(s: string): string;
+  score(title: string, query: string): number;
+  rank<T>(items: readonly T[], query: string, titleOf: (item: T) => string, limit?: number): T[];
+}
