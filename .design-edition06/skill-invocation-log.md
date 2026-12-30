@@ -22,3 +22,5 @@
 | 5 | material-3 / android-design | mobile palette entry via dock More (command button is desktop-only) | shots tool path fix |
 | 6 | impeccable (harden) | executed §3.7 matrix end-to-end (20 cells) | traces/phase6-matrix.json; D31 |
 | 6 | web-design-guidelines | found+fixed cold-load Settings dependency hole | D32 |
+| 7 | impeccable (harden) | seeded lint battery + runtime-evidence prune + budgets honesty | D33; traces/css-alive-classes.json |
+| 7 | red-team critic (labelled) | scored §7 with attacks; ship-with-debt verdict | redteam.md |

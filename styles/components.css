@@ -479,13 +479,6 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
 
 .syntax p { margin-bottom: 10px; color: var(--fg-1); }
 
-.progress-line { height: 3px; border-radius: 3px; background: var(--panel-3); overflow: hidden; display: none; }
-
-.progress-line.on { display: block; }
-
-.progress-line > span { display: block; height: 100%; width: 100%; background: var(--signal);
-  transform: scaleX(0); transform-origin: left center; transition: transform var(--dur-3) var(--ease-soft); }
-
 @media (prefers-reduced-motion: reduce) {
   .tile-media:has(.tile-img:not(.is-loaded)) { animation: none; }
 }
@@ -506,12 +499,6 @@ img.is-broken:not(.avatar) { opacity: 0; }
   .transport-scrub:hover::before,
   .transport-scrub:hover .transport-buffer,
   .transport-scrub:hover .transport-fill { height: 3px; }
-}
-
-@media (max-width: 899px) {
-  .transport-viewer { flex-wrap: wrap; gap: 6px; }
-  .transport-viewer .transport-scrub { order: -1; flex-basis: 100%; }
-  .transport-viewer .transport-time { flex: 1; }
 }
 
 @keyframes wall-pending { from { transform: translateX(-60%); } to { transform: translateX(60%); } }

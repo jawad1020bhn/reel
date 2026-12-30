@@ -49,7 +49,6 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; }
 .row-btns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .link { color: var(--fg-1); cursor: pointer; }
 .link:hover { color: var(--fg); }
-.link-tag, .link-user { color: var(--info); font-weight: 500; }
 .hidden { visibility: hidden; pointer-events: none; opacity: 0; }
 .icon { flex: none; }
 /* privacy treatment is the one sanctioned use of blur (thumbnail-level only) */

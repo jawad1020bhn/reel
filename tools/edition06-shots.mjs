@@ -71,7 +71,12 @@ for (const [vpName, vp] of Object.entries(VIEWPORTS)) {
     await shot(page, dir, `${tag}-viewer-412x915.jpg`);
   });
   await take(`${tag}-palette-412x915`, async () => {
+    await page.keyboard.press("Escape").catch(() => {});
+    await sleep(400);
     await go(page, "discover");
+    /* same-URL goto may keep the viewer overlay mounted; force a clean reload */
+    await page.reload({ waitUntil: "load" }).catch(() => {});
+    await settle(page);
     /* Real mobile path: dock More -> "Command palette" (the header command button
        is display:none <768px; Ctrl+K needs a hardware keyboard). The previous
        version captured the header search field, not the palette. */
@@ -79,7 +84,8 @@ for (const [vpName, vp] of Object.entries(VIEWPORTS)) {
     await page.waitForFunction(() => [...document.querySelectorAll("button")].some((b) => /command palette/i.test(b.textContent || "") && b.offsetParent), { timeout: 6000 }).catch(() => {});
     await page.evaluate(() => [...document.querySelectorAll("button")].find((b) => /command palette/i.test(b.textContent || "") && b.offsetParent)?.click());
     await page.waitForFunction(() => document.querySelector(".palette-input"), { timeout: 8000 }).catch(() => {});
-    await page.evaluate(() => { const i = document.querySelector(".palette-input"); if (i) { i.focus(); i.value = "aya"; i.dispatchEvent(new InputEvent("input", { bubbles: true, data: "aya" })); } });
+    const palOk = await page.evaluate(() => { const i = document.querySelector(".palette-input"); if (!i) return false; i.focus(); i.value = "aya"; i.dispatchEvent(new InputEvent("input", { bubbles: true, data: "aya" })); return true; });
+    if (!palOk) console.log("WARN palette-input missing — shot will show the page, not the palette");
     await sleep(600);
     await shot(page, dir, `${tag}-palette-412x915.jpg`);
   });
