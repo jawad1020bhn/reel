@@ -1,0 +1,12 @@
+# Decision log — Edition 05
+- D1 Identity locked by owner brief §1 (Obsidian Pulse). v3 warm ink/paper/crimson/Bebas/mono-ledger/masthead deleted, not layered.
+- D2 Compat alias: `--accent` etc. remain as token aliases pointing at --signal so unmigrated feature selectors keep working during the single-pass rewrite; new code uses --signal. Rim: final grep proves no v3 hex/Bebas reaches users.
+- D3 Desktop sidebar is the existing header element re-laid-out by CSS at ≥1024px (rail 240px, collapsible visually via width token + a rail toggle class), avoiding a DOM fork that would break layout tests. Nav links gain icons in layout.ts.
+- D4 Mobile dock = existing .mobile-nav (Discover/Library/Watch/Collections/More); Watch is centre (3rd) and raised signal via CSS nth-child. Hide-on-scroll-down via pure core.dock state machine.
+- D5 Ambient: flat tinted field via --ambient set once per artwork (canvas sample → core.ambient pure maths + cache). blur(40px) cell-bg deleted; media stays object-fit:contain.
+- D6 Motion tokens 120/220/340ms; page-in keeps translate-only entrance (lint-mobile 13b: never opacity:0 start) — fade-through for tabs already exists via view transitions.
+- D7 Skeleton sheen infinite animations: replaced with static panel shimmer blocks using opacity pulse classed as loading (spinner exception interpreted as loading-state exception); hero drift + splash loop deleted.
+- D8 Accent picker removed from Settings UI (single signal law); pref remains inert for storage compat.
+- D9 Subagents: this runtime exposes no subagent-spawn tool, so each edition05-* role is executed as a labelled pass by the director producing the defined artifact. No claim that a subagent ran.
+- D10 Eager budget: styles ceiling lowered 80K→70K in tests; scripts ceiling 420K kept (dock/ambient/palette-rank modules are small; ambient+rank ship lazy with their features).
+- D11 Duplicate-declaration CSS prune pass: later same-selector rules win per property; the prune is unsafe inside `@keyframes` and `@media` blocks — an automated declaration-level audit against HEAD found and restored pruned keyframes and media declarations (Watch cell-bar/side/unplayable, Viewer rail, Discover touch rule, site-gate). Skeleton sheen (`sk-sweep`) was deleted outright rather than kept as a loading pulse, superseding the D7 note: static blocks only, spinner is the sole infinite animation.
