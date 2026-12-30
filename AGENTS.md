@@ -15,7 +15,7 @@ conventions decide the process:
 
 ## Frontend craft: Impeccable
 
-For frontend work, use the installed **Impeccable 4.6.0** skill:
+For frontend work, use the installed **Impeccable 4.13.22** skill:
 .claude/skills/impeccable/SKILL.md`. Read `README.md` §5 first.
 For mobile changes, load its `reference/adapt.md`; for final refinements, load
 `reference/polish.md`. Preserve the Private Cinema direction unless the user
@@ -40,4 +40,38 @@ Nothing was verified on physical hardware; see README.md §7.
 
 ## Third-party skills
 
-- `impeccable` (Apache-2.0) — `.claude/skills/impeccable/`. License ships with it.
+- 89 design/UI skills from eleven repos, all CLI-installed and pinned in
+  `skills-lock.json`: `impeccable` 4.13.22 (pbakaus/impeccable, Apache-2.0),
+  `material-3` (hamen/material-3-skill, MIT), `android-design`
+  (allexp1/android-design, MIT), 46 official `android/skills` (Apache-2.0),
+  26 plugin87/ux-ui-agent-skills (MIT), `openui` (thesysdev/skills; no LICENSE
+  file upstream, the OpenUI project is Apache-2.0), `frontend-design`
+  (anthropics/skills, Apache-2.0), 7 motion/mobile skills from emilkowalski/skills
+  (MIT), `web-design-guidelines` (vercel-labs/agent-skills, MIT per README),
+  `ui-ux-pro-max` (nextlevelbuilder/ui-ux-pro-max-skill, MIT), and
+  `design-brief` + `information-architecture` + `brief-to-tasks`
+  (julianoczkowski/designer-skills, Apache-2.0). Provenance and license texts:
+  `.claude/skills/PROVENANCE.md` and `.claude/skills/licenses/`.
+- The last five are consult-only: they add baseline design judgment
+  (`frontend-design`), motion and mobile-web craft (emilkowalski), a11y/UX
+  guidelines (`web-design-guidelines`), style/palette/font lookup
+  (`ui-ux-pro-max`, never its `--design-system` token generator) and brief → IA →
+  task process (julianoczkowski). They sit under `impeccable`, plugin87 and the
+  Android pack in the routing table and never replace the Private Cinema look or
+  write `.design/*` files unless asked.
+- These are reference guidance only — not a methodology plugin, and no hooks or
+  binaries were installed. Repo law wins over every skill: README §1 and §5,
+  `styles/tokens.css`, `tools/lint-*.mjs`, `npm run check`, `npm run test:unit`.
+  This is a web PWA, not an Android or OpenUI project; the Android/Material and
+  OpenUI skills are dormant unless the task is explicitly native Android/Compose
+  or OpenUI.
+- plugin87 runs in **guidance-only mode** here (its kit, gates and hooks are not
+  installed, on purpose). Never install `ux-ui-agent-skills init`, run
+  `npx @openuidev/cli create/generate/deploy`, or run `npx skills add/update`
+  without an explicit user request.
+- Design-skill routing: the `design-skills-manager` subagent
+  (`.claude/agents/design-skills-manager.md`) picks one primary skill per task and
+  resolves conflicts between packs and the repo's design law. Consult it for
+  design/UI/Android/Compose/OpenUI/tokens/a11y work.
+- Update path (only when asked): `npx skills@1.13.1 update -p -y`. `.claude/` is
+  excluded from the Vercel deployment (`.vercelignore`).

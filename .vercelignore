@@ -4,6 +4,7 @@
 plug-ins/
 .claude/
 .impeccable/
+skills-lock.json
 .audit/
 .superpowers/
 .worktrees/
