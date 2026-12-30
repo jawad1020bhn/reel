@@ -42,12 +42,13 @@ for (const [file, selector] of LISTS) {
 }
 
 test("paint budget: the tile wall still skips what is scrolled away", () => {
-  assert.match(ruleFor(css("styles/components.css"), ".tile") || "", /content-visibility:\s*auto/,
+  /* The tile rules moved from components.css to tiles.css in Edition 04 phase 2. */
+  assert.match(ruleFor(css("styles/features/tiles.css"), ".tile") || "", /content-visibility:\s*auto/,
     "the tile wall was the first place this was needed");
 });
 
 test("paint budget: no rule opts into content-visibility without a size hint", () => {
-  const files = ["styles/components.css", "styles/features/history.css", "styles/features/creators.css", "styles/features/collections.css"];
+  const files = ["styles/components.css", "styles/features/tiles.css", "styles/features/history.css", "styles/features/creators.css", "styles/features/collections.css"];
   const offenders = [];
   for (const f of files) {
     for (const m of css(f).matchAll(/([^{}]+)\{([^}]*content-visibility:\s*auto[^}]*)\}/g)) {

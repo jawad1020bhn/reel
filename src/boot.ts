@@ -21,7 +21,12 @@
 
   /* 2. fail fast if an implementation does not satisfy its contract */
   const ports = XR.resolve("app.ports") as PortsModule;
-  for (const name of Object.keys(ports.SHAPES)) ports.assertPort(name, XR.resolve("app.ports." + name));
+  /* Only the ports whose implementation is in the eager chain are asserted here. The
+     player engine, its prefetcher and the launcher badge are resolved on first use by
+     Watch and the Viewer, which load those modules with their own chunk — asserting them
+     at boot would drag ~18K back onto the first paint. Each one is still asserted the
+     moment it is first resolved (app.playback does that for the two player ports). */
+  for (const name of ["storage", "router", "mediaResolver", "platform", "dataSources", "installApp", "offlineCache"]) ports.assertPort(name, XR.resolve("app.ports." + name));
 
   /* 3. wake the format adapters so they register themselves */
   XR.resolveAll("core.adapters.");

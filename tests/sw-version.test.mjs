@@ -28,12 +28,12 @@ const bodyHash = () => {
   return createHash("sha256").update(stripped).digest("hex").slice(0, 12);
 };
 
-/* Recorded when v7 shipped: The Screening Room, edition 03 of the design system
-   (tokens / base / components / shell / site-gate / editorial / discover / watch
-   plus every feature sheet). The handler body is unchanged from v6 — the version
-   bump alone is what moves installed devices off the old shell.
+/* Recorded when v9 shipped: Edition 04 phase 2 — eager styles 130K -> 69K (watch.css,
+   the tile wall, the rails, the player chrome and the viewer wall moved into the chunks
+   that use them). The handler body is unchanged from v8 — the version bump alone is what
+   moves installed devices off the old shell.
    Update BOTH the VERSION above and this pin in the same commit — that is the point. */
-const PINNED = { version: "v7", hash: "497c65aa2ef1" };
+const PINNED = { version: "v9", hash: "497c65aa2ef1" };
 
 test("sw.js: the cache generation is bumped whenever the handler changes", () => {
   const m = VERSION_LINE.exec(src);

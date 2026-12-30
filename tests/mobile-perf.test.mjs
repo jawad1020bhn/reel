@@ -25,7 +25,9 @@ test("tiles: artwork decodes off the main thread and loads lazily", () => {
 });
 
 test("tiles: the grid does not paint what is scrolled away", () => {
-  const css = read("styles/components.css");
+  /* Edition 04 phase 2 moved the tile rules out of components.css into tiles.css (they are
+     only used by lazy tile grids), so the guard reads the sheet that owns them now. */
+  const css = read("styles/features/tiles.css");
   assert.match(css, /\.tile\b[^{]*\{[^}]*content-visibility:\s*auto/s);
 });
 

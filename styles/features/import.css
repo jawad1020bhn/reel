@@ -108,3 +108,7 @@
 }
 
 }
+
+/* ---- Panel title — shared with Insights (the rule lives in insights.css; Import carries its own copy so it does not depend on sheet order). ---- */
+
+.panel-title { font-family: var(--display); font-weight: var(--display-weight); font-size: 22px; line-height: 1.05; letter-spacing: 0.02em; text-transform: uppercase; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
