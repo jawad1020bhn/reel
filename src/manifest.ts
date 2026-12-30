@@ -20,19 +20,19 @@ const manifest: XreelsManifest = {
   /* Optional feature JS/CSS is loaded on first navigation (or palette use).
      Keeping paths here preserves the single-manifest and file:// guarantees. */
   lazyFeatures: [
-    { id: "creators", title: "Creators", icon: "users", route: "/creators/:user?", nav: true, order: 40, key: "c", back: true, scripts: ["src/ui/masonry.js", "src/ui/tiles.js", "src/features/creators/index.js"], styles: ["styles/features/creators.css"] },
-    { id: "collections", title: "Collections", icon: "folder", route: "/collections/:id?", nav: true, order: 50, key: "o", back: true, scripts: ["src/ui/masonry.js", "src/ui/tiles.js", "src/features/collections/index.js"], styles: ["styles/features/collections.css"] },
+    { id: "creators", title: "Creators", icon: "users", route: "/creators/:user?", nav: true, order: 40, key: "c", back: true, scripts: ["src/ui/masonry.js", "src/ui/tiles.js", "src/features/creators/index.js", "src/ui/tile.js", "src/ui/preview.js", "src/ui/post-menu.js", "src/ui/viewer-transition.js"], styles: ["styles/features/creators.css"] },
+    { id: "collections", title: "Collections", icon: "folder", route: "/collections/:id?", nav: true, order: 50, key: "o", back: true, scripts: ["src/ui/masonry.js", "src/ui/tiles.js", "src/features/collections/index.js", "src/ui/tile.js", "src/ui/preview.js", "src/ui/post-menu.js", "src/ui/viewer-transition.js"], styles: ["styles/features/collections.css"] },
     { id: "insights", title: "Insights", icon: "chart", route: "/insights", nav: true, order: 60, key: "i", scripts: ["src/ui/charts.js", "src/features/insights/index.js"], styles: ["styles/features/insights.css"] },
     /* secondary (order ≥ 100): it joins the header's utility icons, the tablet chip
        rail and the phone "More" sheet instead of squeezing a seventh link into the
        desktop nav, which is already at its width at 1024px */
     { id: "history", title: "History", icon: "clock", route: "/history", nav: true, order: 105, key: "y", scripts: ["src/features/history/history-math.js", "src/features/history/index.js"], styles: ["styles/features/history.css"] },
-    { id: "settings", title: "Settings", icon: "settings", route: "/settings", nav: true, order: 110, key: "s", scripts: ["src/features/settings/index.js"], styles: ["styles/features/settings.css"] },
+    { id: "settings", title: "Settings", icon: "settings", route: "/settings", nav: true, order: 110, key: "s", scripts: ["src/features/settings/index.js", "src/ui/video-pool.js", "src/application/services/shuffle.js"], styles: ["styles/features/settings.css"] },
     /* next to History in the secondary group. Lazy like the rest: the page is opened on
        purpose, and the scan it drives is a service that is already eager because the feed
        asks it which posts to leave out. */
-    { id: "unreachable", title: "Unreachable", icon: "alert", route: "/unreachable", nav: true, order: 108, key: "u", back: true, scripts: ["src/features/unreachable/index.js"], styles: ["styles/features/unreachable.css"] },
-    { id: "viewer", title: "Viewer", icon: "maximize", nav: false, order: 900, scripts: ["src/features/viewer/index.js"], styles: ["styles/features/viewer.css"] },
+    { id: "unreachable", title: "Unreachable", icon: "alert", route: "/unreachable", nav: true, order: 108, key: "u", back: true, scripts: ["src/features/unreachable/index.js", "src/ui/post-menu.js"], styles: ["styles/features/unreachable.css"] },
+    { id: "viewer", title: "Viewer", icon: "maximize", nav: false, order: 900, scripts: ["src/features/viewer/index.js", "src/ui/tiles.js", "src/ui/tile.js", "src/ui/preview.js", "src/ui/post-menu.js", "src/ui/viewer-transition.js", "src/ui/transport.js", "src/ui/video-pool.js", "src/ui/zoom-gesture.js", "src/ui/zoom-math.js", "src/ui/media-feedback.js", "src/ui/image-wall.js", "src/ui/image-wall-math.js", "src/core/display/fit.js", "src/infrastructure/media/player.js", "src/infrastructure/media/prefetch.js"], styles: ["styles/features/viewer.css"] },
     /* Reachable only by key (mod+k) or the header button, so it is pure payload until
        asked for: 9.0K of palette + 4.5K of its CSS off every first paint. app.lazyIntent
        loads it and then re-emits PALETTE_OPEN, so the keystroke still opens it first try. */
@@ -41,10 +41,15 @@ const manifest: XreelsManifest = {
        belongs to discover). /watch no longer pays for the library it will not show.
        The outlet renders a skeleton while a lazy route loads, and gives a cold deep
        link one immediately instead of an empty screen. */
-    { id: "discover", title: "Discover", icon: "compass", route: "/discover", nav: true, order: 10, key: "d", scripts: ["src/ui/tiles.js", "src/ui/pull-to-shuffle.js", "src/ui/rail.js", "src/features/discover/index.js"], styles: ["styles/editorial.css", "styles/features/discover.css"] },
-    { id: "library", title: "Library", icon: "grid", route: "/library", nav: true, order: 20, key: "l", scripts: ["src/ui/masonry.js", "src/ui/tiles.js", "src/ui/pull-to-shuffle.js", "src/features/library/index.js"], styles: ["styles/features/library.css"] },
+    { id: "discover", title: "Discover", icon: "compass", route: "/discover", nav: true, order: 10, key: "d", scripts: ["src/ui/tiles.js", "src/ui/pull-to-shuffle.js", "src/ui/rail.js", "src/features/discover/index.js", "src/ui/tile.js", "src/ui/preview.js", "src/ui/post-menu.js", "src/ui/viewer-transition.js", "src/core/ranking/rails.js"], styles: ["styles/editorial.css", "styles/features/discover.css"] },
+    { id: "library", title: "Library", icon: "grid", route: "/library", nav: true, order: 20, key: "l", scripts: ["src/ui/masonry.js", "src/ui/tiles.js", "src/ui/pull-to-shuffle.js", "src/features/library/index.js", "src/ui/tile.js", "src/ui/preview.js", "src/ui/post-menu.js", "src/ui/viewer-transition.js"], styles: ["styles/features/library.css"] },
+    /* Watch was the last feature still parsed on every first paint (79K of the 604K chain).
+       It is a dock tab like Library, so it loads the same way: the dock link renders from
+       this descriptor, the outlet shows its skeleton for the one chunk fetch, then the deck
+       mounts. The player engine, its prefetcher and every watch-only UI module ride with it. */
+    { id: "watch", title: "Watch", icon: "play", route: "/watch", nav: true, order: 30, key: "w", layout: "immersive", scripts: ["src/ui/transport.js", "src/ui/video-pool.js", "src/ui/zoom-gesture.js", "src/ui/zoom-math.js", "src/ui/media-feedback.js", "src/ui/image-wall.js", "src/ui/image-wall-math.js", "src/ui/idle.js", "src/core/media/actions.js", "src/core/display/fit.js", "src/ui/post-menu.js", "src/ui/viewer-transition.js", "src/infrastructure/media/player.js", "src/infrastructure/media/prefetch.js", "src/features/watch/gesture.js", "src/features/watch/cell.js", "src/features/watch/index.js"], styles: [] },
     { id: "import", title: "Import", icon: "upload", route: "/import", nav: true, order: 120, key: "m", scripts: ["src/core/adapters/twitter-web-exporter.js", "src/core/adapters/chrome-extension.js", "src/core/adapters/api-v2.js", "src/core/adapters/generic.js", "src/features/import/index.js"], styles: ["styles/features/import.css"] },
-    { id: "palette", title: "Command palette", icon: "command", nav: false, order: 950, scripts: ["src/features/palette/index.js"], styles: ["styles/features/palette.css"] },
+    { id: "palette", title: "Command palette", icon: "command", nav: false, order: 950, scripts: ["src/features/palette/index.js", "src/application/services/shuffle.js"], styles: ["styles/features/palette.css"] },
   ],
   scripts: [
     "data/deleted-posts.js",
@@ -53,9 +58,9 @@ const manifest: XreelsManifest = {
     "src/core/events.js",
     "src/core/domain/events.js",
     "src/core/util/index.js",
-    "src/core/media/actions.js",
+
     "src/core/availability.js",
-    "src/core/display/fit.js",
+
     "src/core/i18n/index.js",
     "src/core/domain/model.js",
     "src/core/adapters/registry.js",
@@ -67,7 +72,7 @@ const manifest: XreelsManifest = {
     "src/core/unreachable/policy.js",
     "src/core/unreachable/scan.js",
     "src/core/query/engine.js",
-    "src/core/ranking/rails.js",
+
     "src/application/ports.js",
     "src/application/services/migrations.js",
     "src/application/services/diagnostics.js",
@@ -76,14 +81,14 @@ const manifest: XreelsManifest = {
     "src/application/services/unreachable.js",
     "src/application/services/catalog.js",
     "src/application/services/importer.js",
-    "src/application/services/feed-context.js",
-    "src/application/services/shuffle.js",
+
     "src/application/services/navigation.js",
     "src/application/services/startup-intent.js",
     "src/application/services/playback.js",
     "src/application/services/lock.js",
     "src/application/services/site.js",
     "src/application/services/media.js",
+    "src/application/services/feed-context.js",
     "src/application/services/actions.js",
     "src/application/services/features.js",
     "src/application/services/lazy-intent.js",
@@ -94,8 +99,7 @@ const manifest: XreelsManifest = {
     "src/infrastructure/datasources/index.js",
     "src/infrastructure/router/hash.js",
     "src/infrastructure/media/twimg.js",
-    "src/infrastructure/media/player.js",
-    "src/infrastructure/media/prefetch.js",
+
     "src/infrastructure/media/offline.js",
     "src/infrastructure/media/sw-update.js",
     "src/infrastructure/platform/badge.js",
@@ -109,20 +113,11 @@ const manifest: XreelsManifest = {
     "src/ui/dialog.js",
     "src/ui/overlay-history.js",
     "src/ui/menu.js",
-    "src/ui/idle.js",
-    "src/ui/video-pool.js",
-    "src/ui/viewer-transition.js",
+
     "src/ui/widgets.js",
-    "src/ui/media-feedback.js",
-    "src/ui/transport.js",
-    "src/ui/image-wall-math.js",
-    "src/ui/image-wall.js",
-    "src/ui/zoom-math.js",
-    "src/ui/zoom-gesture.js",
+
     "src/ui/keys.js",
-    "src/ui/preview.js",
-    "src/ui/tile.js",
-    "src/ui/post-menu.js",
+
     "src/shell/theme.js",
     "src/shell/layout.js",
     "src/shell/outlet.js",
@@ -131,9 +126,7 @@ const manifest: XreelsManifest = {
     "src/shell/availability.js",
     "src/shell/splash.js",
     "src/shell/app.js",
-    "src/features/watch/gesture.js",
-    "src/features/watch/cell.js",
-    "src/features/watch/index.js",
+
     "src/boot.js"
   ],
 };

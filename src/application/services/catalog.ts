@@ -6,9 +6,17 @@
    after the Settings toggles Show X posts / Show Reddit posts. Every query, rail and
    count reads `posts`, so hiding a source is one filter here. Toggling rebuilds the
    indexes from `all`, so nothing is re-imported or lost. */
-XR.define("app.catalog", ["core.domain.model", "core.query.engine", "core.ranking.rails", "core.util", "core.events", "core.domain.events", "app.activity", "app.prefs", "app.unreachable"],
-  function (model: ModelModule, engine: EngineModule, rails: RailsModule, util: UtilModule, events: { bus: EventBus }, EV: EventsModule, activity: ActivityModule, prefs: PrefsModule, unreachable: UnreachableModule) {
+XR.define("app.catalog", ["core.domain.model", "core.util", "core.events", "core.domain.events", "app.activity", "app.prefs", "app.unreachable"],
+  function (model: ModelModule, util: UtilModule, events: { bus: EventBus }, EV: EventsModule, activity: ActivityModule, prefs: PrefsModule, unreachable: UnreachableModule) {
     "use strict";
+
+    /* The query engine and the rail builder are not constructor dependencies any more.
+       They are only ever needed when a screen actually queries or builds shelves — which is
+       always a lazy feature (Discover, Library, Creators, Collections, Watch) loading them
+       with its own chunk — so resolving them here keeps ~48K of the query stack off the
+       eager chain instead of parsing it on every first paint. */
+    const engine = (): EngineModule => XR.resolve("core.query.engine");
+    const rails = (): RailsModule => XR.resolve("core.ranking.rails");
 
     const state: CatalogState = {
       all: [], posts: [], byId: new Map(), mediaById: new Map(),
@@ -143,7 +151,7 @@ XR.define("app.catalog", ["core.domain.model", "core.query.engine", "core.rankin
     }
     /** Smart shuffle over an arbitrary list (used by "shuffle play"). Honours opts.limit. */
     const shuffle = (posts: Post[], { seed = 1, limit = 0 }: { seed?: number; limit?: number } = {}): Post[] => {
-      const deck = engine.smartShuffle(posts, seed, ctx);
+      const deck = engine().smartShuffle(posts, seed, ctx);
       return limit > 0 ? deck.slice(0, limit) : deck;
     };
     /**
@@ -172,9 +180,9 @@ XR.define("app.catalog", ["core.domain.model", "core.query.engine", "core.rankin
     }
 
     /* --------------------------------------------------------- queries -- */
-    const query = (spec: QuerySpec, useCtx?: CatalogContext) => engine.run(state.posts, spec, useCtx || ctx);
-    const facets = () => engine.facets(state.posts, ctx);
-    const describe = (spec: QuerySpec): string => engine.describe(spec);
+    const query = (spec: QuerySpec, useCtx?: CatalogContext) => engine().run(state.posts, spec, useCtx || ctx);
+    const facets = () => engine().facets(state.posts, ctx);
+    const describe = (spec: QuerySpec): string => engine().describe(spec);
     const post = (id: string): Post | null => state.byId.get(String(id)) || null;
     const media = (id: string): Media | null => state.mediaById.get(id) || null;
     const postsByIds = (ids: string[]): Post[] => ids.map((id) => state.byId.get(id)).filter((p): p is Post => !!p);
@@ -194,9 +202,9 @@ XR.define("app.catalog", ["core.domain.model", "core.query.engine", "core.rankin
     const buildRails = (opts: { now?: number; seed?: number; limit?: number; count?: number } = {}): Rail[] => {
       const key = [railsGen, opts.seed, opts.limit, opts.count, tallies()].join("|");
       if (railCache?.key === key) return railCache.rails;
-      return (railCache = { key, rails: rails.build(state.posts, ctx, opts) }).rails;
+      return (railCache = { key, rails: rails().build(state.posts, ctx, opts) }).rails;
     };
-    const spotlight = (opts?: { seed?: number }): Post | null => rails.spotlight(state.posts, ctx, opts);
+    const spotlight = (opts?: { seed?: number }): Post | null => rails().spotlight(state.posts, ctx, opts);
 
     /* Seen/starred/progress/collection counts: rails filter on them, so a change must
        drop the cached page. O(keys), unlike a per-post pass over the library. */

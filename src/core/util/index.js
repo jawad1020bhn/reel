@@ -206,10 +206,32 @@ XR.define("core.util", [], function () {
   const scriptPath = (src) => String(src).split("?")[0];
   function isScriptLoaded(src) { return scriptStore().has(scriptPath(src)); }
   function markScriptLoaded(src) { scriptStore().add(scriptPath(src)); }
+  /* On-demand classic script, for a module that is not part of any feature bundle but is
+       only ever resolved after first paint (the player engine and its prefetcher, for
+       instance). Same one-shot guarantee the two injectors above share: a file evaluates
+       once, callers in flight share one promise, a failed load rejects for every caller. */
+  const pendingScripts = new Map();
+  function loadScript(src) {
+    if (isScriptLoaded(src)) return Promise.resolve();
+    const pending = pendingScripts.get(src);
+    if (pending) return pending;
+    if (typeof document === "undefined") return Promise.reject(new Error(`Could not load ${src}: no document`));
+    const promise = new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = src;
+      s.async = true;
+      s.onload = () => { markScriptLoaded(src); s.remove(); resolve(); };
+      s.onerror = () => { s.remove(); reject(new Error(`Could not load ${src}`)); };
+      document.head.appendChild(s);
+    });
+    pendingScripts.set(src, promise);
+    promise.then(() => pendingScripts.delete(src), () => pendingScripts.delete(src));
+    return promise;
+  }
   return {
     fnv1a, seededRandom, shuffle, daySeed, seekCoalescer,
     parseDate, monthKey, sameMonthDay, hourOf, parseDurationSpec, MONTHS,
     extractHashtags, cleanText, truncate, slug, toNumber, clamp, uniq, groupBy, debounce, throttle, uid,
-    isScriptLoaded, markScriptLoaded,
+    isScriptLoaded, markScriptLoaded, loadScript,
   };
 });

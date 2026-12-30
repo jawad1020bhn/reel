@@ -38,16 +38,19 @@ const kb = (files) => files.reduce((a, f) => a + statSync(new URL("../" + f, imp
    ceiling stays 604. The XDash media compatibility addition is paid for by moving the
    alternate-format adapters into Import's lazy chunk; data auto-loading still resolves
    those formats on demand if the eager adapters cannot identify the input. */
-const EAGER_SCRIPT_KB = 604;
+/* Edition 04 phase 1 ratchets the script ceiling down from 604 to 420: Watch (79K), the
+   watch/viewer-only UI modules (46K), the tile-grid UI modules (26K), the rail builder (22K)
+   and the player engine + prefetcher (18K) all moved into lazy chunks. 407.9K today. */
+const EAGER_SCRIPT_KB = 420;
 const EAGER_STYLE_KB = 130;
 
 test("manifest: a feature's script does not appear in the eager chain", () => {
   const eagerFeatures = M.scripts.filter((f) => f.startsWith("src/features/"));
-  const known = ["src/features/watch/gesture.js", "src/features/watch/cell.js", "src/features/watch/index.js"];
-  const unexpected = eagerFeatures.filter((f) => !known.includes(f));
+  /* No feature is eager any more: Watch was the last one, and it moved into lazyFeatures
+     with its own dock-tab descriptor in Edition 04 phase 1 (79K off the first paint). */
   /* compare joined strings: these arrays come from the VM context and have a different
      prototype, so deepEqual rejects them even when the values match. */
-  assert.equal(unexpected.join(", "), "", "features besides Watch must be fetched on demand (lazyFeatures)");
+  assert.equal(eagerFeatures.join(", "), "", "every feature, Watch included, must be fetched on demand (lazyFeatures)");
 });
 
 test("manifest: alternate-format adapters load with Import, not before first paint", () => {

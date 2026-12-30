@@ -2,9 +2,27 @@
    source attachment through the PlayerEngine port, global mute/speed,
    resume positions, progress persistence, "seen" bookkeeping, and the rule
    that only one video plays at a time. Features own the DOM; this owns the policy. */
-XR.define("app.playback", ["app.ports.playerEngine", "app.ports.mediaResolver", "app.ports.mediaPrefetch", "app.activity", "app.prefs", "core.events", "core.domain.events", "core.util"],
-  function (engine: PlayerEnginePort, resolver: MediaResolverPort, prefetch: MediaPrefetchPort, activity: ActivityModule, prefs: PrefsModule, events: { bus: EventBus }, EV: EventsModule, util: UtilModule) {
+XR.define("app.playback", ["app.ports.mediaResolver", "app.activity", "app.prefs", "core.events", "core.domain.events", "core.util"],
+  function (resolver: MediaResolverPort, activity: ActivityModule, prefs: PrefsModule, events: { bus: EventBus }, EV: EventsModule, util: UtilModule) {
     "use strict";
+
+    /* The player engine and its prefetcher are resolved on first use, not at boot: only
+       Watch and the Viewer ever attach a <video>, and both load those two modules with
+       their own chunk. The shell only ever touches mute/speed/pauseAll, which need none
+       of them. This keeps ~18K off the eager chain. */
+    /* assertPort is still applied — just on first use instead of at boot, so a broken
+       player module fails with the same message, only later. */
+    let portsRef: { assertPort?: (name: string, impl: unknown) => unknown } | null = null;
+    let portsProbed = false;
+    const check = (name: "playerEngine" | "mediaPrefetch", impl: unknown): void => {
+      /* The boot-time assertPort loop skips these two (their modules are lazy); the same
+         check runs here on first use. A pure-VM test that provides the port directly and
+         never defines app.ports simply has no ports module to ask. */
+      if (!portsProbed) { portsProbed = true; try { portsRef = XR.resolve("app.ports") as { assertPort?: (name: string, impl: unknown) => unknown }; } catch { portsRef = null; } }
+      if (portsRef?.assertPort) portsRef.assertPort(name, impl);
+    };
+    const engine = (): PlayerEnginePort => { const impl = XR.resolve("app.ports.playerEngine") as PlayerEnginePort; check("playerEngine", impl); return impl; };
+    const prefetch = (): MediaPrefetchPort => { const impl = XR.resolve("app.ports.mediaPrefetch") as MediaPrefetchPort; check("mediaPrefetch", impl); return impl; };
     const state: PlaybackState = { muted: prefs.get("startMuted"), speed: prefs.get("speed") || 1, active: null, userUnmuted: false };
     const handles = new Set<PlaybackHandle>();
     const MIN_PROGRESS_SECONDS = 45;
@@ -40,8 +58,8 @@ XR.define("app.playback", ["app.ports.playerEngine", "app.ports.mediaResolver", 
           /* A pooled element is already attached. engine.attach() starts with detach(),
              so calling it again would clear src and load() — destroying the very decoder
              that made the swipe instant. Adopt the live record instead. */
-          const live = engine.reuse ? engine.reuse(video) : null;
-          engineAttachment = live || engine.attach(video, media, { localDir: prefs.get("localMediaDir") });
+          const live = engine().reuse ? engine().reuse(video) : null;
+          engineAttachment = live || engine().attach(video, media, { localDir: prefs.get("localMediaDir") });
           if (live) {
             /* A reused element keeps its position, which is right when progress is
                remembered and wrong when it is not: the user asked for "start over", and a
@@ -113,7 +131,7 @@ XR.define("app.playback", ["app.ports.playerEngine", "app.ports.mediaResolver", 
           if (resumeListener) video.removeEventListener("loadedmetadata", resumeListener);
           video.removeEventListener("timeupdate", onTime);
           video.removeEventListener("ended", onEnded);
-          engine.detach(video);
+          engine().detach(video);
         },
         /**
          * Release the handle but leave the element and its decoder intact, because
@@ -156,13 +174,13 @@ XR.define("app.playback", ["app.ports.playerEngine", "app.ports.mediaResolver", 
       let warmTried = false;
       function warmThis(): void {
         if (destroyed || video.paused || warmTried || !prefs.get("preload")) return;
-        const src = engine.currentSource ? engine.currentSource(video) : null;
+        const src = engine().currentSource ? engine().currentSource(video) : null;
         const url = src && src.type !== "hls" ? src.url : "";
         if (!url) return;
         warmTried = true;
         const duration = video.duration || media.duration || 0;
         const bitrate = Number((media.sources || []).find((x) => x && x.url === url)?.bitrate) || 0;
-        prefetch.warmAhead(video, url, { duration, bitrate });
+        prefetch().warmAhead(video, url, { duration, bitrate });
       }
       function onTime(): void { saveNow(false); warmThis(); if (opts.onProgress) opts.onProgress(video.currentTime, video.duration || media.duration); }
       function onEnded(): void { activity.clearProgress(media.id); if (opts.onEnded) opts.onEnded(h); }
@@ -192,7 +210,7 @@ XR.define("app.playback", ["app.ports.playerEngine", "app.ports.mediaResolver", 
         if (!audioEl || video.paused) return;
         /* When the ladder fell all the way back to the (master) HLS stream, that stream
            carries its own sound — the side track must not double it. */
-        const nowOnHls = engine.currentSource?.(video)?.type === "hls" || /\.m3u8(\?|$)/i.test(video.currentSrc || "");
+        const nowOnHls = engine().currentSource?.(video)?.type === "hls" || /\.m3u8(\?|$)/i.test(video.currentSrc || "");
         if (nowOnHls) return killAudio(false);
         if (!audioEl.src) audioEl.src = audioCandidates[audioIdx].url;
         audioEl.muted = state.muted;

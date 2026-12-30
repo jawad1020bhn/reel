@@ -35,6 +35,8 @@ interface XreelsLazyFeature {
   order?: number;
   key?: string;
   back?: boolean;
+  /** "immersive" hides the dock and turns the header transparent (Watch). */
+  layout?: string;
   scripts?: string[];
   styles?: string[];
 }

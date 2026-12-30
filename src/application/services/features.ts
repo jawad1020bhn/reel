@@ -99,8 +99,12 @@ XR.define("app.features", ["app.nav", "core.util"], function (nav: NavModule, ut
     if (loading.has(id)) return loading.get(id)!;
 
     const promise = (async () => {
-      await Promise.all((feature.styles || []).map(loadStyle));
-      for (const src of feature.scripts || []) await loadScript(src);
+      /* Styles and scripts of one chunk download in parallel with each other and with the
+         other chunks. Awaiting them one by one made a 9-script chunk (Discover, since Watch
+         moved its shared UI in) cost the sum of every script's latency instead of the slowest;
+         classic scripts evaluate independently and the kernel resolves modules by name, so
+         nothing here depends on their order. */
+      await Promise.all([...(feature.styles || []).map(loadStyle), ...(feature.scripts || []).map(loadScript)]);
       const manifest = XR.resolve(`features.${id}`);
       const registered = register(manifest);
       try { registered.init?.(); } catch (err) { console.error(`[features] init ${id} failed`, err); }

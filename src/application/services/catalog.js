@@ -6,8 +6,15 @@
    after the Settings toggles Show X posts / Show Reddit posts. Every query, rail and
    count reads `posts`, so hiding a source is one filter here. Toggling rebuilds the
    indexes from `all`, so nothing is re-imported or lost. */
-XR.define("app.catalog", ["core.domain.model", "core.query.engine", "core.ranking.rails", "core.util", "core.events", "core.domain.events", "app.activity", "app.prefs", "app.unreachable"], function (model, engine, rails, util, events, EV, activity, prefs, unreachable) {
+XR.define("app.catalog", ["core.domain.model", "core.util", "core.events", "core.domain.events", "app.activity", "app.prefs", "app.unreachable"], function (model, util, events, EV, activity, prefs, unreachable) {
   "use strict";
+  /* The query engine and the rail builder are not constructor dependencies any more.
+       They are only ever needed when a screen actually queries or builds shelves — which is
+       always a lazy feature (Discover, Library, Creators, Collections, Watch) loading them
+       with its own chunk — so resolving them here keeps ~48K of the query stack off the
+       eager chain instead of parsing it on every first paint. */
+  const engine = () => XR.resolve("core.query.engine");
+  const rails = () => XR.resolve("core.ranking.rails");
   const state = {
     all: [], posts: [], byId: new Map(), mediaById: new Map(),
     creators: new Map(), months: [], savedMonths: [], hashtags: new Map(),
@@ -158,7 +165,7 @@ XR.define("app.catalog", ["core.domain.model", "core.query.engine", "core.rankin
   }
   /** Smart shuffle over an arbitrary list (used by "shuffle play"). Honours opts.limit. */
   const shuffle = (posts, { seed = 1, limit = 0 } = {}) => {
-    const deck = engine.smartShuffle(posts, seed, ctx);
+    const deck = engine().smartShuffle(posts, seed, ctx);
     return limit > 0 ? deck.slice(0, limit) : deck;
   };
   /**
@@ -187,9 +194,9 @@ XR.define("app.catalog", ["core.domain.model", "core.query.engine", "core.rankin
   }
 
   /* --------------------------------------------------------- queries -- */
-  const query = (spec, useCtx) => engine.run(state.posts, spec, useCtx || ctx);
-  const facets = () => engine.facets(state.posts, ctx);
-  const describe = (spec) => engine.describe(spec);
+  const query = (spec, useCtx) => engine().run(state.posts, spec, useCtx || ctx);
+  const facets = () => engine().facets(state.posts, ctx);
+  const describe = (spec) => engine().describe(spec);
   const post = (id) => state.byId.get(String(id)) || null;
   const media = (id) => state.mediaById.get(id) || null;
   const postsByIds = (ids) => ids.map((id) => state.byId.get(id)).filter((p) => !!p);
@@ -210,9 +217,9 @@ XR.define("app.catalog", ["core.domain.model", "core.query.engine", "core.rankin
   const buildRails = (opts = {}) => {
     const key = [railsGen, opts.seed, opts.limit, opts.count, tallies()].join("|");
     if (railCache?.key === key) return railCache.rails;
-    return (railCache = { key, rails: rails.build(state.posts, ctx, opts) }).rails;
+    return (railCache = { key, rails: rails().build(state.posts, ctx, opts) }).rails;
   };
-  const spotlight = (opts) => rails.spotlight(state.posts, ctx, opts);
+  const spotlight = (opts) => rails().spotlight(state.posts, ctx, opts);
   /* Seen/starred/progress/collection counts: rails filter on them, so a change must
        drop the cached page. O(keys), unlike a per-post pass over the library. */
   const tallies = () => { const c = activity.counts(); return [c.seen, c.starred, c.progress, c.collections].join(":"); };
