@@ -72,10 +72,14 @@ for (const [vpName, vp] of Object.entries(VIEWPORTS)) {
   });
   await take(`${tag}-palette-412x915`, async () => {
     await go(page, "discover");
-    await page.evaluate(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true, ctrlKey: true, bubbles: true })));
-    await sleep(600);
-    const open = await page.evaluate(() => !!document.querySelector(".palette-root, .palette, [data-feature='palette']"));
-    if (!open) await page.click(".hdr-search-btn").catch(() => {});
+    /* Real mobile path: dock More -> "Command palette" (the header command button
+       is display:none <768px; Ctrl+K needs a hardware keyboard). The previous
+       version captured the header search field, not the palette. */
+    await page.click(".mobile-nav button:last-child").catch(() => {});
+    await page.waitForFunction(() => [...document.querySelectorAll("button")].some((b) => /command palette/i.test(b.textContent || "") && b.offsetParent), { timeout: 6000 }).catch(() => {});
+    await page.evaluate(() => [...document.querySelectorAll("button")].find((b) => /command palette/i.test(b.textContent || "") && b.offsetParent)?.click());
+    await page.waitForFunction(() => document.querySelector(".palette-input"), { timeout: 8000 }).catch(() => {});
+    await page.evaluate(() => { const i = document.querySelector(".palette-input"); if (i) { i.focus(); i.value = "aya"; i.dispatchEvent(new InputEvent("input", { bubbles: true, data: "aya" })); } });
     await sleep(600);
     await shot(page, dir, `${tag}-palette-412x915.jpg`);
   });

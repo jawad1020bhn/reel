@@ -18,3 +18,5 @@
 | 3 | web-design-guidelines | srcset honesty (no fake candidates for local files) | D23; edition06 tests |
 | 4 | impeccable (polish) | ambient layer collapse + opaque chrome | D27/D28; p4probe computed styles |
 | 4 | emilkowalski motion | settle timing verified ≤280ms post-change | traces/p4-after.json 10/10 |
+| 5 | impeccable (polish) | measured palette/library latencies; no speculative rewrites | D30 numbers |
+| 5 | material-3 / android-design | mobile palette entry via dock More (command button is desktop-only) | shots tool path fix |
