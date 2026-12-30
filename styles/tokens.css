@@ -4,9 +4,9 @@
    progress, focus; ≤3% of any screenshot), artwork that lights the room around
    it through --ambient (computed once, cached; flat tint only, never live blur),
    and Geist as the single voice (Geist Mono for data only). Dark only.
-   The v3 warm-ink / paper / old-display-face / mono-ledger world is deleted, not layered.
-   Legacy --accent* names remain as aliases of --signal so feature sheets written
-   against them resolve to the new signal; new code uses --signal* directly. */
+   Warm-ink/paper/crimson palettes, display faces and mono ledgers are gone for good.
+   Edition 06: legacy alias tokens are deleted (callers migrated to the canonical
+   names: --signal*, --panel*, --warning/--info, --line-2, two-elevation shadows). */
 
 @font-face {
   font-family: "Geist";
@@ -38,15 +38,7 @@
   --panel: #12161f;
   --panel-2: #181e29;
   --panel-3: #212a39;
-  --bg-2: #12161f;
-  --bg-3: #212a39;
-  --bg-4: #2c3648;
-  --screen: #05070a;
-  --card: #12161f;
-  --surface: #181e29;
-  --footer: #0d1117;
-  --glass: #181e29;
-  --glass-strong: #212a39;
+  --panel-4: #2c3648;
 
   --fg: #f4f7fb;
   --fg-1: rgb(244 247 251 / 0.88);
@@ -55,7 +47,7 @@
 
   --line: rgb(148 178 255 / 0.10);
   --line-2: rgb(148 178 255 / 0.18);
-  --line-strong: rgb(148 178 255 / 0.18);
+  --mist: #94b2ff;
   --overlay: rgb(3 4 6 / 0.78);
 
   /* the one signal */
@@ -71,23 +63,11 @@
   --success: #3ddc97;
   --info: #4cc3ff;
 
-  /* aliases (single source: --signal) */
-  --accent: var(--signal);
-  --accent-strong: var(--signal-strong);
-  --accent-text: var(--signal);
-  --accent-soft: var(--signal-soft);
-  --accent-glow: rgb(200 245 66 / 0.35);
-  --on-accent: var(--signal-ink);
-  --amber: var(--warning);
-  --teal: var(--info);
-
   /* --ambient is set per hero/Watch item (core.display.ambient), flat tint only */
   --ambient: #12161f;
 
   --shadow-1: 0 2px 10px rgb(0 0 0 / 0.4);
   --shadow-2: 0 12px 34px rgb(0 0 0 / 0.55);
-  --shadow-3: 0 24px 64px rgb(0 0 0 / 0.7);
-  --shadow-card: 0 22px 44px rgb(0 0 0 / 0.6);
 
   --r-xs: 8px;
   --r-sm: 10px;
@@ -97,9 +77,11 @@
   --r-xl: 24px;
   --r-pill: 999px;
 
-  --bottom-nav-h: 0px;
+  /* dock clearance: 68px dock + its --edge-b offset (0px at >=1024px, sidebar owns the edge) */
+  --bottom-nav-h: calc(68px + var(--edge-b));
   --hdr-h: 64px;
-  --hdr-offset: 64px;
+  /* header height is token arithmetic (bar height + safe-area), never JS-measured */
+  --hdr-offset: calc(var(--hdr-h) + var(--inset-t));
   --rail-w: 240px;
   --rail-w-collapsed: 72px;
   --gutter: 16px;
@@ -115,14 +97,11 @@
   --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
   --ease-spring: cubic-bezier(0.34, 1.4, 0.4, 1);
   --dur: 220ms;
-  --dur-nav: 340ms;
   --dur-preview: 220ms;
-  --dur-slow: 340ms;
   --watch-settle: 300ms;
   --ease-emph: cubic-bezier(0.2, 0, 0, 1);
   --ease-emph-decel: cubic-bezier(0.05, 0.7, 0.1, 1);
   --ease-emph-accel: cubic-bezier(0.3, 0, 0.8, 0.15);
-  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --dur-1: 120ms;
   --dur-2: 220ms;
   --dur-3: 340ms;
@@ -150,11 +129,11 @@
   --tap-min: 44px;
   --edge-b: calc(var(--inset-b) + 10px);
 
-  --hero-h: clamp(430px, 72dvh, 740px);
+  --hero-h: clamp(430px, 66dvh, 740px);
 }
 
 @media (min-width: 768px)  { :root { --gutter: 32px; --hdr-h: 72px; } }
-@media (min-width: 1024px) { :root { --gutter: 40px; --hdr-h: 72px; } }
+@media (min-width: 1024px) { :root { --gutter: 40px; --hdr-h: 72px; --bottom-nav-h: 0px; --hdr-offset: 0px; } }
 
 [data-density="compact"]     { --tile-gap: 6px;  --tile-min: 148px; }
 [data-density="cozy"]        { --tile-gap: 10px; --tile-min: 180px; }
@@ -176,8 +155,6 @@
 [data-effects="lean"] {
   --shadow-1: 0 1px 3px rgb(0 0 0 / 0.35);
   --shadow-2: 0 3px 10px rgb(0 0 0 / 0.4);
-  --shadow-3: 0 6px 18px rgb(0 0 0 / 0.45);
-  --shadow-card: 0 4px 12px rgb(0 0 0 / 0.45);
 }
 [data-effects="lean"] .menu,
 [data-effects="lean"] .dialog,

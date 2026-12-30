@@ -123,7 +123,7 @@ XR.define("features.library", ["ui.dom", "ui.icons", "ui.widgets", "ui.masonry",
     const label = (): string => engine.describe(S.spec);
     /* Phones (below the 768px breakpoint) drop the account strip under each media
        (see styles/features/library.css), so the grid reserves no height for it. */
-    const tileExtra = (): number => (innerWidth < 768 ? 0 : tiles.infoHeight());
+    const tileExtra = (p: Post): number => tiles.infoHeight(p);
 
     function unmount(): void {
       clearTimeout(S.queryTimer);

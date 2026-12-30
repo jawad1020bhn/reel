@@ -48,8 +48,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; }
 .row-flex { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
 .row-btns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .link { color: var(--fg-1); cursor: pointer; }
-.link:hover { color: var(--signal); }
-.link-tag, .link-user { color: var(--info); font-weight: 500; }
+.link:hover { color: var(--fg); }
 .hidden { visibility: hidden; pointer-events: none; opacity: 0; }
 .icon { flex: none; }
 /* privacy treatment is the one sanctioned use of blur (thumbnail-level only) */
@@ -62,7 +61,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; }
   font-family: var(--font); font-size: 13px; font-weight: 500;
   color: var(--fg-2);
 }
-.eyebrow .icon { color: var(--signal); }
+.eyebrow .icon { color: var(--fg-3); }
 
 .display { font-family: var(--display); font-weight: var(--display-weight); letter-spacing: var(--display-tracking); }
 
@@ -93,7 +92,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; }
 [data-blur="on"] .tile .tile-img, [data-blur="on"] .coll-cover img, [data-blur="on"] .creator-thumbs img,
 [data-blur="on"] .billboard-art, [data-blur="on"] .billboard-video, [data-blur="on"] .top-item img,
 [data-blur="on"] .import-sample img, [data-blur="on"] .viewer-thumb img {
-  filter: blur(18px) saturate(0.7); transform: scale(1.08); transition: filter var(--dur-slow) var(--ease);
+  filter: blur(18px) saturate(0.7); transform: scale(1.08); transition: filter var(--dur-3) var(--ease);
 }
 
 [data-hover="on"] .tile:hover .tile-img, [data-hover="on"] .tile:focus-visible .tile-img,

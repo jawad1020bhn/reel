@@ -13,8 +13,10 @@ XR.define("shell.layout", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu", "ui.ov
   function chipLink(m) {
     return h("a.chipnav-link", { href: "#" + nav.build(m.id), dataset: { feature: m.id }, onclick: (e) => { e.preventDefault(); nav.go(m.id); } }, i18n.t(m.title));
   }
-  /* One moving surface per navigation. Transform-only travel keeps the
-       active marker smooth without moving labels or changing their weight. */
+  /* One moving surface per navigation. Geometry is measured once per
+       activation (never on the scroll path); the morph itself is transform-only:
+       the pill takes the new width instantly and scaleXtravels from the previous
+       rect, so nothing animates layout properties. */
   function movePill(animate = true) {
     if (!els) return;
     for (const [track, pill, selector] of [
@@ -26,13 +28,22 @@ XR.define("shell.layout", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu", "ui.ov
         pill.style.opacity = "0";
         continue;
       }
-      if (!animate) pill.style.transition = "none";
-      pill.style.transform = `translateX(${active.offsetLeft}px)`;
-      pill.style.width = active.offsetWidth + "px";
+      const w = active.offsetWidth, x = active.offsetLeft;
+      const prevW = Number(pill.dataset.pw || w) || w;
+      const prevX = Number(pill.dataset.px || x) || x;
+      pill.dataset.pw = String(w);
+      pill.dataset.px = String(x);
+      pill.style.width = w + "px";
       pill.style.opacity = "1";
       if (!animate) {
+        pill.style.transition = "none";
+        pill.style.transform = `translateX(${x}px) scaleX(1)`;
         void pill.offsetWidth;
         pill.style.transition = "";
+      }
+      else {
+        pill.style.transform = `translateX(${prevX}px) scaleX(${prevW / w})`;
+        requestAnimationFrame(() => { pill.style.transform = `translateX(${x}px) scaleX(1)`; });
       }
     }
   }
@@ -221,18 +232,15 @@ XR.define("shell.layout", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu", "ui.ov
     requestAnimationFrame(() => movePill(false));
     return els;
   }
-  /** Publish the real chrome height (bar + mobile chip rail) so page offsets follow it. */
+  /** Chrome offsets are token-owned (--hdr-offset = --hdr-h + safe-area, 0px in
+    rail mode); JS never measures the header any more. This only re-seats the
+    nav pills after chrome changes (resize, fonts, route). */
   let chromeRaf = 0;
   function syncHeaderChrome(animate = true) {
     if (!els) return;
     cancelAnimationFrame(chromeRaf);
-    chromeRaf = requestAnimationFrame(() => {
-      if (!els) return;
-      const railMode = typeof matchMedia === "function" && matchMedia("(min-width: 1024px)").matches && !els.app.classList.contains("app-immersive");
-      const hgt = railMode ? 0 : Math.round(els.header.getBoundingClientRect().height);
-      if (hgt > 0 || railMode) document.documentElement.style.setProperty("--hdr-offset", hgt + "px");
-      if (animate) movePill(false);
-    });
+    chromeRaf = requestAnimationFrame(() => { if (els && animate)
+      movePill(false); });
   }
   function updateSource() {
     if (!els) return;

@@ -46,15 +46,24 @@ XR.define("ui.rail", ["ui.dom", "ui.icons", "core.i18n"], function (dom: DomModu
       return null;
     }
 
+    /* scroll geometry is cached and refreshed off the scroll path (setItems,
+       progressive chunks, resize): the scroll handler then reads only scrollLeft,
+       which never forces layout. Reading scrollWidth/clientWidth per frame could. */
+    let geoMax = 0, geoPages = 1, geoW = 1;
+    function refreshGeo(): void {
+      geoW = Math.max(1, track.clientWidth);
+      const sw = track.scrollWidth;
+      geoMax = Math.max(0, sw - geoW);
+      geoPages = Math.max(1, Math.ceil(sw / geoW));
+    }
     function updateArrows(): void {
-      const max = track.scrollWidth - track.clientWidth - 2;
       left.classList.toggle("hidden", track.scrollLeft <= 2);
-      right.classList.toggle("hidden", track.scrollLeft >= max);
+      right.classList.toggle("hidden", track.scrollLeft >= geoMax - 2);
     }
     function updateTicks(): void {
-      if (innerWidth < 768) { ticks.replaceChildren(); return; }
-      const pages = Math.max(1, Math.ceil(track.scrollWidth / Math.max(1, track.clientWidth)));
-      const active = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+      if (innerWidth < 768) { if (ticks.childElementCount) ticks.replaceChildren(); return; }
+      const pages = geoPages;
+      const active = Math.round(track.scrollLeft / geoW);
       if (ticks.childElementCount !== pages) {
         ticks.replaceChildren(...Array.from({ length: pages }, (_, i) => h("i", { class: i === active ? "on" : "" })));
       } else {
@@ -64,7 +73,8 @@ XR.define("ui.rail", ["ui.dom", "ui.icons", "core.i18n"], function (dom: DomModu
     function onScroll(): void { updateArrows(); updateTicks(); }
     track.addEventListener("scroll", onScrollThrottled, { passive: true });
     track.addEventListener("wheel", (e: WheelEvent) => { if (Math.abs(e.deltaX) < Math.abs(e.deltaY) && e.shiftKey) { e.preventDefault(); track.scrollBy({ left: e.deltaY }); } }, { passive: false });
-    window.addEventListener("resize", onScrollThrottled, { passive: true });
+    const onResize = (): void => { refreshGeo(); onScrollThrottled(); };
+    window.addEventListener("resize", onResize, { passive: true });
 
     /** Shimmer placeholders shaped like the real cards, so the shelf never jumps. */
     function setSkeleton(n: number): void {
@@ -89,7 +99,7 @@ XR.define("ui.rail", ["ui.dom", "ui.icons", "core.i18n"], function (dom: DomModu
         track.replaceChildren(frag);
         el.classList.remove("is-loading");
         el.removeAttribute("aria-busy");
-        requestAnimationFrame(onScroll);
+        requestAnimationFrame(() => { refreshGeo(); onScroll(); });
       },
       reveal(): void {
         if (revealed || !opts.items) return;
@@ -120,7 +130,7 @@ XR.define("ui.rail", ["ui.dom", "ui.icons", "core.i18n"], function (dom: DomModu
           const count = frag.childElementCount;
           if (ghosts[0]) track.insertBefore(frag, ghosts[0]); else track.appendChild(frag);
           ghosts.slice(0, count).forEach((ghost) => ghost.remove());
-          requestAnimationFrame(onScroll);
+          requestAnimationFrame(() => { refreshGeo(); onScroll(); });
           if (i < items.length) { idle(build); return; }
           for (const g of track.querySelectorAll(".rail-skel")) g.remove();
           el.classList.remove("is-loading");
@@ -133,7 +143,7 @@ XR.define("ui.rail", ["ui.dom", "ui.icons", "core.i18n"], function (dom: DomModu
         dead = true;
         if (io) { io.disconnect(); io = null; }
         for (const a of apis) a.destroy ? a.destroy() : a.el.remove();
-        el.remove(); window.removeEventListener("resize", onScrollThrottled);
+        el.remove(); window.removeEventListener("resize", onResize);
       },
     };
 

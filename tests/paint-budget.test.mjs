@@ -42,9 +42,11 @@ for (const [file, selector] of LISTS) {
 }
 
 test("paint budget: the tile wall still skips what is scrolled away", () => {
-  /* The tile rules moved from components.css to tiles.css in Edition 04 phase 2. */
-  assert.match(ruleFor(css("styles/features/tiles.css"), ".tile") || "", /content-visibility:\s*auto/,
-    "the tile wall was the first place this was needed");
+  /* Edition 06 inversion: masonry windows the tile DOM (overscan + unmount), so
+     .tile must NOT carry content-visibility — its intrinsic placeholder height
+     (180px measured) never matched the real tile (119px), popping on recycle. */
+  assert.doesNotMatch(ruleFor(css("styles/features/tiles.css"), ".tile") || "", /content-visibility\s*:/,
+    "content-visibility on .tile is a wrong-height placeholder; windowing is the skip");
 });
 
 test("paint budget: no rule opts into content-visibility without a size hint", () => {

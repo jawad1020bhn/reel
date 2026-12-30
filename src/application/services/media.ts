@@ -18,6 +18,25 @@ XR.define("app.media", ["app.ports.mediaResolver", "app.ports.platform", "app.pr
   const avatar = (post: Post, px: number = 48): string => resolver.avatar(post.author.avatar, px * Math.min(2, platform.dpr()));
   const downloadUrl = (media: Media): string => resolver.download(media);
 
+  /* Edition 06 responsive stills: real srcset per slot. Tier widths are the
+     resolver's honest pixel widths (X CDN small/medium/large); when every tier
+     resolves to the same URL (local files, fixture) srcset stays empty and the
+     single src is already optimal. src is the smallest tier covering 2× the slot. */
+  const TIERS = [["small", 340], ["medium", 660], ["large", 1024]] as const;
+  function still(media: Media, cssWidth: number = 320, posterOnly: boolean = false): { src: string; srcset: string; sizes: string } {
+    const localDir = prefs.get("localMediaDir");
+    const byUrl = new Map<string, number>();
+    for (const [name, px] of TIERS) {
+      const url = posterOnly ? resolver.poster(media, name, { localDir }) : resolver.thumb(media, name, { localDir });
+      if (url && px > (byUrl.get(url) || 0)) byUrl.set(url, px);
+    }
+    const list = [...byUrl.entries()].map(([url, px]) => ({ url, px })).sort((x, y) => x.px - y.px);
+    if (!list.length) return { src: "", srcset: "", sizes: "" };
+    const src = list.find((c) => c.px >= cssWidth * 2)?.url || list[list.length - 1].url;
+    if (list.length < 2) return { src, srcset: "", sizes: "" };
+    return { src, srcset: list.map((c) => `${c.url} ${c.px}w`).join(", "), sizes: `${Math.max(1, Math.round(cssWidth))}px` };
+  }
+
   /* Shared lazy loader: elements with data-src get their src when near the viewport. */
   let io: IntersectionObserver | null = null;
   function observer(): IntersectionObserver | null {
@@ -47,5 +66,5 @@ XR.define("app.media", ["app.ports.mediaResolver", "app.ports.platform", "app.pr
   /** Open the best source in a new tab (browsers block cross-origin forced downloads). */
   function open(media: Media): void { const url = downloadUrl(media); if (url) platform.openExternal(url); }
 
-  return { thumb, poster, full, avatar, downloadUrl, lazy, unlazy, open, sizeFor };
+  return { thumb, poster, full, avatar, downloadUrl, lazy, unlazy, open, sizeFor, still };
 });

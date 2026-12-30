@@ -37,18 +37,27 @@ XR.define("ui.rail", ["ui.dom", "ui.icons", "core.i18n"], function (dom, icons, 
       }
       return null;
     }
+    /* scroll geometry is cached and refreshed off the scroll path (setItems,
+           progressive chunks, resize): the scroll handler then reads only scrollLeft,
+           which never forces layout. Reading scrollWidth/clientWidth per frame could. */
+    let geoMax = 0, geoPages = 1, geoW = 1;
+    function refreshGeo() {
+      geoW = Math.max(1, track.clientWidth);
+      const sw = track.scrollWidth;
+      geoMax = Math.max(0, sw - geoW);
+      geoPages = Math.max(1, Math.ceil(sw / geoW));
+    }
     function updateArrows() {
-      const max = track.scrollWidth - track.clientWidth - 2;
       left.classList.toggle("hidden", track.scrollLeft <= 2);
-      right.classList.toggle("hidden", track.scrollLeft >= max);
+      right.classList.toggle("hidden", track.scrollLeft >= geoMax - 2);
     }
     function updateTicks() {
       if (innerWidth < 768) {
-        ticks.replaceChildren();
+        if (ticks.childElementCount) ticks.replaceChildren();
         return;
       }
-      const pages = Math.max(1, Math.ceil(track.scrollWidth / Math.max(1, track.clientWidth)));
-      const active = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+      const pages = geoPages;
+      const active = Math.round(track.scrollLeft / geoW);
       if (ticks.childElementCount !== pages) {
         ticks.replaceChildren(...Array.from({ length: pages }, (_, i) => h("i", { class: i === active ? "on" : "" })));
       }
@@ -62,7 +71,8 @@ XR.define("ui.rail", ["ui.dom", "ui.icons", "core.i18n"], function (dom, icons, 
       e.preventDefault();
       track.scrollBy({ left: e.deltaY });
     } }, { passive: false });
-    window.addEventListener("resize", onScrollThrottled, { passive: true });
+    const onResize = () => { refreshGeo(); onScrollThrottled(); };
+    window.addEventListener("resize", onResize, { passive: true });
     /** Shimmer placeholders shaped like the real cards, so the shelf never jumps. */
     function setSkeleton(n) {
       const frag = document.createDocumentFragment();
@@ -85,7 +95,7 @@ XR.define("ui.rail", ["ui.dom", "ui.icons", "core.i18n"], function (dom, icons, 
         track.replaceChildren(frag);
         el.classList.remove("is-loading");
         el.removeAttribute("aria-busy");
-        requestAnimationFrame(onScroll);
+        requestAnimationFrame(() => { refreshGeo(); onScroll(); });
       },
       reveal() {
         if (revealed || !opts.items) return;
@@ -121,7 +131,7 @@ XR.define("ui.rail", ["ui.dom", "ui.icons", "core.i18n"], function (dom, icons, 
           if (ghosts[0]) track.insertBefore(frag, ghosts[0]);
           else track.appendChild(frag);
           ghosts.slice(0, count).forEach((ghost) => ghost.remove());
-          requestAnimationFrame(onScroll);
+          requestAnimationFrame(() => { refreshGeo(); onScroll(); });
           if (i < items.length) {
             idle(build);
             return;
@@ -141,7 +151,7 @@ XR.define("ui.rail", ["ui.dom", "ui.icons", "core.i18n"], function (dom, icons, 
         }
         for (const a of apis) a.destroy ? a.destroy() : a.el.remove();
         el.remove();
-        window.removeEventListener("resize", onScrollThrottled);
+        window.removeEventListener("resize", onResize);
       },
     };
     if (opts.lazy && opts.items) {

@@ -1,6 +1,6 @@
 /* features.settings — preferences, privacy (PIN, blur), data management, about. */
-XR.define("features.settings", ["ui.dom", "ui.icons", "ui.widgets", "ui.dialog", "ui.keys", "app.ports.installApp", "app.prefs", "app.lock", "app.site", "app.activity", "app.catalog", "app.importer", "app.actions", "app.nav", "app.ports.storage", "app.ports.platform", "app.ports.playerEngine", "app.ports.offlineCache", "core.domain.model", "ui.videoPool"],
-  function (dom: DomModule, icons: IconsModule, W: WidgetsModule, dialog: DialogModule, keys: KeysModule, install: InstallModule, prefs: PrefsModule, lock: LockModule, site: SiteModule, activity: ActivityModule, catalog: CatalogModule, importer: ImporterModule, actions: ActionsModule, nav: NavModule, storage: StoragePort, platform: PlatformPort, player: PlayerEnginePort, offline: OfflineCachePort, model: ModelModule, videoPool: VideoPoolModule) {
+XR.define("features.settings", ["ui.dom", "ui.icons", "ui.widgets", "ui.dialog", "ui.keys", "app.ports.installApp", "app.prefs", "app.lock", "app.site", "app.activity", "app.catalog", "app.importer", "app.actions", "app.nav", "app.ports.storage", "app.ports.platform", "app.ports.offlineCache", "core.domain.model", "ui.videoPool"],
+  function (dom: DomModule, icons: IconsModule, W: WidgetsModule, dialog: DialogModule, keys: KeysModule, install: InstallModule, prefs: PrefsModule, lock: LockModule, site: SiteModule, activity: ActivityModule, catalog: CatalogModule, importer: ImporterModule, actions: ActionsModule, nav: NavModule, storage: StoragePort, platform: PlatformPort, offline: OfflineCachePort, model: ModelModule, videoPool: VideoPoolModule) {
     "use strict";
     const h = dom.h;
     let host: HTMLElement | null = null;
@@ -163,7 +163,12 @@ XR.define("features.settings", ["ui.dom", "ui.icons", "ui.widgets", "ui.dialog",
         W.row("Preload depth", "How far ahead to warm: Near = 2 clips, Deep = 3 (more mobile data)", W.segmented([{ value: "near", label: "Near" }, { value: "deep", label: "Deep" }], P("preloadDepth"), set("preloadDepth"))),
         W.row("One post per wheel notch", "Off = free scrolling with a mouse wheel", W.toggle(P("wheelStep"), set("wheelStep"))),
         W.row("“Short” means up to", "Threshold between Shorts and Long videos", W.numberInput(P("shortMaxSeconds"), (v) => prefs.set({ shortMaxSeconds: Math.max(10, v || model.SHORT_MAX_SECONDS) }), { min: 10, max: 3600, suffix: "s" })),
-        W.row("HLS engine", player.canHls() ? "hls.js loaded — streams fall back to HLS when MP4 fails" : "hls.js loads on demand for HLS streams; MP4 plays without it", null));
+        /* Edition 06: playerEngine is resolved optionally — a hard dep broke cold
+           deep-links to Settings (infra.media.player only ships with Watch/Viewer). */
+        W.row("HLS engine", playerCanHls() ? "hls.js loaded — streams fall back to HLS when MP4 fails" : "hls.js loads on demand for HLS streams; MP4 plays without it", null));
+    }
+    function playerCanHls(): boolean {
+      try { return !!(XR.resolve("app.ports.playerEngine") as PlayerEnginePort | undefined)?.canHls(); } catch { return false; }
     }
     function privacy(): HTMLElement {
       const pinRow = W.row("PIN lock", lock.isEnabled() ? "A PIN is required when the app opens" : "Ask for a PIN when the app opens", h("div.row-btns",

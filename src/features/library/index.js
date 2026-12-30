@@ -102,7 +102,7 @@ XR.define("features.library", ["ui.dom", "ui.icons", "ui.widgets", "ui.masonry",
   const label = () => engine.describe(S.spec);
   /* Phones (below the 768px breakpoint) drop the account strip under each media
        (see styles/features/library.css), so the grid reserves no height for it. */
-  const tileExtra = () => (innerWidth < 768 ? 0 : tiles.infoHeight());
+  const tileExtra = (p) => tiles.infoHeight(p);
   function unmount() {
     clearTimeout(S.queryTimer);
     resume = { key: activeQueryKey, spec: { ...S.spec }, ids: [...S.ids] };

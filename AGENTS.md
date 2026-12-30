@@ -33,6 +33,11 @@ files as a setup step.
 - Keep `file://` support and the existing CSP. Live Mode is optional and is not
   configured here; do not silently relax CSP to enable it.
 - `npm run check` verifies the layer rules and the mobile contract. Judge it by exit code.
+- Edition 06 evidence tooling (needs a Chromium via `IMPECCABLE_BROWSER` +
+  `EDITION06_LD_LIBRARY_PATH`): `tools/edition06-shots.mjs <tag>` (screen/state
+  screenshots), `tools/edition06-scrolltrace.mjs <tag>` (fling/rail/Watch traces),
+  `tools/edition06-matrix.mjs` (the §3.7 restoration matrix). Records live in
+  `.design-edition06/` (decisions.md, traces/, shots/).
 - `npm ci` installs **dev-only** browser test tools, not app dependencies.
 - `IMPECCABLE_BROWSER=/path/to/chrome npm run test:ui` runs isolated synthetic
   media tests, real touch input in Chromium, and scoped accessibility checks.

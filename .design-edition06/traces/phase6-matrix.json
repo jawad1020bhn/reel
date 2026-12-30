@@ -1,0 +1,106 @@
+{
+ "pass": 20,
+ "total": 20,
+ "results": [
+  {
+   "name": "cold-discover",
+   "pass": true,
+   "detail": "first tiles painted after cold boot"
+  },
+  {
+   "name": "warm-switch",
+   "pass": true,
+   "detail": "discover→library→collections→discover all render"
+  },
+  {
+   "name": "back-scroll-restore",
+   "pass": true,
+   "detail": "scroll 1400→1400"
+  },
+  {
+   "name": "dock-retap-top",
+   "pass": true,
+   "detail": "scrollTop after re-tap = 0"
+  },
+  {
+   "name": "search-empty-state",
+   "pass": true,
+   "detail": "No posts matchTry fewer words, or open the search syntax gui"
+  },
+  {
+   "name": "search-clear-restores",
+   "pass": true,
+   "detail": "11 tiles after clear"
+  },
+  {
+   "name": "density-compact-applies",
+   "pass": true,
+   "detail": "density=compact, tile 185px→187px (2-col at 412px: gap-driven)"
+  },
+  {
+   "name": "rotation-landscape",
+   "pass": true,
+   "detail": "13 tiles after rotate"
+  },
+  {
+   "name": "rotation-back",
+   "pass": true,
+   "detail": "tiles after rotate back"
+  },
+  {
+   "name": "offline-collections",
+   "pass": true,
+   "detail": "2 collection cards offline (in-memory data)"
+  },
+  {
+   "name": "lean-mode-on",
+   "pass": true,
+   "detail": "data-effects=lean"
+  },
+  {
+   "name": "lean-discover-renders",
+   "pass": true,
+   "detail": "tiles under lean"
+  },
+  {
+   "name": "reduced-motion",
+   "pass": true,
+   "detail": "data-motion=reduce, page-in=page-in/1e-06s"
+  },
+  {
+   "name": "desktop-chrome-1440",
+   "pass": true,
+   "detail": "{\"mobileNav\":false,\"hdrNav\":true}"
+  },
+  {
+   "name": "desktop-chrome-800",
+   "pass": true,
+   "detail": "{\"mobileNav\":true,\"hdrNav\":false}"
+  },
+  {
+   "name": "empty-dataset-discover",
+   "pass": true,
+   "detail": "Welcome to savesYour bookmarks, as a private video & photo feed.Upload a fileDro"
+  },
+  {
+   "name": "empty-dataset-library",
+   "pass": true,
+   "detail": "Your library is emptyImport an X bookmarks export to start your private cinema.I"
+  },
+  {
+   "name": "huge-dataset-windowed",
+   "pass": true,
+   "detail": "mounted=11 hostH=529554px of 3000 posts"
+  },
+  {
+   "name": "locked-gate-shows",
+   "pass": true,
+   "detail": "{\"found\":true,\"cls\":\"is-locked app-ready\",\"input\":true}"
+  },
+  {
+   "name": "locked-unlock-1234",
+   "pass": true,
+   "detail": "discover tiles after PIN"
+  }
+ ]
+}

@@ -25,10 +25,14 @@ test("tiles: artwork decodes off the main thread and loads lazily", () => {
 });
 
 test("tiles: the grid does not paint what is scrolled away", () => {
-  /* Edition 04 phase 2 moved the tile rules out of components.css into tiles.css (they are
-     only used by lazy tile grids), so the guard reads the sheet that owns them now. */
+  /* Edition 06: masonry DOM-windowing is the skip mechanism (only near-viewport
+     tiles are mounted at all). content-visibility on .tile was measured giving a
+     180px intrinsic placeholder for a 119px real tile — wrong heights, CLS. */
   const css = read("styles/features/tiles.css");
-  assert.match(css, /\.tile\b[^{]*\{[^}]*content-visibility:\s*auto/s);
+  assert.doesNotMatch(css, /\.tile\b[^{]*\{[^}]*content-visibility\s*:/s);
+  const masonry = read("src/ui/masonry.js");
+  assert.match(masonry, /overscan/, "masonry must window by overscan");
+  assert.match(masonry, /mounted\.delete\(/, "masonry must unmount tiles that leave the window");
 });
 
 test("watch: only the cell that is moving is promised a layer", () => {

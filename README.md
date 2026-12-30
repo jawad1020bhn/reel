@@ -145,6 +145,17 @@ its build output, so the page runs with no toolchain at all.
   which runs in `npm run check`.
 - Paint: no `backdrop-filter` anywhere except the single kill-switch
   `backdrop-filter: none`; no `blur()` except the thumbnail privacy blur. The
+- Scroll law (Edition 06): one vertical scroller (`.outlet`); scroll handlers are
+  passive + rAF and read only `scrollLeft`/`scrollTop` — geometry is cached off the
+  scroll path. Recycled tiles never animate on mount; masonry windows the DOM
+  (off-screen tiles do not exist), so `.tile` carries no `content-visibility`.
+  Skeleton cards are pixel-matched to real cards per rail class. Evidence:
+  `tools/edition06-scrolltrace.mjs`, `.design-edition06/`.
+- Tiles (Edition 06): one system everywhere — 18px radius, aspect box reserved,
+  creator/caption strip in flow under the artwork on touch (44px creator row),
+  hover overlay on desktop. Touch long-press peeks (muted preview); in Library it
+  selects. Stills ship real `srcset` tiers (`app.media.still()`); do not fake
+  candidates for local files.
   ambient colour behind Watch and the Discover hero (`core.display.ambient`) is
   computed once from first-paint artwork, cached, and applied as a **flat**
   `--ambient` tint — no live blur over video, ever. Media is never cropped in

@@ -1,0 +1,36 @@
+{
+  "capturedAt": "2026-12-30T22:33:41.021Z",
+  "fixture": 2000,
+  "library": {
+    "dockBottomGapPx": 10,
+    "dockHeightPx": 68,
+    "featurePaddingBottom": "90px",
+    "bottomNavTokenPx": "calc(68px + calc(0px + 10px))",
+    "tileInfoDisplay": "none",
+    "tileMorePx": [
+      44,
+      44
+    ],
+    "masonryChildAnimation": "item-in",
+    "btnHeightPx": 0,
+    "mountedTiles": 14,
+    "clsSoFar": 0
+  },
+  "libraryFling": {
+    "samples": 127,
+    "longFramesPct": 31.5,
+    "maxFrameMs": 17,
+    "p95FrameMs": 17,
+    "scrollTopAfter": 1262,
+    "clsAfterFling": 0,
+    "longtasks": 0,
+    "mountedTilesAfter": 23
+  },
+  "discover": {
+    "railItemAnimation": "item-in",
+    "railTileInfoDisplay": "flex",
+    "railCaptionDisplay": "flow-root",
+    "heroHeightPx": 683,
+    "viewportH": 915
+  }
+}

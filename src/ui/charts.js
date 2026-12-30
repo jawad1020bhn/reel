@@ -5,7 +5,7 @@ XR.define("ui.charts", ["ui.dom"], function (dom) {
   const s = (tag, attrs = {}, ...kids) => { const el = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs))
     el.setAttribute(k, String(v)); for (const k of kids)
     el.appendChild(typeof k === "string" ? document.createTextNode(k) : k); return el; };
-  function bars(data, { height = 140, color = "var(--accent)", onClick, maxLabels = 12, format = (v) => String(v), minBar = 5, grid = true } = {}) {
+  function bars(data, { height = 140, color = "var(--signal)", onClick, maxLabels = 12, format = (v) => String(v), minBar = 5, grid = true } = {}) {
     /* a 2–6 point series is a comparison, not a time axis: cap the canvas so bars stay bars */
     const narrow = data.length <= 6;
     const w = narrow ? Math.max(180, data.length * 76) : Math.max(240, data.length * 28);
@@ -17,7 +17,7 @@ XR.define("ui.charts", ["ui.dom"], function (dom) {
     const sparse = data.filter((d) => d.value > 0).length <= Math.max(2, data.length / 6);
     if (sparse && grid) {
       const steps = 3;
-      for (let k = 1; k <= steps; k++) svg.appendChild(s("line", { x1: 0, x2: w, y1: (height - 8) * k / steps + 4, y2: (height - 8) * k / steps + 4, stroke: "rgb(255 255 255 / 0.07)", "stroke-width": 1, "stroke-dasharray": "2 4" }));
+      for (let k = 1; k <= steps; k++) svg.appendChild(s("line", { x1: 0, x2: w, y1: (height - 8) * k / steps + 4, y2: (height - 8) * k / steps + 4, stroke: "color-mix(in srgb, var(--fg) 7%, transparent)", "stroke-width": 1, "stroke-dasharray": "2 4" }));
     }
     data.forEach((d, i) => {
       const bh = Math.round((d.value / max) * (height - 8));
@@ -27,8 +27,8 @@ XR.define("ui.charts", ["ui.dom"], function (dom) {
       }
       const barW = Math.min(bw * 0.7, 56), bx = i * bw + (bw - barW) / 2;
       /* quiet track so bars read as bars, not a solid slab */
-      if (!sparse) g.appendChild(s("rect", { x: bx, y: 4, width: barW, height: height - 4, rx: 3, fill: "rgb(255 255 255 / 0.05)" }));
-      else g.appendChild(s("rect", { x: bx, y: height - 1, width: barW, height: 1, rx: 1, fill: "rgb(255 255 255 / 0.08)" }));
+      if (!sparse) g.appendChild(s("rect", { x: bx, y: 4, width: barW, height: height - 4, rx: 3, fill: "color-mix(in srgb, var(--fg) 5%, transparent)" }));
+      else g.appendChild(s("rect", { x: bx, y: height - 1, width: barW, height: 1, rx: 1, fill: "color-mix(in srgb, var(--fg) 8%, transparent)" }));
       const h = d.value > 0 ? Math.max(bh, minBar) : 0;
       if (h) g.appendChild(s("rect", { x: bx, y: height - h, width: barW, height: h, rx: 2, fill: color, opacity: d.muted ? 0.35 : 0.9 }));
       g.appendChild(s("title", {}, `${d.label}: ${format(d.value)}${d.hint ? " · " + d.hint : ""}`));
@@ -41,7 +41,7 @@ XR.define("ui.charts", ["ui.dom"], function (dom) {
       svg.appendChild(s("text", { x: i * bw + bw / 2, y: height + 16, "text-anchor": "middle", class: "chart-label" }, d.short || d.label)); });
     return svg;
   }
-  function hbars(data, { color = "var(--accent)", onClick, format = (v) => dom.compact(v) } = {}) {
+  function hbars(data, { color = "var(--signal)", onClick, format = (v) => dom.compact(v) } = {}) {
     const max = Math.max(1, ...data.map((d) => d.value));
     return dom.h("div.hbars", data.map((d) => dom.h("button.hbar", { onclick: onClick ? () => onClick(d) : null, disabled: !onClick }, dom.h("span.hbar-label", d.label), dom.h("span.hbar-track", dom.h("span.hbar-fill", { style: { width: (d.value / max * 100).toFixed(1) + "%", background: d.color || color } })), dom.h("span.hbar-value", format(d.value)))));
   }
@@ -59,13 +59,13 @@ XR.define("ui.charts", ["ui.dom"], function (dom) {
     }
     return svg;
   }
-  function heat(values, labels = [], { color = "var(--accent)" } = {}) {
+  function heat(values, labels = [], { color = "var(--signal)" } = {}) {
     const max = Math.max(1, ...values);
     return dom.h("div.heat", values.map((v, i) => dom.h("span.heat-cell", { title: `${labels[i] ?? i}: ${v}`, style: { background: color, opacity: (0.08 + 0.92 * (v / max)).toFixed(2) } })));
   }
-  /** calendar(days) — GitHub-style saving heatmap, current on crimson: a 7-row
+  /** calendar(days) — GitHub-style saving heatmap, current day highlighted: a 7-row
      *  (Sun→Sat) column grid, month labels above, weekday marks left. */
-  function calendar(days, { onClick, color = "var(--accent)" } = {}) {
+  function calendar(days, { onClick, color = "var(--signal)" } = {}) {
     const max = Math.max(1, ...days.map((d) => d.value));
     const root = dom.h("div.cal", { role: "img", "aria-label": "Saving activity heatmap" });
     let lastMonth = -1;

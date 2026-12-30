@@ -40,14 +40,25 @@ const kb = (files) => files.reduce((a, f) => a + statSync(new URL("../" + f, imp
    those formats on demand if the eager adapters cannot identify the input. */
 /* Edition 04 phase 1 ratchets the script ceiling down from 604 to 420: Watch (79K), the
    watch/viewer-only UI modules (46K), the tile-grid UI modules (26K), the rail builder (22K)
-   and the player engine + prefetcher (18K) all moved into lazy chunks. 407.9K today. */
-const EAGER_SCRIPT_KB = 420;
+   and the player engine + prefetcher (18K) all moved into lazy chunks. 407.9K today.
+   Edition 06 phase 7 ratchets 420 -> 418 (416.3K measured after the runtime-evidence
+   CSS prune; the eager chain is boot-critical services — importer.boot() runs at shell
+   startup — so no honest further cut exists without an architecture change. The <=400K
+   end target is recorded as not met with that evidence in .design-edition06/report.md). */
+const EAGER_SCRIPT_KB = 418;
 /* Edition 04 phase 2 ratchets the style ceiling from 130 to 80: watch.css (24K) joined the
    watch chunk, and the tile/rail/viewer-wall/transport rules that only lazy screens use
    moved out of components.css into tiles.css, player.css and the feature sheets (69K today).
    Edition 05 ratchets 80 -> 70: tokens/base/shell/components were rewritten slimmer
-   (editorial.css folded into discover.css and deleted) — 67.8K today. */
-const EAGER_STYLE_KB = 70;
+   (editorial.css folded into discover.css and deleted) — 67.8K today.
+   Edition 06 phase 1 ratchets 70 -> 67: alias/shadow/dedupe cleanup across the eager
+   sheets (66.5K measured).
+   Edition 06 phase 7 ratchets 67 -> 66: runtime-evidence prune deleted the last dead
+   eager rules (progress-line, transport-viewer, src-chip, link-tag/user, brand-word-rest;
+   64.7K measured). The <=60K end target and <=190K total-CSS target are recorded as not
+   met with evidence (all remaining CSS is live; see report.md) — ceilings only ratchet
+   down from here. */
+const EAGER_STYLE_KB = 66;
 
 test("manifest: a feature's script does not appear in the eager chain", () => {
   const eagerFeatures = M.scripts.filter((f) => f.startsWith("src/features/"));

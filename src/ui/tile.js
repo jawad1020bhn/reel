@@ -24,10 +24,18 @@ XR.define("ui.tile", ["ui.dom", "ui.icons", "ui.preview", "ui.viewerTransition"]
     img.addEventListener("load", reveal, { once: true });
     if (media) {
       const src = ctx.thumb(media, width);
+      /* Edition 06: real srcset per slot. Lazy tiles park it in data-srcset and
+               the shared loader promotes it at intersect time (app.media observer). */
+      const still = ctx.still?.(media, width);
+      if (still?.srcset) {
+        img.sizes = still.sizes;
+        if (opts.lazy && ctx.lazy) img.dataset.srcset = still.srcset;
+        else img.srcset = still.srcset;
+      }
       if (opts.lazy && ctx.lazy) ctx.lazy(img, src);
       else img.src = src;
       if (img.complete && img.naturalWidth > 0) reveal();
-      img.addEventListener("error", () => { if (!img.dataset.fallback && media.poster && media.poster !== media.thumb) {
+      img.addEventListener("error", () => { img.removeAttribute("srcset"); img.removeAttribute("sizes"); delete img.dataset.srcset; if (!img.dataset.fallback && media.poster && media.poster !== media.thumb) {
         img.dataset.fallback = "1";
         img.src = ctx.thumb({ ...media, thumb: media.poster }, width);
       }
@@ -69,7 +77,7 @@ XR.define("ui.tile", ["ui.dom", "ui.icons", "ui.preview", "ui.viewerTransition"]
     let infoFocusFrame = 0;
     function syncInfo() {
       if (!info) return;
-      const compact = document.documentElement.dataset.hover !== "on" || innerWidth < 768;
+      const compact = document.documentElement.dataset.hover !== "on" || document.documentElement.dataset.touch === "on" || innerWidth < 768;
       const expanded = opts.info === "always" || compact || el.matches(":hover, :focus-within");
       info.inert = !expanded;
       info.setAttribute("aria-hidden", expanded ? "false" : "true");
@@ -108,12 +116,19 @@ XR.define("ui.tile", ["ui.dom", "ui.icons", "ui.preview", "ui.viewerTransition"]
       cancelPress();
       opts.onMenu(post, e);
     });
-    /* touch long-press → the post sheet (iOS Safari does not fire contextmenu for touch);
-           cancelled by any scroll/drag, and the click that follows the release is swallowed */
-    let pressTimer = 0, pressed = false, px = 0, py = 0;
+    /* Touch long-press (450ms): peek the post (muted video preview) everywhere
+           except Library selection, where it toggles selection instead. The overflow
+           button remains the menu everywhere. Cancelled by any scroll/drag; the
+           click that follows the release is swallowed via `pressed`. */
+    let pressTimer = 0, pressed = false, px = 0, py = 0, peekOpen = false;
     const cancelPress = () => { clearTimeout(pressTimer); pressTimer = 0; };
+    const closePeek = () => { if (peekOpen) {
+      peekOpen = false;
+      preview.close();
+    } };
     el.addEventListener("pointerdown", (e) => {
-      if (e.pointerType !== "touch" || !opts.onMenu || opts.selectActive?.()) return;
+      if (e.pointerType !== "touch" || opts.selectActive?.()) return;
+      if (!opts.onToggleSelect && !opts.onMenu && opts.peek !== true) return;
       px = e.clientX;
       py = e.clientY;
       pressed = false;
@@ -122,14 +137,25 @@ XR.define("ui.tile", ["ui.dom", "ui.icons", "ui.preview", "ui.viewerTransition"]
         pressTimer = 0;
         pressed = true;
         lastLongPress = Date.now();
-        opts.vibrate?.(15); /* the menu opening is a "mark", not a navigation */
+        opts.vibrate?.(15);
+        if (opts.onToggleSelect) {
+          opts.onToggleSelect(post, e);
+          return;
+        }
+        if (opts.peek) {
+          peekOpen = true;
+          preview.open({ el, post, ctx, opts: { ...opts, onOpen: (_p, ev) => open(ev) } });
+          return;
+        }
         opts.onMenu?.(post, e);
       }, 450);
     }, { passive: true });
-    el.addEventListener("pointermove", (e) => { if (pressTimer && (Math.abs(e.clientX - px) > 10 || Math.abs(e.clientY - py) > 10))
-      cancelPress(); }, { passive: true });
-    el.addEventListener("pointerup", cancelPress, { passive: true });
-    el.addEventListener("pointercancel", cancelPress, { passive: true });
+    el.addEventListener("pointermove", (e) => { if (Math.abs(e.clientX - px) > 10 || Math.abs(e.clientY - py) > 10) {
+      cancelPress();
+      closePeek();
+    } }, { passive: true });
+    el.addEventListener("pointerup", () => { cancelPress(); closePeek(); }, { passive: true });
+    el.addEventListener("pointercancel", () => { cancelPress(); closePeek(); }, { passive: true });
     el.addEventListener("click", (e) => { if (pressed) {
       pressed = false;
       e.stopImmediatePropagation();

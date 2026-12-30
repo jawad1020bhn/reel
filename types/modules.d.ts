@@ -855,6 +855,8 @@ interface MediaModule {
   unlazy(img: Element): void;
   open(media: Media): void;
   sizeFor(widthPx: number): "small" | "medium" | "large";
+  /** Responsive still: src/srcset/sizes for a slot cssWidth px wide (Edition 06). */
+  still(media: Media, cssWidth?: number, poster?: boolean): { src: string; srcset: string; sizes: string };
 }
 
 /* --- app.migrations ------------------------------------------------------------- */
@@ -2140,6 +2142,7 @@ interface TileContext {
   kindOf(post: Post): PostKind;
   progressEntry?(id: string): ProgressEntry | null;
   sources?(media: Media): MediaVariant[];
+  still?(media: Media, width: number): { src: string; srcset: string; sizes: string };
   /* Present only where the caller can honour them. */
   lazy?(img: HTMLImageElement, src: string): void;
   unlazy?(img: HTMLImageElement): void;
@@ -2155,6 +2158,7 @@ interface TileOptions {
   blur?: boolean;
   seenDim?: boolean;
   hoverPreview?: boolean;
+  peek?: boolean;
   priority?: boolean;
   lazy?: boolean;
   tag?: DomChild;
@@ -2194,6 +2198,7 @@ interface TilesMakeOptions {
   lazy?: boolean;
   tag?: DomChild;
   hoverPreview?: boolean;
+  peek?: boolean;
   onOpen?(post: Post, e: MouseEvent): void;
   selectActive?(): boolean;
   onToggleSelect?(post: Post, e: MouseEvent): void;

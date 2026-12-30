@@ -4,6 +4,7 @@ XR.define("ui.tiles", ["ui.tile", "ui.postMenu", "app.media", "app.activity", "a
   "use strict";
   const ctx = {
     thumb: (m, w) => media.thumb(m, w),
+    still: (m, w) => media.still(m, w),
     avatar: (p, px) => media.avatar(p, px),
     lazy: (img, src) => media.lazy(img, src),
     unlazy: (img) => media.unlazy(img),
@@ -29,6 +30,7 @@ XR.define("ui.tiles", ["ui.tile", "ui.postMenu", "app.media", "app.activity", "a
       info: o.info || prefs.get("tileInfo"),
       blur: prefs.get("blur"), seenDim: prefs.get("seenDim"),
       hoverPreview: o.hoverPreview ?? (prefs.get("hoverPreview") && hoverUI()),
+      peek: o.peek ?? true,
       lazy: o.priority ? false : o.lazy !== false,
       priority: !!o.priority,
       onOpen: o.onOpen || ((p, e) => actions.open(ids, index, meta, e.shiftKey || e.altKey ? "watch" : prefs.get("tileOpens"))),
@@ -47,10 +49,16 @@ XR.define("ui.tiles", ["ui.tile", "ui.postMenu", "app.media", "app.activity", "a
   /* Same capability the tile itself uses: a touchscreen laptop with a mouse
        keeps hover UI and does not reserve the phone metadata strip. */
   const hoverUI = () => (platform.canHover ? platform.canHover() : !platform.isTouch());
+  /* Reserved strip height under the artwork. The strip is in-flow on touch
+       (44px creator row + optional caption) and for tileInfo=always; on desktop
+       hover it overlays, so it reserves nothing. Constants mirror tiles.css:
+       padding-top 8 + row (44 touch / 24 desktop) + caption (6 gap + 2×18px). */
   const infoHeight = (post) => {
     const info = prefs.get("tileInfo");
-    if (info === "always") return (platform.isTouch() ? 44 : 20) + 8 + (post?.text ? 38 : 0);
-    return info !== "never" && (!hoverUI() || innerWidth < 768) ? 44 : 0;
+    if (info === "never") return 0;
+    const touchy = platform.isTouch() || innerWidth < 768;
+    if (info !== "always" && !touchy) return 0;
+    return 8 + (touchy ? 44 : 24) + (post?.text ? 42 : 0);
   };
   return { make, ctx, aspectOf, infoHeight };
 });
