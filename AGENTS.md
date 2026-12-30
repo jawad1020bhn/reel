@@ -40,13 +40,25 @@ Nothing was verified on physical hardware; see README.md §7.
 
 ## Third-party skills
 
-- 76 design/UI skills from six repos, all CLI-installed and pinned in
+- 89 design/UI skills from eleven repos, all CLI-installed and pinned in
   `skills-lock.json`: `impeccable` 4.13.22 (pbakaus/impeccable, Apache-2.0),
   `material-3` (hamen/material-3-skill, MIT), `android-design`
   (allexp1/android-design, MIT), 46 official `android/skills` (Apache-2.0),
   26 plugin87/ux-ui-agent-skills (MIT), `openui` (thesysdev/skills; no LICENSE
-  file upstream, the OpenUI project is Apache-2.0). Provenance and license texts:
+  file upstream, the OpenUI project is Apache-2.0), `frontend-design`
+  (anthropics/skills, Apache-2.0), 7 motion/mobile skills from emilkowalski/skills
+  (MIT), `web-design-guidelines` (vercel-labs/agent-skills, MIT per README),
+  `ui-ux-pro-max` (nextlevelbuilder/ui-ux-pro-max-skill, MIT), and
+  `design-brief` + `information-architecture` + `brief-to-tasks`
+  (julianoczkowski/designer-skills, Apache-2.0). Provenance and license texts:
   `.claude/skills/PROVENANCE.md` and `.claude/skills/licenses/`.
+- The last five are consult-only: they add baseline design judgment
+  (`frontend-design`), motion and mobile-web craft (emilkowalski), a11y/UX
+  guidelines (`web-design-guidelines`), style/palette/font lookup
+  (`ui-ux-pro-max`, never its `--design-system` token generator) and brief → IA →
+  task process (julianoczkowski). They sit under `impeccable`, plugin87 and the
+  Android pack in the routing table and never replace the Private Cinema look or
+  write `.design/*` files unless asked.
 - These are reference guidance only — not a methodology plugin, and no hooks or
   binaries were installed. Repo law wins over every skill: README §1 and §5,
   `styles/tokens.css`, `tools/lint-*.mjs`, `npm run check`, `npm run test:unit`.
