@@ -25,21 +25,21 @@
 .discover .rail .tile-creator, .discover .rail .tile-likes { display: none; }
 .discover .rail .tile-caption {
   flex: 1 1 auto; display: -webkit-box; -webkit-line-clamp: 1; opacity: 0.9;
-  font-family: var(--font); font-size: 12px; line-height: 1.35; color: var(--fg-1);
+  font-family: var(--font); font-size: 13px; line-height: 1.35; color: var(--fg-1);
 }
 .discover .rail .tile-badges { opacity: 1; }
 [data-touch="on"] .discover .rail .tile:not(.tile-info-always) .tile-info { height: auto; padding: 8px 2px 0; }
 
 @media (max-width: 767px) {
-  [data-touch="on"] .discover .rail .tile-caption { display: -webkit-box; -webkit-line-clamp: 1; font-size: 12px; }
+  [data-touch="on"] .discover .rail .tile-caption { display: -webkit-box; -webkit-line-clamp: 1; font-size: 13px; }
 
   .discover .rail-track { gap: 10px; padding-block: 4px 12px; }
   .discover .rail-item { width: min(168px, calc((100vw - var(--gutter) * 2 - var(--tile-gap)) / 1.6)); }
   .discover .rail-wide .rail-item { width: min(232px, 72vw); }
   .discover .rail-rank .rail-item { width: min(232px, 68vw); }
 
-  .discover .rail-skel-card { height: 138px; }
-  .discover .rail-wide .rail-skel-card { height: 174px; }
+  .discover .rail-skel-card { height: 119px; }
+  .discover .rail-wide .rail-skel-card { height: 155px; }
   .discover .rail-rank .rail-skel-card { width: 120px; height: 190px; margin-left: auto; }
 }
 

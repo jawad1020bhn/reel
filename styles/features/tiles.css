@@ -29,7 +29,7 @@
 [data-hover="on"] .tile:hover .tile-media { transform: translateY(-2px); box-shadow: var(--shadow-2); }
 
 
-.tile-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity var(--dur) var(--ease-soft); opacity: 0; }
+.tile-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity var(--dur-1) var(--ease-soft); opacity: 0; }
 
 
 .tile-img.is-loaded { opacity: 1; }
@@ -155,7 +155,7 @@
 .tile-info-always .tile-scrim { opacity: 0.85; }
 
 
-.tile-creator { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; min-width: 0; flex: 1; }
+.tile-creator { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; min-width: 0; flex: 1; }
 
 
 .tile-creator .avatar { width: 20px; height: 20px; }
@@ -167,7 +167,7 @@
 .tile-likes { display: inline-flex; align-items: center; gap: 3px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.04em; opacity: 0.85; margin-left: auto; font-variant-numeric: tabular-nums; }
 
 
-.tile-caption { flex-basis: 100%; font-family: var(--font); font-size: 12px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; opacity: 0.8; }
+.tile-caption { flex-basis: 100%; font-family: var(--font); font-size: 13px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; opacity: 0.8; }
 
 
 [data-hover="on"] .tile:not(.tile-info-always):hover .tile-badges { opacity: 0; }
@@ -221,10 +221,17 @@
 .tile:focus-within .tile-info { opacity: 1; transform: none; pointer-events: auto; }
 
 
-[data-touch="on"] .tile:not(.tile-info-always) .tile-info { position: static; visibility: visible; opacity: 1; transform: none; pointer-events: auto; padding: 0 2px; height: 44px; flex-wrap: nowrap; color: var(--fg); }
+/* Edition 06 tile info: on touch (and narrow windows) the strip is always in
+   flow under the artwork — 44px creator row, caption below. Desktop hover keeps
+   the overlay reveal. Reserved heights live in ui.tiles infoHeight(). */
+[data-touch="on"] .tile:not(.tile-info-always) .tile-info { position: static; visibility: visible; opacity: 1; transform: none; pointer-events: auto; padding: 8px 2px 0; height: auto; flex-wrap: wrap; color: var(--fg); }
+@media (max-width: 767px) {
+  .tile:not(.tile-info-always) .tile-info { position: static; visibility: visible; opacity: 1; transform: none; pointer-events: auto; padding: 8px 2px 0; height: auto; flex-wrap: wrap; color: var(--fg); }
+  .tile-creator { min-height: 44px; }
+}
 
 
-[data-touch="on"] .tile:not(.tile-info-always) .tile-caption { display: none; }
+
 
 
 [data-touch="on"] .tile-handle { max-width: 100%; }

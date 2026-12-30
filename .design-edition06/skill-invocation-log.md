@@ -13,3 +13,6 @@
 | 2 | impeccable (polish + harden references) | scroll-path discipline: cache geometry, kill mount animations, skeleton = real size | decisions D15–D18; scrolltrace p2-before/after CLS 0.239→0 |
 | 2 | material-3 (touch patterns) | explicit touch-action on nested rails | D20 |
 | 2 | emilkowalski motion (pack routing) | page-in/VT duration trim, no transform on recycled tiles | D17 |
+| 3 | impeccable (adapt: one tile system) | unified tile info strip + measured reserved heights | D24; p3lib probe overlaps 0 |
+| 3 | material-3 (touch patterns) | long-press peek vs selection by surface | D25; probe bulk bar |
+| 3 | web-design-guidelines | srcset honesty (no fake candidates for local files) | D23; edition06 tests |

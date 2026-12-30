@@ -105,6 +105,8 @@ XR.define("features.discover", ["ui.dom", "ui.icons", "ui.widgets", "ui.rail", "
       const kind = catalog.ctx.kindOf(post);
       const hasVideo = m && m.kind !== "photo" && m.sources?.length;
       const bg = m ? media.poster(m, 1200) : "";
+      const bgDesk = m ? media.still(m, 800, true) : null;
+      const bgMob = m ? media.still(m, 412, true) : null;
 
       /* title treatment: a short headline (first sentence, hashtags stripped) */
       const headline = headlineOf(post) || KIND_LABEL[kind] || "Spotlight";
@@ -192,7 +194,7 @@ XR.define("features.discover", ["ui.dom", "ui.icons", "ui.widgets", "ui.rail", "
       }
 
       const frame = h("div.billboard-frame",
-        video || (bg ? artReveal(h("img.billboard-art", { src: bg, alt: m?.alt || "", draggable: false, fetchpriority: "high", decoding: "async" })) : h("div.billboard-art")),
+        video || (bg ? artReveal(h("img.billboard-art", { src: bg, srcset: bgDesk?.srcset || undefined, sizes: bgDesk?.sizes || undefined, alt: m?.alt || "", draggable: false, fetchpriority: wide?.matches ? "high" : "low", decoding: "async" })) : h("div.billboard-art")),
         h("div.billboard-scrim-x"),
         h("div.billboard-vignette"),
         slate, content, callout, muteBtn);
@@ -200,7 +202,7 @@ XR.define("features.discover", ["ui.dom", "ui.icons", "ui.widgets", "ui.rail", "
       /* mobile: compact artwork, one clear primary action, details on demand */
       const mobile = h("div.bb-mobile",
         h("div.bb-mobile-card",
-          bg ? artReveal(h("img.bb-mobile-art", { src: bg, alt: m?.alt || "", draggable: false, decoding: "async" })) : h("div.bb-mobile-art"),
+          bg ? artReveal(h("img.bb-mobile-art", { src: bg, srcset: bgMob?.srcset || undefined, sizes: bgMob?.sizes || undefined, alt: m?.alt || "", draggable: false, fetchpriority: wide?.matches ? "low" : "high", decoding: "async" })) : h("div.bb-mobile-art"),
           h("div.bb-mobile-scrim"),
           slateNode(),
           h("div.bb-mobile-info",

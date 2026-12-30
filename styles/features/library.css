@@ -97,7 +97,7 @@
 }
 
 @media (max-width: 767px) {
-  .lib-grid .tile-info { display: none !important; }
+  
   .outlet:not([data-feature="watch"]) > .library { padding-top: calc(var(--hdr-offset) + 10px); }
   .lib-toolbar { padding-top: 0; }
 }

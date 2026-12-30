@@ -101,6 +101,8 @@ XR.define("features.discover", ["ui.dom", "ui.icons", "ui.widgets", "ui.rail", "
     const kind = catalog.ctx.kindOf(post);
     const hasVideo = m && m.kind !== "photo" && m.sources?.length;
     const bg = m ? media.poster(m, 1200) : "";
+    const bgDesk = m ? media.still(m, 800, true) : null;
+    const bgMob = m ? media.still(m, 412, true) : null;
     /* title treatment: a short headline (first sentence, hashtags stripped) */
     const headline = headlineOf(post) || KIND_LABEL[kind] || "Spotlight";
     /* meta line: @creator • kind • duration • date • likes */
@@ -168,9 +170,9 @@ XR.define("features.discover", ["ui.dom", "ui.icons", "ui.widgets", "ui.rail", "
           muteBtn.title = video.muted ? "Unmute trailer" : "Mute trailer";
         } }, icons.icon("mute", 18));
     }
-    const frame = h("div.billboard-frame", video || (bg ? artReveal(h("img.billboard-art", { src: bg, alt: m?.alt || "", draggable: false, fetchpriority: "high", decoding: "async" })) : h("div.billboard-art")), h("div.billboard-scrim-x"), h("div.billboard-vignette"), slate, content, callout, muteBtn);
+    const frame = h("div.billboard-frame", video || (bg ? artReveal(h("img.billboard-art", { src: bg, srcset: bgDesk?.srcset || undefined, sizes: bgDesk?.sizes || undefined, alt: m?.alt || "", draggable: false, fetchpriority: wide?.matches ? "high" : "low", decoding: "async" })) : h("div.billboard-art")), h("div.billboard-scrim-x"), h("div.billboard-vignette"), slate, content, callout, muteBtn);
     /* mobile: compact artwork, one clear primary action, details on demand */
-    const mobile = h("div.bb-mobile", h("div.bb-mobile-card", bg ? artReveal(h("img.bb-mobile-art", { src: bg, alt: m?.alt || "", draggable: false, decoding: "async" })) : h("div.bb-mobile-art"), h("div.bb-mobile-scrim"), slateNode(), h("div.bb-mobile-info", h("h1.bb-mobile-title", headline), h("div.bb-mobile-meta", h("b", "@" + post.author.username), h("i.dot", "•"), h("span", KIND_LABEL[kind] || "Post"), m?.duration && m.kind !== "photo" ? [h("i.dot", "•"), h("span", dom.duration(m.duration))] : []), descBody ? h("p.bb-mobile-desc", descBody) : null, h("div.bb-mobile-actions", W.btn(kind === "photo" || kind === "carousel" ? "View" : "Play", { icon: "play", kind: "light", onClick: () => open() }), W.iconBtn("info", "More info", () => actions.view([post.id], 0, { label: "Spotlight" }), { cls: "bb-mobile-details" })))));
+    const mobile = h("div.bb-mobile", h("div.bb-mobile-card", bg ? artReveal(h("img.bb-mobile-art", { src: bg, srcset: bgMob?.srcset || undefined, sizes: bgMob?.sizes || undefined, alt: m?.alt || "", draggable: false, fetchpriority: wide?.matches ? "low" : "high", decoding: "async" })) : h("div.bb-mobile-art"), h("div.bb-mobile-scrim"), slateNode(), h("div.bb-mobile-info", h("h1.bb-mobile-title", headline), h("div.bb-mobile-meta", h("b", "@" + post.author.username), h("i.dot", "•"), h("span", KIND_LABEL[kind] || "Post"), m?.duration && m.kind !== "photo" ? [h("i.dot", "•"), h("span", dom.duration(m.duration))] : []), descBody ? h("p.bb-mobile-desc", descBody) : null, h("div.bb-mobile-actions", W.btn(kind === "photo" || kind === "carousel" ? "View" : "Play", { icon: "play", kind: "light", onClick: () => open() }), W.iconBtn("info", "More info", () => actions.view([post.id], 0, { label: "Spotlight" }), { cls: "bb-mobile-details" })))));
     const section = h("section.billboard", frame, mobile);
     if (bg) dominantColor(bg).then((rgb) => { if (rgb)
         section.style.setProperty("--ambient", rgb); });
