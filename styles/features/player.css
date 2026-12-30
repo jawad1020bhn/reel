@@ -5,9 +5,9 @@
   position: absolute; z-index: 6; left: 50%; top: 44%; transform: translate(-50%, -50%);
   width: min(380px, calc(100% - 116px)); padding: 16px; display: flex;
   flex-direction: column; align-items: center; gap: 10px; text-align: center;
-  border: 1px solid var(--line-strong); border-radius: var(--r-lg);
-  background: rgb(14 13 17 / 0.96); color: var(--fg);
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.4);
+  border: 1px solid var(--line-2); border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--void) 96%, transparent); color: var(--fg);
+  box-shadow: var(--shadow-1);
 }
 
 
@@ -57,7 +57,7 @@
 }
 
 
-.transport-play:hover, .transport-mute:hover { background: rgb(255 255 255 / 0.16); }
+.transport-play:hover, .transport-mute:hover { background: color-mix(in srgb, var(--fg) 16%, transparent); }
 
 
 .transport-speed {
@@ -70,7 +70,7 @@
 }
 
 
-.transport-speed:hover { background: rgb(255 255 255 / 0.15); }
+.transport-speed:hover { background: color-mix(in srgb, var(--fg) 15%, transparent); }
 
 
 .transport-scrub {
@@ -90,7 +90,7 @@
   right: 0;
   height: 3px;
   border-radius: 3px;
-  background: rgb(255 255 255 / 0.3);
+  background: color-mix(in srgb, var(--fg) 30%, transparent);
   /* height snaps (no animating height) */
 }
 
@@ -108,7 +108,7 @@
 }
 
 
-.transport-buffer { background: rgb(255 255 255 / 0.45); }
+.transport-buffer { background: color-mix(in srgb, var(--fg) 45%, transparent); }
 
 
 .transport-fill { background: var(--signal); }
@@ -151,10 +151,10 @@
 .transport-seek::-moz-range-track { height: 3px; background: transparent; }
 
 
-.transport-seek::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 13px; height: 13px; margin-top: -5px; border: 0; border-radius: 50%; background: var(--fg); box-shadow: 0 1px 5px rgb(0 0 0 / 0.65); }
+.transport-seek::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 13px; height: 13px; margin-top: -5px; border: 0; border-radius: 50%; background: var(--fg); box-shadow: var(--shadow-1); }
 
 
-.transport-seek::-moz-range-thumb { width: 13px; height: 13px; border: 0; border-radius: 50%; background: var(--fg); box-shadow: 0 1px 5px rgb(0 0 0 / 0.65); }
+.transport-seek::-moz-range-thumb { width: 13px; height: 13px; border: 0; border-radius: 50%; background: var(--fg); box-shadow: var(--shadow-1); }
 
 
 .transport-seek:disabled { opacity: 0.35; cursor: default; }

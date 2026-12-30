@@ -5,36 +5,36 @@
    painting all of them on open. Skip off-screen cards; the hint is a card's own aspect
    (a 3-up triptych roughly 2:3 plus the name row), and `auto` makes the browser replace
    the estimate with the real height once a card has been seen. */
-.creator-card { content-visibility: auto; contain-intrinsic-size: auto 268px; }
 .creator-card {
+  content-visibility: auto; contain-intrinsic-size: auto 268px;
   position: relative; min-width: 0; overflow: hidden; display: flex; flex-direction: column;
   padding: 0; text-align: left; border-radius: var(--r-xl);
   background: var(--panel);
   border: 1px solid var(--line);
   transition: transform var(--dur) var(--ease), border-color var(--dur) var(--ease-soft), background-color var(--dur) var(--ease-soft), box-shadow var(--dur) var(--ease-soft);
 }
-[data-hover="on"] .creator-card:hover { transform: translateY(-3px); border-color: var(--line-strong); box-shadow: var(--shadow-2); }
+[data-hover="on"] .creator-card:hover { transform: translateY(-3px); border-color: var(--line-2); box-shadow: var(--shadow-2); }
 .creator-thumbs {
   position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px;
   height: 138px; overflow: hidden; background: var(--bg-1);
 }
-.creator-thumbs img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--dur-5) var(--ease-soft), filter var(--dur) var(--ease); filter: saturate(1.02); }
+.creator-thumbs img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--dur-3) var(--ease-soft), filter var(--dur) var(--ease); filter: saturate(1.02); }
 .creator-thumbs img.is-loaded { animation: media-in 260ms var(--ease-soft) both; }
 .creator-thumbs:has(img:not(.is-loaded):not(.is-broken)) {
   background: linear-gradient(100deg, var(--bg-1) 40%, var(--panel-3) 50%, var(--bg-1) 60%) 0 0 / 240% 100%;
 
 }
 .creator-card:hover .creator-thumbs img { transform: scale(1.05); }
-.creator-thumbs-scrim { position: absolute; inset: 0; background: linear-gradient(to top, rgb(20 20 23 / 0.92) 0%, rgb(20 20 23 / 0.1) 42%, transparent 70%); pointer-events: none; }
+.creator-thumbs-scrim { position: absolute; inset: 0; background: linear-gradient(to top, color-mix(in srgb, var(--void) 92%, transparent) 0%, color-mix(in srgb, var(--void) 10%, transparent) 42%, transparent 70%); pointer-events: none; }
 .creator-thumbs-glyph {
   position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%) scale(0.8);
   width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%;
-  color: var(--fg); background: rgb(10 10 13 / 0.66); border: 1px solid rgb(255 255 255 / 0.24);
+  color: var(--fg); background: color-mix(in srgb, var(--void) 66%, transparent); border: 1px solid color-mix(in srgb, var(--fg) 24%, transparent);
   opacity: 0; transition: opacity var(--dur) var(--ease-soft), transform var(--dur) var(--ease);
 }
 .creator-card:hover .creator-thumbs-glyph { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 .creator-row { position: relative; z-index: 1; display: flex; align-items: center; gap: 11px; min-width: 0; margin-top: -26px; padding: 0 14px; }
-.creator-row .avatar { border: 2px solid rgb(26 26 29 / 0.95); box-shadow: 0 2px 10px rgb(0 0 0 / 0.55); flex: none; }
+.creator-row .avatar { border: 2px solid color-mix(in srgb, var(--void) 95%, transparent); box-shadow: var(--shadow-1); flex: none; }
 .creator-names { display: flex; flex-direction: column; line-height: 1.24; min-width: 0; flex: 1; padding-top: 12px; }
 .creator-names b, .creator-names span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .creator-names b { font-family: var(--display); font-weight: 400; font-size: 21px; letter-spacing: 0.03em; }
@@ -44,7 +44,7 @@
 .creator-counts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 12px 14px 0; padding: 10px 0 13px; border-top: 1px solid var(--line-2); font-size: 13px; font-weight: 500; color: var(--fg-2); font-variant-numeric: tabular-nums; }
 .creator-counts span { display: inline-flex; align-items: center; gap: 5px; }
 .creator-counts .icon { opacity: 0.75; }
-.creator-counts .affinity { margin-left: auto; color: var(--teal); opacity: 0.85; }
+.creator-counts .affinity { margin-left: auto; color: var(--info); opacity: 0.85; }
 .creator-search { width: 210px; height: 38px; }
 
 /* detail page: a quiet cinema poster behind the profile */
@@ -59,8 +59,8 @@
   position: absolute; inset: 0; z-index: -1; background-size: cover; background-position: center 32%;
   filter: saturate(1.1) brightness(0.45); opacity: 0.9;
 }
-.creator-head::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgb(11 10 12 / 0.92) 0%, rgb(11 10 12 / 0.66) 52%, rgb(11 10 12 / 0.32) 100%); }
-.creator-head .avatar { width: 92px; height: 92px; border: 2px solid var(--line-strong); box-shadow: 0 12px 34px rgb(0 0 0 / 0.5); }
+.creator-head::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, color-mix(in srgb, var(--void) 92%, transparent) 0%, color-mix(in srgb, var(--void) 66%, transparent) 52%, color-mix(in srgb, var(--void) 32%, transparent) 100%); }
+.creator-head .avatar { width: 92px; height: 92px; border: 2px solid var(--line-2); box-shadow: var(--shadow-1); }
 .creator-head .avatar-mark { font-size: 92px; }
 .creator-head-text { flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 6px; }
 .creator-head-text .page-title { font-size: clamp(34px, 3.4vw, 48px); }

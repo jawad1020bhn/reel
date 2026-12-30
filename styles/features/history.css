@@ -42,7 +42,7 @@
   content-visibility: auto;
   contain-intrinsic-size: auto 56px;
 }
-[data-hover="on"] .hist-row:hover { background: var(--bg-2); }
+[data-hover="on"] .hist-row:hover { background: var(--panel); }
 .hist-row:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
 .hist-thumb {
   flex: none; width: 64px; height: 46px; border-radius: var(--r-xs); box-shadow: inset 0 0 0 1px var(--line);

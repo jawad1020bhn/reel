@@ -19,7 +19,7 @@
 .viewer-backdrop {
   position: absolute;
   inset: 0;
-  background: radial-gradient(120% 100% at 50% 50%, var(--screen) 0%, var(--void) 72%);
+  background: radial-gradient(120% 100% at 50% 50%, var(--void) 0%, var(--void) 72%);
 }
 
 /* Ambient wash behind the player. Deliberately NOT a full-viewport blur():
@@ -52,7 +52,7 @@
   justify-content: space-between;
   padding: 14px 20px;
   pointer-events: none;
-  background: linear-gradient(to bottom, rgb(5 5 6 / 0.72) 0%, transparent 100%);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--void) 72%, transparent) 0%, transparent 100%);
 }
 .viewer-top-left {
   display: flex;
@@ -66,8 +66,7 @@
   border-radius: 50%;
   color: var(--fg);
   background: transparent;
-  border: 0;
-  filter: drop-shadow(0 1px 5px rgb(5 5 6 / 0.85));
+  border: 0;;
   transition: opacity 120ms var(--ease), transform 120ms var(--ease);
 }
 .viewer-close:hover {
@@ -81,9 +80,9 @@
   letter-spacing: 0.02em;
   padding: 6px 14px;
   border-radius: var(--r-pill);
-  background: rgb(5 5 6 / 0.5);
+  background: color-mix(in srgb, var(--void) 50%, transparent);
   color: var(--fg);
-  border: 1px solid rgb(244 247 251 / 0.12);
+  border: 1px solid color-mix(in srgb, var(--fg) 12%, transparent);
   font-variant-numeric: tabular-nums;
 }
 
@@ -104,8 +103,7 @@
   border-radius: 50%;
   color: var(--fg);
   background: transparent;
-  border: 0;
-  filter: drop-shadow(0 1px 5px rgb(5 5 6 / 0.85));
+  border: 0;;
   transition: opacity 140ms var(--ease), transform 140ms var(--ease);
 }
 .viewer-vnav-btn:hover {
@@ -116,7 +114,7 @@
 /* Pressed, on artwork: colour. The glyph does not shrink — a control that moves
    under a finger on top of a photograph pulls the eye to the chrome. */
 .viewer-vnav-btn:active {
-  background: rgb(244 247 251 / 0.2);
+  background: color-mix(in srgb, var(--fg) 20%, transparent);
 }
 .viewer-vnav-btn:disabled {
   opacity: 0.15;
@@ -148,8 +146,8 @@
   justify-content: center;
   background: var(--void);
   overflow: hidden;
-  box-shadow: 0 16px 60px rgb(5 5 6 / 0.9);
-  border: 1px solid rgb(244 247 251 / 0.08);
+  box-shadow: var(--shadow-2);
+  border: 1px solid color-mix(in srgb, var(--fg) 8%, transparent);
   /* aspect morph is instant: Edition 05 bans animating width/height */
 }
 
@@ -214,7 +212,6 @@
   object-fit: cover;
 }
 
-.viewer-img { cursor: zoom-in; }
 .viewer-frame[data-fit="cover"] .viewer-img { cursor: zoom-out; }
 
 /* Carousel Arrows inside media box for multi-image posts */
@@ -227,8 +224,8 @@
   height: 38px;
   border-radius: 50%;
   color: var(--fg);
-  background: rgb(5 5 6 / 0.52);
-  border: 1px solid rgb(244 247 251 / 0.16);
+  background: color-mix(in srgb, var(--void) 52%, transparent);
+  border: 1px solid color-mix(in srgb, var(--fg) 16%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -244,7 +241,7 @@
 .viewer-frame .viewer-frame-arrow:hover {
   opacity: 1;
   transform: translateY(-50%) scale(1.1);
-  background: rgb(10 10 13 / 0.82);
+  background: color-mix(in srgb, var(--void) 82%, transparent);
 }
 .viewer-frame-prev { left: 12px; }
 .viewer-frame-next { right: 12px; }
@@ -277,8 +274,7 @@
   height: 76px;
   padding: 18px;
   border-radius: 50%;
-  background: transparent;
-  filter: drop-shadow(0 2px 10px rgb(5 5 6 / 0.72));
+  background: transparent;;
   color: var(--fg);
 }
 
@@ -298,7 +294,7 @@
   right: 0;
   bottom: 0;
   height: 52%;
-  background: linear-gradient(to top, rgb(5 5 6 / 0.88) 0%, rgb(5 5 6 / 0.4) 60%, transparent 100%);
+  background: linear-gradient(to top, color-mix(in srgb, var(--void) 88%, transparent) 0%, color-mix(in srgb, var(--void) 40%, transparent) 60%, transparent 100%);
   pointer-events: none;
 }
 
@@ -327,7 +323,7 @@
 .viewer-caption-more {
   background: transparent;
   border: 0;
-  color: var(--signal);
+  color: var(--fg-2);
   font-weight: 700;
   cursor: pointer;
   padding: 0 4px;
@@ -335,12 +331,12 @@
 
 .viewer-quote {
   position: relative; padding: 10px 12px 10px 34px;
-  background: rgb(10 10 13 / 0.62); border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--void) 62%, transparent); border: 1px solid var(--line);
   border-radius: var(--r-sm); font-size: 12.5px; color: var(--fg);
 }
 .viewer-quote::before {
   content: "\\201C"; position: absolute; left: 11px; top: 2px;
-  font-family: var(--display); font-size: 30px; line-height: 1; color: var(--signal);
+  font-family: var(--display); font-size: 30px; line-height: 1; color: var(--fg-3);
 }
 .viewer-quote p { margin: 2px 0; }
 
@@ -374,8 +370,8 @@
   gap: 8px;
   padding: 5px 10px;
   border-radius: var(--r-pill);
-  background: rgb(10 10 13 / 0.72);
-  border: 1px solid rgb(244 247 251 / 0.14);
+  background: color-mix(in srgb, var(--void) 72%, transparent);
+  border: 1px solid color-mix(in srgb, var(--fg) 14%, transparent);
   max-width: calc(100% - 24px);
   overflow-x: auto;
   touch-action: pan-x;
@@ -408,8 +404,7 @@
   position: absolute;
   inset: 0;
   margin: auto;
-  color: var(--fg);
-  filter: drop-shadow(0 1px 2px rgb(5 5 6 / 0.8));
+  color: var(--fg);;
 }
 .viewer-thumb.on, .viewer-thumb:hover {
   opacity: 1;
@@ -435,8 +430,8 @@
 .viewer-rail-creator .avatar {
   width: 46px;
   height: 46px;
-  border: 2px solid rgb(244 247 251 / 0.65);
-  box-shadow: 0 2px 8px rgb(5 5 6 / 0.7);
+  border: 2px solid color-mix(in srgb, var(--fg) 65%, transparent);
+  box-shadow: var(--shadow-2);
 }
 .viewer-rail-creator .viewer-rail-label {
   max-width: 72px;
@@ -452,8 +447,7 @@
   color: var(--fg);
   background: transparent;
   border: 0;
-  cursor: pointer;
-  filter: drop-shadow(0 2px 6px rgb(5 5 6 / 0.6));
+  cursor: pointer;;
   transition: transform 120ms var(--ease);
   padding: 0;
 }
@@ -470,8 +464,7 @@
   border-radius: 50%;
   background: transparent;
   border: 0;
-  color: var(--fg);
-  filter: drop-shadow(0 1px 5px rgb(5 5 6 / 0.9));
+  color: var(--fg);;
   transition: color 120ms ease, opacity 120ms ease;
 }
 .viewer-rail-btn.is-active .icon,
@@ -484,7 +477,7 @@
   font-size: 12px;
   font-weight: 600;
   opacity: 0.88;
-  text-shadow: 0 1px 2px rgb(5 5 6 / 0.8);
+  
 }
 
 /* Info Card (caption + technical details on demand) */
@@ -498,12 +491,12 @@
   touch-action: pan-y;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  background: rgb(17 17 20 / 0.98);
-  border: 1px solid rgb(244 247 251 / 0.16);
+  background: color-mix(in srgb, var(--void) 98%, transparent);
+  border: 1px solid color-mix(in srgb, var(--fg) 16%, transparent);
   border-radius: var(--r-lg);
   padding: 16px;
   z-index: 10;
-  box-shadow: 0 16px 40px rgb(5 5 6 / 0.85);
+  box-shadow: var(--shadow-2);
   display: none;
   color: var(--fg);
 }
@@ -641,6 +634,7 @@
    class below is the single switch for "inspecting", and it disables the
    cursor affordance that would otherwise lie about what a click does. */
 .viewer-img {
+  cursor: zoom-in;
   transform-origin: center center;
   transition: transform 180ms var(--ease);
   -webkit-user-drag: none;
@@ -666,8 +660,8 @@
   gap: 8px;
   padding: 8px 14px;
   border-radius: var(--r-pill);
-  background: rgb(10 10 13 / 0.82);
-  border: 1px solid rgb(244 247 251 / 0.16);
+  background: color-mix(in srgb, var(--void) 82%, transparent);
+  border: 1px solid color-mix(in srgb, var(--fg) 16%, transparent);
   color: var(--fg);
   font-size: 12.5px;
   letter-spacing: 0.01em;
@@ -689,10 +683,10 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: rgb(244 247 251 / 0.85);
+  color: color-mix(in srgb, var(--fg) 85%, transparent);
   cursor: pointer;
 }
-.viewer-strip-nav:hover:not([disabled]) { background: rgb(244 247 251 / 0.1); color: var(--fg); }
+.viewer-strip-nav:hover:not([disabled]) { background: color-mix(in srgb, var(--fg) 10%, transparent); color: var(--fg); }
 .viewer-strip-nav[disabled] { opacity: 0.25; cursor: default; }
 .viewer-strip-prev { margin-right: 2px; }
 .viewer-strip-next { margin-left: 2px; }
@@ -747,7 +741,7 @@
   grid-template-rows: auto 1fr auto;
   gap: 12px;
   padding: max(14px, var(--inset-t)) 16px max(16px, var(--inset-b));
-  background: rgb(5 5 6 / 0.96);
+  background: color-mix(in srgb, var(--void) 96%, transparent);
   opacity: 0;
   transition: opacity var(--dur-2) var(--ease);
 }
@@ -791,7 +785,7 @@
   padding: 0;
   border-radius: var(--r-sm);
   overflow: hidden;
-  background: var(--screen);
+  background: var(--void);
   cursor: pointer;
   outline-offset: 2px;
   box-shadow: inset 0 0 0 1px var(--line);
@@ -811,10 +805,10 @@
 }
 
 
-.viewer-wall-cell:hover::after { box-shadow: inset 0 0 0 2px rgb(244 247 251 / 0.35); }
+.viewer-wall-cell:hover::after { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--fg) 35%, transparent); }
 
 
-.viewer-wall-cell.on::after { box-shadow: inset 0 0 0 2px var(--accent, #c8f542); }
+.viewer-wall-cell.on::after { box-shadow: inset 0 0 0 2px var(--signal, #c8f542); }
 
 
 .viewer-wall-kind, .viewer-wall-badge {
@@ -822,7 +816,7 @@
   display: grid;
   place-items: center;
   color: var(--fg);
-  background: rgb(5 5 6 / 0.66);
+  background: color-mix(in srgb, var(--void) 66%, transparent);
   border-radius: var(--r-pill);
   font-family: var(--mono);
   font-size: 12px;
@@ -836,12 +830,12 @@
 .viewer-wall-badge { right: 6px; top: 6px; min-width: 20px; height: 20px; padding: 0 6px; }
 
 
-.viewer-wall-cell.is-pending { background: linear-gradient(180deg, var(--bg-2), var(--bg-1)); cursor: default; }
+.viewer-wall-cell.is-pending { background: linear-gradient(180deg, var(--panel), var(--bg-1)); cursor: default; }
 
 
 .viewer-wall-cell.is-pending::before {
   content: ""; position: absolute; inset: 0;
-  background: linear-gradient(100deg, transparent 30%, rgb(244 247 251 / 0.06) 50%, transparent 70%);
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--fg) 6%, transparent) 50%, transparent 70%);
 
 }
 
@@ -853,3 +847,6 @@
 
 
 .viewer-wall-more .btn { min-height: 40px; }
+
+/* Edition 06 touch targets */
+[data-touch="on"] .viewer-frame-arrow { width: 44px; height: 44px; }

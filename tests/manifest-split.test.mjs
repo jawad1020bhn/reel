@@ -46,8 +46,11 @@ const EAGER_SCRIPT_KB = 420;
    watch chunk, and the tile/rail/viewer-wall/transport rules that only lazy screens use
    moved out of components.css into tiles.css, player.css and the feature sheets (69K today).
    Edition 05 ratchets 80 -> 70: tokens/base/shell/components were rewritten slimmer
-   (editorial.css folded into discover.css and deleted) — 67.8K today. */
-const EAGER_STYLE_KB = 70;
+   (editorial.css folded into discover.css and deleted) — 67.8K today.
+   Edition 06 phase 1 ratchets 70 -> 67: alias/shadow/dedupe cleanup across the eager
+   sheets (66.5K measured). Total-CSS and the <=60K/<=400K end targets land in later
+   phases (discover rewrite, dead-code removal) — the trajectory is recorded, not faked. */
+const EAGER_STYLE_KB = 67;
 
 test("manifest: a feature's script does not appear in the eager chain", () => {
   const eagerFeatures = M.scripts.filter((f) => f.startsWith("src/features/"));

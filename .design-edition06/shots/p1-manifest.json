@@ -1,0 +1,78 @@
+[
+  {
+    "name": "p1-discover-360x740",
+    "ok": true
+  },
+  {
+    "name": "p1-library-360x740",
+    "ok": true
+  },
+  {
+    "name": "p1-watch-360x740",
+    "ok": true
+  },
+  {
+    "name": "p1-discover-412x915",
+    "ok": true
+  },
+  {
+    "name": "p1-library-412x915",
+    "ok": true
+  },
+  {
+    "name": "p1-watch-412x915",
+    "ok": true
+  },
+  {
+    "name": "p1-collections-412x915",
+    "ok": true
+  },
+  {
+    "name": "p1-creators-412x915",
+    "ok": true
+  },
+  {
+    "name": "p1-insights-412x915",
+    "ok": true
+  },
+  {
+    "name": "p1-history-412x915",
+    "ok": true
+  },
+  {
+    "name": "p1-settings-412x915",
+    "ok": true
+  },
+  {
+    "name": "p1-unreachable-412x915",
+    "ok": true
+  },
+  {
+    "name": "p1-discover-1440x900",
+    "ok": true
+  },
+  {
+    "name": "p1-library-1440x900",
+    "ok": true
+  },
+  {
+    "name": "p1-watch-1440x900",
+    "ok": true
+  },
+  {
+    "name": "p1-insights-1440x900",
+    "ok": true
+  },
+  {
+    "name": "p1-discover-scrolled-412x915",
+    "ok": true
+  },
+  {
+    "name": "p1-viewer-412x915",
+    "ok": true
+  },
+  {
+    "name": "p1-palette-412x915",
+    "ok": true
+  }
+]

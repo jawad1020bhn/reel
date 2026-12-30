@@ -4,11 +4,11 @@
    centre-raised in signal, hides on scroll-down via core.display.dock).
    Desktop (≥1024px): left sidebar rail (240px, collapsible to 72px) + the top-bar
    controls become the command bar's search/status row inside the rail head.
-   The v3 numbered masthead is deleted. */
+   */
 
 .app { height: 100vh; height: 100dvh; width: 100%; overflow: hidden; background: var(--bg); }
 .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; position: relative; }
-.outlet { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; position: relative; }
+.outlet { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; position: relative; view-transition-name: page; }
 
 .outlet > * { animation: page-in 240ms var(--ease) both; }
 .outlet > .feature-loading { animation: none; }
@@ -24,7 +24,6 @@
 
 @keyframes page-in { from { transform: translateY(8px); } to { transform: none; } }
 
-.outlet { view-transition-name: page; }
 @supports (view-transition-name: page) {
   ::view-transition-group(page) { animation-duration: 300ms; animation-timing-function: var(--ease-emph-decel); }
   ::view-transition-new(page) { animation: page-vt-in 300ms var(--ease-emph-decel) both; }
@@ -45,20 +44,20 @@
 }
 
 .outlet:not([data-feature="watch"]) > :not(.discover) {
-  padding: calc(var(--hdr-offset) + 26px) var(--gutter) 72px;
+  padding: calc(var(--hdr-offset) + 26px) var(--gutter) calc(var(--bottom-nav-h) + 12px);
   max-width: var(--content-max); margin: 0 auto; width: 100%;
 }
-.outlet > .discover { padding-top: 0; }
+.outlet > .discover { padding-top: 0; padding-bottom: var(--bottom-nav-h); }
 
 /* ── top bar (mobile/tablet) ───────────────────────────────────────────────── */
 .hdr {
   position: fixed; top: 0; inset-inline: 0; z-index: var(--z-hdr);
-  background: linear-gradient(to bottom, rgb(5 7 10 / 0.88), rgb(5 7 10 / 0.45), transparent);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--void) 88%, transparent), color-mix(in srgb, var(--void) 45%, transparent), transparent);
   transition: background-color var(--dur) var(--ease-soft);
   pointer-events: none;
 }
 .hdr-in, .hdr-chips { pointer-events: auto; }
-.hdr.is-solid { background: var(--bg); box-shadow: 0 1px 0 var(--line); }
+.hdr.is-solid { background: var(--bg); box-shadow: var(--shadow-1); }
 .hdr-in {
   display: flex; align-items: center; justify-content: space-between; gap: 14px;
   height: calc(var(--hdr-h) + var(--inset-t));
@@ -82,7 +81,8 @@
 .hdr-pill {
   position: absolute; left: 0; top: 4px; height: 44px; width: 0; border-radius: var(--r-md);
   background: transparent; opacity: 0; pointer-events: none;
-  transition: transform 300ms var(--ease), opacity 160ms ease; /* width snaps: Edition 05 bans animating width */
+  transform-origin: left center;
+  transition: transform 300ms var(--ease), opacity 160ms ease; /* width set instantly by JS; morph is transform-only */
 }
 .hdr-pill::after { content: ""; position: absolute; bottom: 7px; left: 14px; right: 14px; height: 2px; border-radius: 2px; background: var(--signal); }
 .hdr-link {
@@ -94,7 +94,7 @@
 .hdr-link.is-active { color: var(--fg); }
 .hdr-link:focus-visible, .chipnav-link:focus-visible, .mobile-nav-link:focus-visible { outline: 2px solid var(--signal); outline-offset: -3px; }
 
-.hdr-icon.hdr-back { display: none; width: 34px; height: 34px; margin-inline-start: -6px; color: var(--fg); }
+.hdr-icon.hdr-back { display: none; width: 44px; height: 44px; margin-inline-start: -6px; color: var(--fg); }
 .hdr.has-back .hdr-icon.hdr-back { display: inline-flex; }
 .hdr-context { display: none; }
 .hdr-scrim { display: none; }
@@ -117,7 +117,7 @@
   white-space: nowrap;
 }
 .src-chip:hover { background: var(--panel-2); color: var(--fg); border-color: var(--line-2); }
-.src-chip .icon { color: var(--signal); }
+.src-chip .icon { color: var(--fg-3); }
 
 .hdr-search-btn { gap: 10px; }
 .hdr-search-label, .hdr-search-key { display: none; }
@@ -127,11 +127,12 @@
 .hdr-search {
   position: absolute; z-index: 3; inset-inline-end: var(--gutter); top: 50%; translate: 0 -50%;
   display: flex; align-items: center; gap: 0;
-  width: 0; height: 44px; opacity: 0; overflow: hidden; pointer-events: none;
+  width: min(46vw, 380px); height: 44px; opacity: 0; overflow: hidden; pointer-events: none;
+  transform: translateX(14px) scale(.96); transform-origin: right center;
   background: var(--panel); border: 1px solid transparent; border-radius: var(--r-md);
-  transition: opacity var(--dur-2) var(--ease-soft), border-color var(--dur) var(--ease); /* width snaps */
+  transition: transform var(--dur-2) var(--ease), opacity var(--dur-2) var(--ease-soft), border-color var(--dur) var(--ease);
 }
-.hdr-search.open { width: min(46vw, 380px); opacity: 1; pointer-events: auto; border-color: var(--line-2); box-shadow: var(--shadow-2); }
+.hdr-search.open { transform: none; opacity: 1; pointer-events: auto; border-color: var(--line-2); box-shadow: var(--shadow-2); }
 .hdr-search .icon { margin: 0 4px 0 12px; color: var(--fg-2); opacity: 0; transition: opacity 160ms var(--ease-soft); flex: none; }
 .hdr-search.open .icon { opacity: 1; }
 .hdr-search-input { flex: 1; min-width: 0; background: none; border: 0; outline: none; color: var(--fg); font-size: 16px; padding: 0 6px; opacity: 0; transition: opacity 160ms var(--ease-soft); }
@@ -161,7 +162,7 @@
   white-space: nowrap;
 }
 .chipnav-link:hover { background: var(--panel-2); border-color: var(--line-2); color: var(--fg); }
-.chipnav-link.is-active { background: var(--signal); border-color: var(--signal); color: var(--signal-ink); font-weight: 600; }
+.chipnav-link.is-active { background: var(--panel-3); border-color: var(--line-2); color: var(--fg); font-weight: 600; }
 
 /* ── floating command dock (mobile) ────────────────────────────────────────── */
 .mobile-nav {
@@ -177,7 +178,8 @@
 .mobile-nav-pill {
   position: absolute; z-index: -1; left: 0; top: 6px; height: 56px; width: 0;
   border-radius: var(--r-pill); background: var(--panel-3); opacity: 0; pointer-events: none;
-  transition: transform 300ms var(--ease), opacity 160ms ease; /* width snaps: Edition 05 bans animating width */
+  transform-origin: left center;
+  transition: transform 300ms var(--ease), opacity 160ms ease; /* width set instantly by JS; morph is transform-only */
 }
 .mobile-nav-link {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -235,7 +237,7 @@
   }
   .is-searching .hdr-scrim { opacity: 1; pointer-events: auto; }
   .is-searching .mobile-nav-link, .is-searching .mobile-nav-pill { opacity: 0.24; }
-  .hdr-search { height: 44px; opacity: 0; transform: translateY(-3px); transform-origin: right center;
+  .hdr-search { height: 44px; opacity: 0; transform: translateY(-3px) scale(.97); transform-origin: right center;
     border-radius: var(--r-md); box-shadow: none;
     transition: opacity 180ms var(--ease-soft), transform 260ms var(--ease), border-color 180ms var(--ease);
   }
@@ -243,12 +245,11 @@
   .hdr-search .icon { margin-inline-start: 10px; }
   .hdr-search-input { height: 100%; padding-inline: 4px 2px; font-size: 16px; }
   .hdr-search-cancel { padding: 0 14px 0 8px; }
-  .outlet > .discover { padding-bottom: var(--bottom-nav-h); }
   .app-immersive .mobile-nav { display: none; }
 }
 
 @media (max-width: 1023px) and (max-height: 500px) and (orientation: landscape) {
-  :root { --bottom-nav-h: 66px; --hdr-h: 48px; --hdr-offset: 48px; }
+  :root { --bottom-nav-h: calc(60px + var(--edge-b)); --hdr-h: 48px; }
   .hdr-icon, .hdr-icon.hdr-back { width: 40px; height: 40px; }
   .brand { min-height: 40px; }
   .hdr-context { top: calc(var(--inset-t) + 24px); font-size: 14px; }
@@ -257,7 +258,6 @@
   .mobile-nav-link { min-height: 48px; padding: 2px 0; }
   .mobile-nav-link .icon { width: 19px; height: 19px; }
   .mobile-nav-link:nth-of-type(3) .icon { width: 48px; height: 48px; padding: 13px; }
-  .outlet:not([data-feature="watch"]) > :not(.discover) { padding-bottom: calc(16px + var(--bottom-nav-h)); }
 }
 .hdr-search[hidden] { display: none; }
 
@@ -300,8 +300,8 @@
   .hdr-search-key { display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--line-2); border-radius: 6px; font: 12px var(--mono); color: var(--fg-2); }
   .hdr-actions .hdr-icon:not(.hdr-search-btn) { align-self: flex-start; }
   .src-chip { align-self: flex-start; }
-  .hdr-search { inset-inline: 14px auto; top: auto; translate: none; width: 0; }
-  .hdr-search.open { width: min(340px, calc(100vw - 300px)); }
+  .hdr-search { inset-inline: 14px auto; top: auto; translate: none; width: min(340px, calc(100vw - 300px)); transform: translateX(-10px) scale(.97); transform-origin: left center; }
+  .hdr-search.open { transform: none; }
   .hdr-context, .hdr-scrim { display: none !important; }
   .hdr-chips { display: none !important; }
   .mobile-nav { display: none; }
@@ -324,7 +324,6 @@
 /* immersive (Watch): no chrome at all */
 .app-immersive .hdr { display: none; }
 .app-immersive .outlet { overflow: hidden; }
-.outlet:not([data-feature="watch"]) > :not(.discover) { padding-top: calc(var(--hdr-offset) + 26px); }
 
 .skip-link {
   position: fixed; top: 10px; left: 10px; z-index: var(--z-splash);
@@ -400,3 +399,6 @@
 @keyframes splash-slide { from { transform: translateX(-110%); } to { transform: translateX(280%); } }
 .splash-error .splash-bar { display: none; }
 [data-motion="reduce"] .splash-word { animation: none; }
+
+/* Edition 06 touch targets (shell chrome) */
+[data-touch="on"] .src-chip { height: 44px; }

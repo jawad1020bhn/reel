@@ -93,9 +93,60 @@ for (const f of cssFiles()) {
   });
 }
 
+/* 3 — Edition 06 Phase 1: token hygiene (aliases deleted, colours tokenised,
+   two-elevation shadows, no duplicate selectors in one context). */
+const ALIASES = ["--accent", "--accent-strong", "--accent-text", "--accent-soft", "--accent-glow", "--on-accent", "--amber", "--teal", "--glass", "--glass-strong", "--bg-2", "--bg-3", "--bg-4", "--screen", "--card", "--surface", "--footer", "--line-strong", "--shadow-3", "--shadow-card", "--dur-slow"];
+const aliasRe = new RegExp(ALIASES.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + "", "g");
+const tokText = read("styles/tokens.css") || "";
+lines(tokText).forEach((l, i) => {
+  for (const name of ALIASES) {
+    if (new RegExp("(?:^|[;{])\\s*" + name.replace(/-/g, "\\-") + "\\s*:").test(l)) fail("styles/tokens.css", i + 1, `legacy alias token ${name} is deleted — use the canonical token`);
+  }
+});
+void aliasRe;
+
+for (const f of cssFiles()) {
+  const rawText = read(f); if (!rawText) continue;
+  const text = rawText.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "));
+  lines(text).forEach((raw, i) => {
+    const line = raw;
+    for (const name of ALIASES) {
+      if (new RegExp("var\\(\\s*" + name.replace(/-/g, "\\-") + "(?![-\\w])").test(line))
+        fail(f, i + 1, `legacy alias ${name} used — migrate to the canonical token`);
+    }
+    if (/\brgb\(\s*[\d]/.test(line) && !/mask-image/.test(line))
+      fail(f, i + 1, "raw rgb() outside tokens.css — use color-mix(in srgb, var(--token) N%, transparent)");
+    if (/filter\s*:[^;]*drop-shadow/.test(line)) fail(f, i + 1, "drop-shadow filter banned (no filters over media; scrims carry legibility)");
+    if (/text-shadow\s*:/.test(line)) fail(f, i + 1, "text-shadow banned — scrims carry text legibility");
+    const bs = line.match(/box-shadow\s*:\s*([^;]+);?/);
+    if (bs) {
+      const v = bs[1].trim();
+      const ok = v === "none" || /^var\(--shadow-[12]\)\s*(,.*)?$/.test(v) || /\binset\b/.test(v.split(",")[0]);
+      if (!ok) fail(f, i + 1, `box-shadow outside the two-elevation system: ${v.slice(0, 50)}`);
+    }
+  });
+  /* duplicate selectors in the same context (media nesting aware) */
+  const seen = new Map();
+  const stack = [];
+  let pos = 0;
+  const lineAt = (idx) => text.slice(0, idx).split("\n").length;
+  for (const m of text.matchAll(/([^{};]+)\{|\}/g)) {
+    if (m[0] === "}") { stack.pop(); continue; }
+    const sel = m[1].split(/[};]/).pop().trim().replace(/\s+/g, " ");
+    if (sel.startsWith("@")) { stack.push(sel); continue; }
+    if (stack.some((c) => c.startsWith("@keyframes"))) { stack.push(sel); continue; }
+    const ctx = stack.filter((c) => c.startsWith("@")).join(" ");
+    const key = ctx + " :: " + sel;
+    if (seen.has(key)) fail(f, lineAt(m.index), `duplicate selector "${sel.slice(0, 50)}" in same context (first at line ${seen.get(key)}) — merge the rules`);
+    else seen.set(key, lineAt(m.index));
+    stack.push(sel);
+  }
+  void pos;
+}
+
 if (problems.length) {
   console.error(`lint-edition05: ${problems.length} problem(s)`);
   for (const p of problems.slice(0, 60)) console.error("  ✗ " + p);
   process.exit(1);
 }
-console.log("lint-edition05: Obsidian Pulse paint law passes (no crimson/Bebas, no banned paint/animation)");
+console.log("lint-edition05: Obsidian Pulse paint law passes (no crimson/Bebas/aliases, no banned paint/animation/shadows)");

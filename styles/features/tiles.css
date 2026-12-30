@@ -2,23 +2,23 @@
    chip bottom-left (in .tile-badges), progress as a signal bar in the tile edge. */
 
 
-/* ── the frame tile ───────────────────────────────────────────────────────── A film frame: hairline border, screen-black matte, caption strip below. */ .tile { position: relative; display: block; width: 100%; cursor: pointer; outline-offset: 3px; -webkit-tap-highlight-color: transparent; content-visibility: auto; contain-intrinsic-size: auto var(--tile-min, 180px); }
+/* ── the frame tile ───────────────────────────────────────────────────────── 18px-radius artwork, exact aspect box, scrim + info strip. */ .tile { position: relative; display: block; width: 100%; cursor: pointer; outline-offset: 3px; -webkit-tap-highlight-color: transparent; content-visibility: auto; contain-intrinsic-size: auto var(--tile-min, 180px); }
 
 
 .tile-media {
   position: relative; aspect-ratio: var(--aspect, 1); border-radius: var(--r-lg); overflow: hidden;
   background: var(--panel-2); isolation: isolate;
-  box-shadow: 0 2px 10px rgb(0 0 0 / 0.28), inset 0 0 0 1px var(--line);
+  box-shadow: var(--shadow-2);
   transition: box-shadow var(--dur) var(--ease-soft), transform var(--dur) var(--ease);
 }
 
 
-.tile-skel { position: absolute; inset: 0; z-index: 0; overflow: hidden; background: var(--bg-2); box-shadow: inset 0 0 0 1px rgb(244 247 251 / 0.04); }
+.tile-skel { position: absolute; inset: 0; z-index: 0; overflow: hidden; background: var(--panel); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 4%, transparent); }
 
 
 .tile-skel::after {
   content: ""; position: absolute; inset: 0;
-  background: linear-gradient(100deg, transparent 28%, rgb(244 247 251 / 0.06) 50%, transparent 72%);
+  background: linear-gradient(100deg, transparent 28%, color-mix(in srgb, var(--fg) 6%, transparent) 50%, transparent 72%);
   transform: translateX(-101%);
 }
 
@@ -26,7 +26,7 @@
 .tile-media:has(.tile-img.is-loaded, .tile-img.is-broken) .tile-skel { display: none; }
 
 
-[data-hover="on"] .tile:hover .tile-media { transform: translateY(-2px); box-shadow: 0 20px 46px rgb(0 0 0 / 0.62), inset 0 0 0 1px var(--line-strong); }
+[data-hover="on"] .tile:hover .tile-media { transform: translateY(-2px); box-shadow: var(--shadow-2); }
 
 
 .tile-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity var(--dur) var(--ease-soft); opacity: 0; }
@@ -35,40 +35,40 @@
 .tile-img.is-loaded { opacity: 1; }
 
 
-.tile-scrim { position: absolute; inset: 0; z-index: 2; background: linear-gradient(to top, rgb(5 5 6 / 0.72), rgb(5 5 6 / 0.16) 48%, transparent 74%); pointer-events: none; }
+.tile-scrim { position: absolute; inset: 0; z-index: 2; background: linear-gradient(to top, color-mix(in srgb, var(--void) 72%, transparent), color-mix(in srgb, var(--void) 16%, transparent) 48%, transparent 74%); pointer-events: none; }
 
 
-.tile-badges { position: absolute; left: 8px; bottom: 8px; z-index: 3; display: flex; gap: 5px; }
+.tile-badges { position: absolute; left: 8px; bottom: 8px; z-index: 3; display: flex; gap: 5px; transition: opacity var(--dur) var(--ease-soft); }
 
 
 .tile-tag {
   position: absolute; top: 0; left: 0; z-index: 4; padding: 5px 8px 6px;
-  background: var(--signal); color: var(--signal-ink); border-radius: 0 0 var(--r-xs) 0;
+  background: var(--fg); color: var(--void); border-radius: 0 0 var(--r-xs) 0;
   font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: 0.14em; line-height: 1;
 }
 
 
 .tile-star {
   position: absolute; top: 8px; right: 42px; z-index: 4; width: 22px; height: 22px; border-radius: 50%;
-  display: none; place-items: center; background: rgb(8 7 10 / 0.62); color: var(--signal-strong);
-  border: 1px solid var(--line-strong); box-shadow: 0 2px 10px rgb(0 0 0 / 0.35);
+  display: none; place-items: center; background: color-mix(in srgb, var(--void) 62%, transparent); color: var(--signal-strong);
+  border: 1px solid var(--line-2); box-shadow: var(--shadow-1);
 }
 
 
 .tile.is-starred .tile-star { display: grid; }
 
 
-.tile-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; z-index: 4; background: rgb(244 247 251 / 0.22); }
+.tile-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; z-index: 4; background: color-mix(in srgb, var(--fg) 22%, transparent); }
 
 
 .tile-progress i { display: block; height: 100%; background: var(--signal);
   width: 100%; transform: scaleX(0); transform-origin: left center; }
 
 
-.tile-play { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; color: var(--fg); opacity: 0; transition: opacity var(--dur) var(--ease-soft), transform var(--dur) var(--ease); pointer-events: none; filter: drop-shadow(0 2px 10px rgb(0 0 0 / 0.6)); }
+.tile-play { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; color: var(--fg); opacity: 0; transition: opacity var(--dur) var(--ease-soft), transform var(--dur) var(--ease); pointer-events: none;; }
 
 
-.tile-play .icon { width: 46px; height: 46px; padding: 13px; border-radius: 50%; background: rgb(8 7 10 / 0.6); border: 1px solid rgb(244 247 251 / 0.24); transform: scale(0.9); transition: transform var(--dur) var(--ease); }
+.tile-play .icon { width: 46px; height: 46px; padding: 13px; border-radius: 50%; background: color-mix(in srgb, var(--void) 60%, transparent); border: 1px solid color-mix(in srgb, var(--fg) 24%, transparent); transform: scale(0.9); transition: transform var(--dur) var(--ease); }
 
 
 [data-hover="on"] .tile:hover .tile-play { opacity: 1; }
@@ -78,19 +78,26 @@
 
 
 .tile-more {
-  position: absolute; top: 7px; right: 7px; z-index: 5; width: 29px; height: 29px; border-radius: 50%;
-  display: grid; place-items: center; color: var(--fg); background: rgb(8 7 10 / 0.6); border: 1px solid var(--line-strong);
-  opacity: 0; transition: opacity var(--dur) var(--ease-soft), background-color var(--dur) var(--ease-soft);
+  position: absolute; top: 0; right: 0; z-index: 5; width: 44px; height: 44px;
+  display: grid; place-items: center; color: var(--fg); background: transparent; border: 0;
+  opacity: 0; transition: opacity var(--dur) var(--ease-soft);
+}
+/* 44px hit area; the visible disc stays 29px, centred exactly where it was */
+.tile-more::before {
+  content: ""; position: absolute; inset: 7px; border-radius: 50%;
+  background: color-mix(in srgb, var(--void) 60%, transparent); border: 1px solid var(--line-2);
+  transition: background-color var(--dur) var(--ease-soft);
 }
 
 
 .tile:hover .tile-more, .tile:focus-within .tile-more, [data-touch="on"] .tile-more { opacity: 1; }
 
 
-.tile-more:hover { background: rgb(8 7 10 / 0.88); }
+.tile-more:hover::before { background: color-mix(in srgb, var(--void) 88%, transparent); }
 
 
-[data-touch="on"] .tile-more { top: auto; bottom: 8px; right: 8px; width: 30px; height: 30px; opacity: 0.66; background: rgb(8 7 10 / 0.5); }
+[data-touch="on"] .tile-more { top: auto; bottom: 1px; right: 1px; opacity: 0.66; }
+[data-touch="on"] .tile-more::before { inset: 8px; background: color-mix(in srgb, var(--void) 50%, transparent); }
 
 
 [data-touch="on"] .tile-more::after { content: ""; position: absolute; inset: -7px; border-radius: 50%; }
@@ -99,7 +106,6 @@
 [data-touch="on"] .tile:active .tile-more { opacity: 1; }
 
 
-[data-touch="on"] .tile-creator { min-height: 44px; }
 
 
 [data-touch="on"] button, [data-touch="on"] a, [data-touch="on"] .tile { -webkit-tap-highlight-color: transparent; }
@@ -111,7 +117,7 @@
 .tile.is-seen .tile-img { opacity: 0.5; }
 
 
-.tile.is-seen .tile-media::after { content: ""; position: absolute; inset: 0; z-index: 1; background: rgb(8 7 10 / 0.35); }
+.tile.is-seen .tile-media::after { content: ""; position: absolute; inset: 0; z-index: 1; background: color-mix(in srgb, var(--void) 35%, transparent); }
 
 
 [data-hover="on"] .tile.is-seen:hover .tile-img { opacity: 0.85; }
@@ -129,7 +135,7 @@
 .tile.is-dup .tile-media::before {
   content: "×2"; position: absolute; top: 8px; left: 40px; z-index: 3;
   font-family: var(--mono); font-size: 12px; letter-spacing: 0.1em; color: var(--fg);
-  background: rgb(8 7 10 / 0.7); border: 1px solid var(--line-strong);
+  background: color-mix(in srgb, var(--void) 70%, transparent); border: 1px solid var(--line-2);
   border-radius: var(--r-xs); padding: 3px 6px;
 }
 
@@ -137,7 +143,7 @@
 .tile-broken .tile-media::after { content: "unavailable"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--fg-3); font-family: var(--font); font-size: 12px; }
 
 
-.tile-info { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; padding: 30px 10px 9px; color: var(--fg); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; opacity: 0; transform: translateY(6px); transition: opacity var(--dur) var(--ease-soft), transform var(--dur) var(--ease-soft); pointer-events: none; }
+.tile-info { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; padding: 30px 10px 9px; color: var(--fg); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; opacity: 0; visibility: hidden; transform: translateY(6px); transition: opacity var(--dur) var(--ease-soft), transform var(--dur) var(--ease-soft), visibility var(--dur) var(--ease-soft); pointer-events: none; }
 
 
 .tile:hover .tile-info { opacity: 1; transform: none; pointer-events: auto; }
@@ -149,7 +155,7 @@
 .tile-info-always .tile-scrim { opacity: 0.85; }
 
 
-.tile-creator { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; min-width: 0; }
+.tile-creator { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; min-width: 0; flex: 1; }
 
 
 .tile-creator .avatar { width: 20px; height: 20px; }
@@ -167,7 +173,6 @@
 [data-hover="on"] .tile:not(.tile-info-always):hover .tile-badges { opacity: 0; }
 
 
-.tile-badges { transition: opacity var(--dur) var(--ease-soft); }
 
 
 .tile-blur .tile-img { filter: blur(12px) saturate(0.7); transform: scale(1.08); }
@@ -179,7 +184,7 @@
 .tile:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
 
 
-.tile:focus-visible .tile-media { box-shadow: 0 0 0 3px rgb(5 5 6 / 0.7); }
+.tile:focus-visible .tile-media { box-shadow: var(--shadow-2); }
 
 
 .rail-item .tile-media { height: auto; }
@@ -187,8 +192,8 @@
 
 .preview-card {
   position: fixed; z-index: var(--z-preview); border-radius: var(--r-md);
-  background: var(--screen); overflow: hidden; cursor: pointer;
-  box-shadow: 0 0 0 1px var(--line-strong), 0 26px 70px rgb(0 0 0 / 0.66);
+  background: var(--void); overflow: hidden; cursor: pointer;
+  box-shadow: var(--shadow-2);
   transform-origin: center center;
   transition: transform var(--dur-preview) var(--ease), opacity var(--dur-3) var(--ease-soft);
 }
@@ -206,10 +211,8 @@
 .tile:focus-within .tile-media { outline: 2px solid var(--signal); outline-offset: -2px; }
 
 
-.tile-creator { flex: 1; }
 
 
-.tile-info { visibility: hidden; }
 
 
 .tile:hover .tile-info, .tile:focus-within .tile-info, .tile-info-always .tile-info { visibility: visible; }
@@ -227,14 +230,14 @@
 [data-touch="on"] .tile-handle { max-width: 100%; }
 
 
-[data-touch="on"] .tile-creator { overflow: hidden; }
+[data-touch="on"] .tile-creator { overflow: hidden; min-height: 44px; }
 
 
 .pull-to-shuffle {
   position: fixed; left: 50%; top: calc(var(--hdr-offset) - 46px + var(--inset-t)); z-index: var(--z-toast);
   display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: var(--r-pill);
-  background: rgb(18 17 22 / 0.94); border: 1px solid var(--line-strong); color: var(--fg-1); font-family: var(--font); font-size: 12px; font-weight: 600;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45); pointer-events: none; opacity: 0;
+  background: color-mix(in srgb, var(--void) 94%, transparent); border: 1px solid var(--line-2); color: var(--fg-1); font-family: var(--font); font-size: 12px; font-weight: 600;
+  box-shadow: var(--shadow-1); pointer-events: none; opacity: 0;
   transform: translate(-50%, var(--pull, 0px)) scale(0.9);
   transition: opacity var(--dur-2) var(--ease-soft), background-color var(--dur-2) var(--ease-soft), color var(--dur-2) var(--ease-soft), transform var(--dur-1) linear;
 }
