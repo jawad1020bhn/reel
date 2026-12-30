@@ -18,8 +18,14 @@ conventions decide the process:
 For frontend work, use the installed **Impeccable 4.13.22** skill:
 .claude/skills/impeccable/SKILL.md`. Read `README.md` §5 first.
 For mobile changes, load its `reference/adapt.md`; for final refinements, load
-`reference/polish.md`. Preserve the Private Cinema direction unless the user
-explicitly asks to replace it. Do not regenerate the existing product/design
+`reference/polish.md`. Preserve the **Obsidian Pulse** direction (Edition 05, README §5):
+obsidian surfaces, one chartreuse `--signal`, Geist everywhere (Geist Mono
+for data only), sentence case, ≥12px functional text, flat ambient tints
+(no live blur / `backdrop-filter` over media). The owner brief explicitly
+replaced the Edition 03 "Private Cinema" direction — do not resurrect warm
+ink, paper ivory, crimson, Bebas Neue, mono-uppercase microtype, hairline
+ledgers, numbered mastheads or console docks. `tools/lint-edition05.mjs`
+(enforced by `npm run check`) guards the paint law. Do not regenerate the existing product/design
 files as a setup step.
 
 - App runtime stays vanilla JavaScript (`XR.define`) and plain CSS, with no
@@ -57,7 +63,7 @@ Nothing was verified on physical hardware; see README.md §7.
   guidelines (`web-design-guidelines`), style/palette/font lookup
   (`ui-ux-pro-max`, never its `--design-system` token generator) and brief → IA →
   task process (julianoczkowski). They sit under `impeccable`, plugin87 and the
-  Android pack in the routing table and never replace the Private Cinema look or
+  Android pack in the routing table and never replace the Obsidian Pulse look or
   write `.design/*` files unless asked.
 - These are reference guidance only — not a methodology plugin, and no hooks or
   binaries were installed. Repo law wins over every skill: README §1 and §5,
