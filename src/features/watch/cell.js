@@ -1,7 +1,7 @@
 /* features.watch.cell — renders one post as a full-screen cell for the Watch feed.
    createCell(post, env) → { el, post, activate(), deactivate(), destroy(), fit(mode), carousel: {next, prev}|null, seekBy(s), togglePlay(), handle }
    env: { playback, media, prefs, catalog, onEnded(), onVideoEnded(), onProgress(t,d), onTap(), onOpenCreator(u), onTag(t), onUnplayable(), fitMode(), onZoomChange(zoomed, el) } */
-XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu", "ui.mediaFeedback", "ui.transport", "ui.zoomGesture", "ui.videoPool", "core.display.fit", "core.util", "core.events", "core.domain.events", "core.domain.model"], function (dom, icons, W, menu, mediaFeedback, transport, zoomGesture, videoPool, Fit, util, events, EV, model) {
+XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu", "ui.mediaFeedback", "ui.transport", "ui.zoomGesture", "ui.videoPool", "core.display.fit", "core.display.ambient", "core.util", "core.events", "core.domain.events", "core.domain.model"], function (dom, icons, W, menu, mediaFeedback, transport, zoomGesture, videoPool, Fit, Ambient, util, events, EV, model) {
   "use strict";
   const h = dom.h;
   function createCell(post, env) {
@@ -238,7 +238,35 @@ XR.define("features.watch.cell", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu",
       zoomCtl = null;
       el.classList.remove("is-zoomed");
     }
-    function backdrop(m) { const src = media.poster(m, 300); return h("div.cell-bg", { style: { backgroundImage: `url("${src}")` } }); }
+    /* Edition 05 ambient field: the blurred poster backdrop is gone. One tiny
+           sample per artwork (cached in core.display.ambient) tints the field behind
+           the contained media; a CORS failure simply leaves the obsidian default. */
+    function backdrop(m) {
+      const el = h("div.cell-bg", { "aria-hidden": "true" });
+      const key = post.id + ":" + m.id;
+      const hit = Ambient.recall(key);
+      if (hit) el.style.setProperty("--ambient", hit);
+      else {
+        try {
+          const im = new Image();
+          im.crossOrigin = "anonymous";
+          im.onload = () => {
+            try {
+              const c = document.createElement("canvas");
+              c.width = 8;
+              c.height = 8;
+              const x = c.getContext("2d", { willReadFrequently: true });
+              x.drawImage(im, 0, 0, 8, 8);
+              el.style.setProperty("--ambient", Ambient.ambientFor(key, x.getImageData(0, 0, 8, 8).data));
+            }
+            catch { /* tainted canvas: keep the default field */ }
+          };
+          im.src = media.poster(m, 120);
+        }
+        catch { /* no sampling available: keep the default field */ }
+      }
+      return el;
+    }
     const fitBox = (m) => h("div.cell-fit", { style: { "--ar": (m.aspect || 1).toFixed(4) } });
     /* A failed poster needs a visible fallback; it does not prove the post was deleted. */
     function probePoster(url) { if (!url)

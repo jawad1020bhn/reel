@@ -1,7 +1,7 @@
 {
   "name": "saves",
   "short_name": "saves",
-  "description": "A private, local-first cinema for your bookmarks.",
+  "description": "A private, local-first media OS for your bookmarks.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
@@ -11,8 +11,8 @@
     "minimal-ui"
   ],
   "orientation": "any",
-  "background_color": "#0b0b0b",
-  "theme_color": "#141414",
+  "background_color": "#090c11",
+  "theme_color": "#090c11",
   "categories": [
     "entertainment",
     "social",

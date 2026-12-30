@@ -1,7 +1,7 @@
 /* features.palette — command palette (⌘K / Ctrl+K): navigation, feature commands,
    creators, collections, saved views and a free-text library search. Also the "?" shortcut sheet. */
-XR.define("features.palette", ["ui.dom", "ui.icons", "ui.widgets", "ui.keys", "ui.dialog", "ui.overlayHistory", "app.features", "app.nav", "app.catalog", "app.actions", "core.events", "core.domain.events", "core.util", "core.i18n"],
-  function (dom: DomModule, icons: IconsModule, W: WidgetsModule, keys: KeysModule, dialog: DialogModule, overlay: OverlayHistoryModule, features: FeaturesModule, nav: NavModule, catalog: CatalogModule, actions: ActionsModule, events: { bus: EventBus }, EV: EventsModule, util: UtilModule, i18n: I18nModule) {
+XR.define("features.palette", ["ui.dom", "ui.icons", "ui.widgets", "ui.keys", "ui.dialog", "ui.overlayHistory", "app.features", "app.nav", "app.catalog", "app.actions", "core.events", "core.domain.events", "core.util", "core.query.paletteRank", "core.i18n"],
+  function (dom: DomModule, icons: IconsModule, W: WidgetsModule, keys: KeysModule, dialog: DialogModule, overlay: OverlayHistoryModule, features: FeaturesModule, nav: NavModule, catalog: CatalogModule, actions: ActionsModule, events: { bus: EventBus }, EV: EventsModule, util: UtilModule, paletteRank: PaletteRankModule, i18n: I18nModule) {
     "use strict";
     const h = dom.h;
     let el: HTMLElement | null = null, input: HTMLInputElement | null = null, list: HTMLElement | null = null;
@@ -81,7 +81,7 @@ XR.define("features.palette", ["ui.dom", "ui.icons", "ui.widgets", "ui.keys", "u
       if (!q) items = baseCommands.slice(0, 14);
       else if (q.startsWith(">")) items = baseCommands.filter((c) => c.title.toLowerCase().includes(ql.slice(1).trim()));
       else {
-        const scored = baseCommands.map((c) => ({ c, s: score(c.title.toLowerCase(), ql) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 8).map((x) => x.c);
+        const scored = paletteRank.rank(baseCommands, ql, (c) => c.title, 8);
         items.push(...scored);
         if (q.startsWith("@")) { const u = q.slice(1).toLowerCase(); for (const c of catalog.creators("count")) { if (c.username.toLowerCase().startsWith(u) || c.name.toLowerCase().includes(u)) items.push({ id: "c:" + c.username, title: `@${c.username} · ${c.name}`, hint: `${c.count} posts`, icon: "users", run: () => nav.go("creators", { user: c.username }) }); if (items.length > 18) break; } }
         else if (q.startsWith("#")) { for (const [t, n] of catalog.topHashtags(400)) if (t.toLowerCase().startsWith(ql.slice(1))) { items.push({ id: "t:" + t, title: "#" + t, hint: `${n} posts`, icon: "hash", run: () => actions.goTag(t) }); if (items.length > 18) break; } }
@@ -96,7 +96,6 @@ XR.define("features.palette", ["ui.dom", "ui.icons", "ui.widgets", "ui.keys", "u
       cursor = 0;
       renderList();
     }
-    function score(title: string, q: string): number { if (title.includes(q)) return 10 - title.indexOf(q) / 100; let i = 0; for (const ch of title) if (ch === q[i]) i++; return i === q.length ? 1 : 0; }
     function renderList(): void {
       if (!items.length) {
         const q = (input as HTMLInputElement).value.trim();

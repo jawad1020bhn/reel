@@ -124,35 +124,37 @@ its build output, so the page runs with no toolchain at all.
 
 ## 5. Design law
 
-- **"The Private Cinema."** Near-black surfaces (`#000` / `#18181b`) because the
-  artwork is authored for black. Large artwork, thin chrome.
-- Fonts: **Bebas Neue** (display, never faux-bolded), **Geist** (body), **Geist
-  Mono** (labels/keys). Self-hosted in `styles/fonts/`.
-- One motion curve: `cubic-bezier(.22,1,.36,1)`; fast out ~200ms, long settle ~550ms.
-- Crimson `#e50914` (`--accent`) is for **fills, borders and marks only**. Crimson
-  *text* must use `--accent-text` (`#ff6b74`) — `#e50914` only reaches 4.2:1 on
-  near-black. Some older notes call this token `crimson-tint`; that custom
-  property does not exist. Use `--accent-text`.
-- No light theme, no accent picker, no gradient text, no card-in-card, no modal
-  when an inline surface exists. Functional text ≥ 11px; touch targets ≥ 44×44.
-- Palette lives in `styles/tokens.css`; text/keys **use the tokens, never hex**.
-  The ones that matter (edition 03): `--accent` `#e01b33`, `--accent-text` `#ff7a84`,
-  `--bg` `#0b0a0c` (warm ink), `--panel` `#121116`, `--fg` `#f2ede4` (paper),
-  `--fg-2` `#a29ca6`, `--line` `#211f25`, `--warning` `#ffb547`, `--teal` `#57bcc6`.
-  There is no `--ink`, `--ink-muted`, `--warn` or `--crimson-tint` token; the names
-  above are the ones that exist.
-- **Anti-references** (these are the failure modes): generic SaaS dashboard,
-  clutter of a bookmark manager (link tables, checkbox toolbars), cheap hacker
-  terminal (neon green, scanlines), gradient text, glassmorphism by default,
-  identical icon-card grids, modal-first thinking.
-- **The media is the interface.** If a screenshot's brightest zone is not the
-  artwork, the chrome is wrong.
+- **"Obsidian Pulse" (Edition 05).** A dark media OS: cool obsidian surfaces
+  (`--void #05070a → --bg #090c11 → --panel #12161f`), white-blue text
+  (`--fg #f4f7fb`), and one chartreuse signal (`--signal #c8f542`) used sparingly —
+  target at most ~3% of any screenshot. `--pulse #7c5cff` is a rare secondary
+  (rank numerals, chart series), never a second brand colour. Status colours:
+  `--danger #ff5468`, `--warning #ffb547`, `--success #3ddc97`, `--info #4cc3ff`.
+- Fonts: **Geist** everywhere (display 700/800 at −0.03em tracking, body, and
+  every label), **Geist Mono for data only** (timestamps, counts, keys). No other
+  face ships. Functional text ≥ 12px (16px in fields), sentence case, touch
+  targets ≥ 44×44. Palette lives in `styles/tokens.css`; feature CSS uses the
+  tokens, never raw hex (`color-mix()` tints of a token are allowed; raw
+  `rgb(200 245 66 / …)` outside tokens.css is not — the paint lint enforces it).
+- Motion: one curve `cubic-bezier(.22,1,.36,1)`; durations are tokens —
+  `--dur-1` 120ms (state), `--dur-enter`/`--dur-exit` 220ms (container),
+  `--dur-3` 340ms (page/sheet). Never animate `width/height/top/left`,
+  `letter-spacing` or `background`; never `transition: all`. The only infinite
+  animations are the spinner and the splash bar. No raw `will-change` outside
+  the active/dragging/zooming surface. Enforced by `tools/lint-edition05.mjs`,
+  which runs in `npm run check`.
+- Paint: no `backdrop-filter` anywhere except the single kill-switch
+  `backdrop-filter: none`; no `blur()` except the thumbnail privacy blur. The
+  ambient colour behind Watch and the Discover hero (`core.display.ambient`) is
+  computed once from first-paint artwork, cached, and applied as a **flat**
+  `--ambient` tint — no live blur over video, ever. Media is never cropped in
+  Watch/Viewer (`contain` + ambient field; `cover` is for artwork only).
 - **One press state, and it is quiet.** A tap answers with a colour lift
   (`background-color`), never a ripple, never a squeeze. No `:active` scale
-  anywhere — `tools/lint-mobile.mjs` fails a build that reintroduces one. On top
-  of artwork (the player rail, the viewer rail) the answer is colour or opacity
-  only, because a 5% shrink over playing video is visible as a wobble in the
-  clip. Hover lift is pointer-only: `[data-hover="on"]` gates every
+  anywhere — `tools/lint-mobile.mjs` fails a build that reintroduces one. On
+  top of artwork (the player rail, the viewer rail) the answer is colour or
+  opacity only, because a 5% shrink over playing video is visible as a wobble
+  in the clip. Hover lift is pointer-only: `[data-hover="on"]` gates every
   `translateY`, or a tapped card stays lifted until something else is pressed.
   A tile answers with a 10% dim of its artwork, which costs no layout.
 - **Navigation has a direction.** `data-nav-dir` (`forward`/`back`) and `data-nav-kind`
@@ -169,49 +171,31 @@ its build output, so the page runs with no toolchain at all.
   page holds for 400ms before a skeleton appears, because a skeleton is a third
   visual state and a warm chunk used to flash one. The three dock destinations are
   also prefetched on idle so the first tap on them has no fetch at all.
-- **MediaSession is the lock screen, not a bonus.** `core/media/actions.js` owns the
-  action list and `mount()` returns what it bound so teardown can null exactly
-  that — never a second hand-written list. `seekto` is required for Android to make
-  the scrubber draggable, and `setPositionState` is pushed on load and on progress
-  so the bar is never empty. Tests: `tests/media-actions.test.mjs`.
-- **Haptics are punctuation, not punctuation-per-tap.** Only a committed,
-  deliberate action buzzes: a saved post (15ms), a landed swipe (8ms), the pill
-  arming (8ms). Never the *release* of a gesture that already buzzed on arming.
-- **Chrome v3 — "The Screening Room" (this pass).** The whole system was rebuilt
-  around a screening ledger rather than a streaming chrome:
-  - **Warm ink, paper type.** `--void #050506 → --bg #0b0a0c → --panel #121116 →
-    --screen #07070a`, with `--fg #f2ede4` (paper ivory) for text and one crimson
-    `#e01b33` for fills/marks only (`--accent-text #ff7a84` for crimson text).
-  - **Mono microtype for every label.** Buttons, chips, segmented controls, nav
-    links, section titles, tile captions, stats labels and the dock labels are
-    Geist Mono 10–11.5px, uppercase, letterspaced. Bebas Neue carries the big
-    statements only (page titles, section headings, numerals).
-  - **Hairlines instead of glass.** Panels, cards, dialogs, menus, sheets and the
-    dock are `--panel`/`--bg-1` surfaces with a 1px `--line`/`--line-2` edge and
-    radii that tightened (3 → 18px; pill only for chips and markers).
-  - **The masthead is numbered.** Desktop nav is `01 DISCOVER … 06 INSIGHTS` in
-    mono with a sliding crimson underline; the data-source chip reads as a mono
-    badge; search is a ruled field with a `/` key. The phone app bar still swaps
-    the wordmark for the page name on scroll.
-  - **The dock is a console.** Opaque `#0b0a0c`, 22px, hairline border, mono
-    uppercase labels, one moving surface with a crimson tick on the active tab.
-  - **Panels are ledgers.** Section heads carry a crimson tick before the title;
-    rows are hairline-separated, not card-in-card; stat cards have a top rule and
-    a Bebas numeral; dialogs are bottom sheets on phones.
-  - **Discover is a ruled shelf.** The filter bar is a sticky band under the
-    masthead (it used to float over the hero); shelves keep one mono caption under
-    every frame; the phone hero is edge-to-edge artwork
-    (`clamp(300px, 58svh, 540px)`) with the slate chip on the picture.
-  - **The player is a console too.** Side rail buttons are glass discs with mono
-    labels; the top bar, up-next chip, info card and end card use the same paper
-    / ink / hairline vocabulary.
-  - **Inner pages state their own name.** `pageBar` pages (Collections, Creators,
-    Insights, Settings) now show their Bebas page title above the mono subline.
-  Eager CSS is 114K of the 130K budget; `sw.js` is at `v7` so installed devices
-  drop the old shell at activate.
+- **Mobile navigation is a floating command dock** (`styles/shell.css`,
+  `core.display.dock`): a detached pill — Discover, Watch (centre, raised,
+  signal), Library, Collections, More — that hides on fast scroll-down and
+  returns on scroll-up (24px top zone, 140px minimum travel, 6px direction
+  delta). Watch is the centre action, not a fourth equal tab.
+- **Desktop (≥1024px) is a sidebar + command bar**: a collapsible 240px ↔ 72px
+  left rail with the same five destinations plus Insights/Settings, and a top
+  command bar whose search opens the palette (Cmd+K or `/`).
+  `core.query.paletteRank` scores palette results (title matches first, then
+  recency, then saves/watches) and the top result runs on Enter.
+- **Discover leads with a pulse header and a bento hero** (greeting, library
+  stats, the top unseen pick as the hero card — already-seen items are demoted),
+  then ranked shelves.
+- `sw.js` is at `v10` so installed devices drop the Edition 03 shell at
+  activate.
 - Accessibility is not optional: `prefers-reduced-motion`, keyboard operation,
   WCAG AA on text over media (scrims are part of the system), `aria-label` on
   every icon-only control, visible focus ring (one focus language).
+- **Anti-references** (failure modes): generic SaaS dashboard, bookmark-manager
+  link tables, cheap hacker terminal, gradient text, glassmorphism by default,
+  identical icon-card grids, modal-first thinking, and — specifically retired
+  in Edition 05 — warm-ink/paper/crimson palettes, Bebas Neue, mono-uppercase
+  microtype everywhere, hairline ledgers, numbered mastheads and console docks.
+- **The media is the interface.** If a screenshot's brightest zone is not the
+  artwork, the chrome is wrong.
 
 ## 6. Deployment
 
@@ -267,7 +251,7 @@ The shipped `site.config.js` has an empty hash on purpose: double-clicking
   touch behaviour as unproven until it is felt.
 - **The live-media scan cannot be unit tested** — it probes real CDNs. Its
   decision logic is tested; its network behaviour is not.
-- `sw.js` `VERSION` (`v9`) only changes when the shell changes; bumping it alone
+- `sw.js` `VERSION` (`v10`) only changes when the shell changes; bumping it alone
   is what moves an installed device off the previous shell, because the worker
   serves the old cache while it revalidates in the background.
 - A few error messages still name paths for a format doc that this README

@@ -75,7 +75,7 @@ function boot() {
   };
   const fakeWindow = { addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: false }) };
   const ctx = { XR, console, document: globalThis.document, window: fakeWindow, navigator: { onLine: true }, URL, setTimeout, clearTimeout, requestAnimationFrame: (fn) => { fn(); return 1; }, cancelAnimationFrame() {}, matchMedia: () => ({ matches: false }), localStorage: { getItem: () => null, setItem() {} }, Image: class {}, Promise, JSON, Math, Date, Intl, Node: globalThis.Node };
-  for (const f of ["src/core/i18n/index.js", "src/core/events.js", "src/core/domain/events.js", "src/core/domain/model.js", "src/core/util/index.js", "src/core/display/fit.js", "src/ui/dom.js", "src/ui/icons.js", "src/ui/widgets.js", "src/ui/zoom-math.js", "src/ui/zoom-gesture.js", "src/ui/image-wall-math.js", "src/ui/image-wall.js", "src/ui/transport.js", "src/ui/overlay-history.js", "src/ui/menu.js", "src/ui/media-feedback.js", "src/ui/video-pool.js", "src/application/services/playback.js", "src/features/watch/cell.js"]) {
+  for (const f of ["src/core/i18n/index.js", "src/core/events.js", "src/core/domain/events.js", "src/core/domain/model.js", "src/core/util/index.js", "src/core/display/fit.js", "src/core/display/ambient.js", "src/ui/dom.js", "src/ui/icons.js", "src/ui/widgets.js", "src/ui/zoom-math.js", "src/ui/zoom-gesture.js", "src/ui/image-wall-math.js", "src/ui/image-wall.js", "src/ui/transport.js", "src/ui/overlay-history.js", "src/ui/menu.js", "src/ui/media-feedback.js", "src/ui/video-pool.js", "src/application/services/playback.js", "src/features/watch/cell.js"]) {
     runInNewContext(file(f), ctx);
   }
   return { XR };

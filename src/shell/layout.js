@@ -1,14 +1,14 @@
 /* shell.layout — the application frame: a fixed cinematic header (brand wordmark,
    sliding-pill text nav, expanding search, utility icons) with a chip rail on tablets and thumb-reachable navigation
    on phones, and the outlet where features mount. */
-XR.define("shell.layout", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu", "ui.overlayHistory", "app.features", "app.nav", "app.playback", "app.catalog", "app.lock", "app.lazyIntent", "core.events", "core.domain.events", "core.i18n"], function (dom, icons, W, menu, overlay, features, nav, playback, catalog, lock, lazyIntent, events, EV, i18n) {
+XR.define("shell.layout", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu", "ui.overlayHistory", "app.features", "app.nav", "app.playback", "app.catalog", "app.lock", "app.lazyIntent", "core.events", "core.domain.events", "core.i18n", "core.display.dock"], function (dom, icons, W, menu, overlay, features, nav, playback, catalog, lock, lazyIntent, events, EV, i18n, dockState) {
   "use strict";
   const h = dom.h;
   let els = null;
 
   /* ----------------------------------------------------------------- nav -- */
   function navLink(m) {
-    return h("a.hdr-link", { href: "#" + nav.build(m.id), dataset: { feature: m.id }, title: m.title, onclick: (e) => { e.preventDefault(); nav.go(m.id); } }, h("span", i18n.t(m.title)));
+    return h("a.hdr-link", { href: "#" + nav.build(m.id), dataset: { feature: m.id }, title: m.title, onclick: (e) => { e.preventDefault(); nav.go(m.id); } }, icons.icon(m.icon, 20), h("span", i18n.t(m.title)));
   }
   function chipLink(m) {
     return h("a.chipnav-link", { href: "#" + nav.build(m.id), dataset: { feature: m.id }, onclick: (e) => { e.preventDefault(); nav.go(m.id); } }, i18n.t(m.title));
@@ -66,7 +66,7 @@ XR.define("shell.layout", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu", "ui.ov
     const phoneOnly = () => typeof matchMedia === "function" && matchMedia("(max-width: 767px)").matches;
     function setChromeInert(on) {
       if (!els || !phoneOnly()) return;
-      const covered = [els.header.querySelector(".hdr-left"), ...els.header.querySelectorAll(".hdr-actions > .hdr-icon, .hdr-actions > .src-chip"), els.mobileNav];
+      const covered = [els.header.querySelector(".hdr-left"), ...els.header.querySelectorAll(".hdr-actions > .hdr-icon, .hdr-actions > .c-chip"), els.mobileNav];
       for (const el of covered) if (el)
           el.inert = on;
     }
@@ -130,7 +130,7 @@ XR.define("shell.layout", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu", "ui.ov
     const secondary = items.filter((m) => m.order >= 100);
     const search = buildSearch();
     const muteBtn = W.iconBtn(playback.muted ? "mute" : "volume", "Mute / unmute (m)", () => playback.toggleMuted(), { cls: "hdr-icon hdr-mute" });
-    const source = h("button.src-chip", { title: "Data source · open Import", onclick: () => nav.go("import") }, icons.icon("database", 14), h("span.src-chip-text", "…"));
+    const source = h("button.c-chip", { title: "Data source · open Import", onclick: () => nav.go("import") }, icons.icon("database", 14), h("span.c-chip-text", "…"));
     const pill = h("span.hdr-pill", { "aria-hidden": "true" });
     const navEl = h("nav.hdr-nav", { "aria-label": "Primary" }, pill, primary.map((m) => navLink(m)));
     const chips = h("nav.hdr-chips", { "aria-label": "Primary" }, primary.map((m) => chipLink(m)), 
@@ -142,7 +142,13 @@ XR.define("shell.layout", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu", "ui.ov
            It is a duplicate of the page heading, so assistive tech skips it. */
     const context = h("span.hdr-context", { "aria-hidden": "true" });
     const scrim = h("div.hdr-scrim", { "aria-hidden": "true", onclick: () => search.closeSearch() });
-    const actions = h("div.hdr-actions", source, h("span.hdr-spacer"), search.form, search.btn, muteBtn, W.iconBtn("command", "Command palette (⌘K)", () => lazyIntent.open("palette", EV.PALETTE_OPEN, {}), { cls: "hdr-icon hdr-command" }), secondary.filter((m) => m.id !== "import").map((m) => {
+    const railToggle = W.iconBtn("panel", "Collapse sidebar", () => {
+      const collapsed = els?.app.classList.toggle("rail-collapsed");
+      railToggle.setAttribute("aria-label", collapsed ? "Expand sidebar" : "Collapse sidebar");
+      railToggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    }, { cls: "hdr-icon hdr-rail-toggle" });
+    railToggle.setAttribute("aria-expanded", "true");
+    const actions = h("div.hdr-actions", railToggle, source, h("span.hdr-spacer"), search.form, search.btn, muteBtn, W.iconBtn("command", "Command palette (⌘K)", () => lazyIntent.open("palette", EV.PALETTE_OPEN, {}), { cls: "hdr-icon hdr-command" }), secondary.filter((m) => m.id !== "import").map((m) => {
       const btn = W.iconBtn(m.icon, m.title, () => nav.go(m.id), { cls: "hdr-icon hdr-secondary", size: 19 });
       btn.dataset.feature = m.id; // so setActive can light the gear
       return btn;
@@ -192,10 +198,17 @@ XR.define("shell.layout", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu", "ui.ov
     els = { app, header, nav: navEl, chips, pill, outlet, main, mobileNav, mobilePill, moreBtn, context, scrim, phoneIds, search: search.input, searchBtn: search.btn, searchIsOpen: search.isOpen, openSearch: search.openSearch, closeSearch: search.closeSearch, source, back };
     /* header reacts to the outlet scroll: scrim at top, solid once you move,
            and the compact page name after the content has travelled a little */
+    let dock = dockState.initial();
     outlet.addEventListener("scroll", dom.rafThrottle(() => {
       const y = outlet.scrollTop;
       header.classList.toggle("is-solid", y > 14);
       header.classList.toggle("is-scrolled", y > 44);
+      /* Edition 05 command dock: hide on scroll-down, return on scroll-up.
+               Never on Watch (immersive chrome owns the screen) or while searching. */
+      const immersive = els?.app.dataset.feature === "watch" || els?.app.classList.contains("app-immersive");
+      const eligible = !immersive && !document.documentElement.classList.contains("is-searching");
+      dock = dockState.next(dock, y, eligible);
+      mobileNav.classList.toggle("dock-hidden", dock.hidden);
     }), { passive: true });
     window.addEventListener("resize", dom.rafThrottle(() => { movePill(false); syncHeaderChrome(false); }), { passive: true });
     if (typeof ResizeObserver === "function") new ResizeObserver(() => syncHeaderChrome()).observe(header);
@@ -215,15 +228,16 @@ XR.define("shell.layout", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu", "ui.ov
     cancelAnimationFrame(chromeRaf);
     chromeRaf = requestAnimationFrame(() => {
       if (!els) return;
-      const hgt = Math.round(els.header.getBoundingClientRect().height);
-      if (hgt > 0) document.documentElement.style.setProperty("--hdr-offset", hgt + "px");
+      const railMode = typeof matchMedia === "function" && matchMedia("(min-width: 1024px)").matches && !els.app.classList.contains("app-immersive");
+      const hgt = railMode ? 0 : Math.round(els.header.getBoundingClientRect().height);
+      if (hgt > 0 || railMode) document.documentElement.style.setProperty("--hdr-offset", hgt + "px");
       if (animate) movePill(false);
     });
   }
   function updateSource() {
     if (!els) return;
     const s = catalog.source;
-    dom.replace(els.source.querySelector(".src-chip-text"), s.count ? `${dom.compact(s.count)} posts` : "No data");
+    dom.replace(els.source.querySelector(".c-chip-text"), s.count ? `${dom.compact(s.count)} posts` : "No data");
     els.source.title = `${s.label || "No data"} · ${s.count || 0} posts · click to manage`;
   }
   let libraryRoute = null;

@@ -32,7 +32,7 @@ test("tokens: the stylesheets consume the tokens instead of calling env()", () =
 test("shell: the dock and the header pay the notch through the tokens", () => {
   const css = read("styles/shell.css");
   assert.match(css, /\.mobile-nav \{[^}]*bottom: var\(--edge-b\)/s, "the dock sits on --edge-b");
-  assert.match(css, /\.hdr-in \{[^}]*height: calc\(56px \+ var\(--inset-t\)\)/s);
+  assert.match(css, /\.hdr-in \{[^}]*height: calc\(var\(--hdr-h\) \+ var\(--inset-t\)\)/s, "the header height still pays the notch (Edition 05: via --hdr-h token)");
 });
 
 test("watch: the phone bar pads for the home indicator", () => {
@@ -66,8 +66,10 @@ test("forms: the library sort control is lifted on touch, not shrunk", () => {
 test("motion: an emphasized curve exists for surfaces that enter", () => {
   const css = read("styles/tokens.css");
   assert.match(css, /--ease-emph: cubic-bezier\(0\.2, 0, 0, 1\)/);
-  assert.match(css, /--dur-enter: 300ms/);
-  assert.match(css, /--dur-exit: 160ms/);
+  /* Edition 05 motion law: 120 state · 220 enter/exit · 340 page/sheet. */
+  assert.match(css, /--dur-enter: 220ms/);
+  assert.match(css, /--dur-exit: 220ms/);
+  assert.match(css, /--dur-3: 340ms/);
 });
 
 test("M-20: no surface is sized in bare vh — the URL bar moves", () => {

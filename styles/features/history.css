@@ -19,8 +19,8 @@
 .hist-day { display: flex; flex-direction: column; gap: 8px; }
 .hist-day-title {
   display: flex; align-items: baseline; gap: 8px;
-  font-size: 10.5px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase;
-  color: var(--fg-2); font-family: var(--mono);
+  font-size: 12px; font-weight: 600;
+  color: var(--fg-2); font-family: var(--font);
   padding-bottom: 7px; border-bottom: 1px solid var(--line-2);
 }
 .hist-day-n { color: var(--fg-3); font-weight: 400; }
@@ -33,7 +33,7 @@
   padding: 7px 8px; border-radius: var(--r-sm);
   border-bottom: 1px solid var(--line);
   min-height: 56px;
-  transition: background var(--dur) var(--ease-soft);
+  transition: background-color var(--dur) var(--ease-soft);
   /* "30 days" of history is one row per visit and there is no upper bound on how many
      that is, so this list was laying out and painting every one of them on open.
      content-visibility skips both for rows outside the viewport, and the intrinsic size
@@ -54,13 +54,13 @@
 .hist-line { display: flex; align-items: center; gap: 7px; min-width: 0; }
 .hist-line b { font-size: 13.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hist-kind {
-  flex: none; font-size: 10.5px; letter-spacing: 0.04em; text-transform: uppercase;
-  color: var(--fg-3); font-family: var(--mono);
+  flex: none; font-size: 12px;
+  color: var(--fg-3); font-family: var(--font);
 }
 /* a skip is a fact about the visit, not a warning: muted, never red */
 .hist-skip {
-  flex: none; font-size: 10.5px; letter-spacing: 0.04em; text-transform: uppercase;
-  color: var(--fg-3); font-family: var(--mono);
+  flex: none; font-size: 12px;
+  color: var(--fg-3); font-family: var(--font);
   padding: 1px 6px; border: 1px solid var(--line); border-radius: var(--r-pill);
 }
 .hist-text {
@@ -71,15 +71,15 @@
   flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px;
   font-family: var(--mono); font-variant-numeric: tabular-nums;
 }
-.hist-time { font-size: 11px; letter-spacing: 0.06em; color: var(--fg-2); }
-.hist-detail { font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); }
+.hist-time { font-size: 12px; letter-spacing: 0.06em; color: var(--fg-2); }
+.hist-detail { font-size: 12px; color: var(--fg-3); }
 .hist-none { padding: 30px 4px; }
 
 @media (max-width: 600px) {
   .hist-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
   .hist-summary .stat { padding: 9px 8px; }
   .hist-summary .stat-value { font-size: 17px; }
-  .hist-summary .stat-label { font-size: 10px; }
+  .hist-summary .stat-label { font-size: 12px; }
   .hist-row { gap: 10px; padding: 6px 4px; }
   .hist-thumb { width: 54px; height: 40px; }
   .hist-detail { display: none; }   /* the clock is the fact; the % is the detail */

@@ -99,7 +99,7 @@
     }
     var btn = document.createElement("button");
     btn.textContent = "Try again";
-    btn.style.cssText = "padding:10px 18px;border-radius:999px;border:0;background:#e50914;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer";
+    btn.style.cssText = "padding:10px 18px;border-radius:999px;border:0;background:#c8f542;color:#131a05;font:600 13px system-ui,sans-serif;cursor:pointer";
     btn.onclick = function () { location.reload(); };
     wrap.appendChild(btn);
     boot.style.zIndex = "9999";

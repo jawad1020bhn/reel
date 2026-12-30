@@ -23,7 +23,7 @@ XR.define("features.insights", ["ui.dom", "ui.icons", "ui.widgets", "ui.charts",
       /* kinds donut */
       const kinds: Record<string, number> = { short: 0, long: 0, gif: 0, photo: 0, carousel: 0 };
       for (const p of posts) { const k = catalog.ctx.kindOf(p); if (k in kinds) kinds[k]++; }
-      const kindData: ChartBar[] = ([["short", "Shorts", "#e50914"], ["long", "Long videos", "#8f8f8f"], ["gif", "GIFs", "#54b9c5"], ["photo", "Photos", "#46d488"], ["carousel", "Albums", "#ffc425"]] as [string, string, string][]).map(([k, label, color]) => ({ label, value: kinds[k], color, kind: k }));
+      const kindData: ChartBar[] = ([["short", "Shorts", "#c8f542"], ["long", "Long videos", "#7c5cff"], ["gif", "GIFs", "#4cc3ff"], ["photo", "Photos", "#3ddc97"], ["carousel", "Albums", "#ffb547"]] as [string, string, string][]).map(([k, label, color]) => ({ label, value: kinds[k], color, kind: k }));
       /* per month: posted (createdAt) and saved (captured) */
       const toSeries = (list: MonthCount[]): ChartBar[] => list.slice().reverse().map((m) => ({ label: m.label, short: m.key.slice(2).replace("-", "/"), value: m.count, key: m.key }));
       const postedByMonth = toSeries(catalog.months.slice(0, 36));

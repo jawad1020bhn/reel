@@ -31,7 +31,7 @@ const manifest = {
            purpose, and the scan it drives is a service that is already eager because the feed
            asks it which posts to leave out. */
     { id: "unreachable", title: "Unreachable", icon: "alert", route: "/unreachable", nav: true, order: 108, key: "u", back: true, scripts: ["src/features/unreachable/index.js", "src/ui/post-menu.js"], styles: ["styles/features/unreachable.css"] },
-    { id: "viewer", title: "Viewer", icon: "maximize", nav: false, order: 900, scripts: ["src/features/viewer/index.js", "src/ui/tiles.js", "src/ui/tile.js", "src/ui/preview.js", "src/ui/post-menu.js", "src/ui/viewer-transition.js", "src/ui/transport.js", "src/ui/video-pool.js", "src/ui/zoom-gesture.js", "src/ui/zoom-math.js", "src/ui/media-feedback.js", "src/ui/image-wall.js", "src/ui/image-wall-math.js", "src/core/display/fit.js", "src/infrastructure/media/player.js", "src/infrastructure/media/prefetch.js"], styles: ["styles/features/tiles.css", "styles/features/player.css", "styles/features/viewer.css"] },
+    { id: "viewer", title: "Viewer", icon: "maximize", nav: false, order: 900, scripts: ["src/features/viewer/index.js", "src/ui/tiles.js", "src/ui/tile.js", "src/ui/preview.js", "src/ui/post-menu.js", "src/ui/viewer-transition.js", "src/ui/transport.js", "src/ui/video-pool.js", "src/ui/zoom-gesture.js", "src/ui/zoom-math.js", "src/ui/media-feedback.js", "src/ui/image-wall.js", "src/ui/image-wall-math.js", "src/core/display/fit.js", "src/core/display/ambient.js", "src/infrastructure/media/player.js", "src/infrastructure/media/prefetch.js"], styles: ["styles/features/tiles.css", "styles/features/player.css", "styles/features/viewer.css"] },
     /* Reachable only by key (mod+k) or the header button, so it is pure payload until
            asked for: 9.0K of palette + 4.5K of its CSS off every first paint. app.lazyIntent
            loads it and then re-emits PALETTE_OPEN, so the keystroke still opens it first try. */
@@ -40,15 +40,15 @@ const manifest = {
            belongs to discover). /watch no longer pays for the library it will not show.
            The outlet renders a skeleton while a lazy route loads, and gives a cold deep
            link one immediately instead of an empty screen. */
-    { id: "discover", title: "Discover", icon: "compass", route: "/discover", nav: true, order: 10, key: "d", scripts: ["src/ui/tiles.js", "src/ui/pull-to-shuffle.js", "src/ui/rail.js", "src/features/discover/index.js", "src/ui/tile.js", "src/ui/preview.js", "src/ui/post-menu.js", "src/ui/viewer-transition.js", "src/core/ranking/rails.js"], styles: ["styles/features/tiles.css", "styles/editorial.css", "styles/features/discover.css"] },
+    { id: "discover", title: "Discover", icon: "compass", route: "/discover", nav: true, order: 10, key: "d", scripts: ["src/ui/tiles.js", "src/ui/pull-to-shuffle.js", "src/ui/rail.js", "src/features/discover/index.js", "src/ui/tile.js", "src/ui/preview.js", "src/ui/post-menu.js", "src/ui/viewer-transition.js", "src/core/ranking/rails.js", "src/core/display/ambient.js"], styles: ["styles/features/tiles.css", "styles/features/discover.css"] },
     { id: "library", title: "Library", icon: "grid", route: "/library", nav: true, order: 20, key: "l", scripts: ["src/ui/masonry.js", "src/ui/tiles.js", "src/ui/pull-to-shuffle.js", "src/features/library/index.js", "src/ui/tile.js", "src/ui/preview.js", "src/ui/post-menu.js", "src/ui/viewer-transition.js"], styles: ["styles/features/tiles.css", "styles/features/library.css"] },
     /* Watch was the last feature still parsed on every first paint (79K of the 604K chain).
            It is a dock tab like Library, so it loads the same way: the dock link renders from
            this descriptor, the outlet shows its skeleton for the one chunk fetch, then the deck
            mounts. The player engine, its prefetcher and every watch-only UI module ride with it. */
-    { id: "watch", title: "Watch", icon: "play", route: "/watch", nav: true, order: 30, key: "w", layout: "immersive", scripts: ["src/ui/transport.js", "src/ui/video-pool.js", "src/ui/zoom-gesture.js", "src/ui/zoom-math.js", "src/ui/media-feedback.js", "src/ui/image-wall.js", "src/ui/image-wall-math.js", "src/ui/idle.js", "src/core/media/actions.js", "src/core/display/fit.js", "src/ui/post-menu.js", "src/ui/viewer-transition.js", "src/infrastructure/media/player.js", "src/infrastructure/media/prefetch.js", "src/features/watch/gesture.js", "src/features/watch/cell.js", "src/features/watch/index.js"], styles: ["styles/features/player.css", "styles/features/watch.css"] },
+    { id: "watch", title: "Watch", icon: "play", route: "/watch", nav: true, order: 30, key: "w", layout: "immersive", scripts: ["src/ui/transport.js", "src/ui/video-pool.js", "src/ui/zoom-gesture.js", "src/ui/zoom-math.js", "src/ui/media-feedback.js", "src/ui/image-wall.js", "src/ui/image-wall-math.js", "src/ui/idle.js", "src/core/media/actions.js", "src/core/display/fit.js", "src/core/display/ambient.js", "src/ui/post-menu.js", "src/ui/viewer-transition.js", "src/infrastructure/media/player.js", "src/infrastructure/media/prefetch.js", "src/features/watch/gesture.js", "src/features/watch/cell.js", "src/features/watch/index.js"], styles: ["styles/features/player.css", "styles/features/watch.css"] },
     { id: "import", title: "Import", icon: "upload", route: "/import", nav: true, order: 120, key: "m", scripts: ["src/core/adapters/twitter-web-exporter.js", "src/core/adapters/chrome-extension.js", "src/core/adapters/api-v2.js", "src/core/adapters/generic.js", "src/features/import/index.js"], styles: ["styles/features/import.css"] },
-    { id: "palette", title: "Command palette", icon: "command", nav: false, order: 950, scripts: ["src/features/palette/index.js", "src/application/services/shuffle.js"], styles: ["styles/features/palette.css"] },
+    { id: "palette", title: "Command palette", icon: "command", nav: false, order: 950, scripts: ["src/core/query/palette-rank.js", "src/features/palette/index.js", "src/application/services/shuffle.js"], styles: ["styles/features/palette.css"] },
   ],
   scripts: [
     "data/deleted-posts.js",
@@ -69,6 +69,7 @@ const manifest = {
     "src/core/unreachable/policy.js",
     "src/core/unreachable/scan.js",
     "src/core/query/engine.js",
+    "src/core/display/dock.js",
     "src/application/ports.js",
     "src/application/services/migrations.js",
     "src/application/services/diagnostics.js",

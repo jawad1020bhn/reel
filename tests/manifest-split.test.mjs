@@ -44,8 +44,10 @@ const kb = (files) => files.reduce((a, f) => a + statSync(new URL("../" + f, imp
 const EAGER_SCRIPT_KB = 420;
 /* Edition 04 phase 2 ratchets the style ceiling from 130 to 80: watch.css (24K) joined the
    watch chunk, and the tile/rail/viewer-wall/transport rules that only lazy screens use
-   moved out of components.css into tiles.css, player.css and the feature sheets (69K today). */
-const EAGER_STYLE_KB = 80;
+   moved out of components.css into tiles.css, player.css and the feature sheets (69K today).
+   Edition 05 ratchets 80 -> 70: tokens/base/shell/components were rewritten slimmer
+   (editorial.css folded into discover.css and deleted) — 67.8K today. */
+const EAGER_STYLE_KB = 70;
 
 test("manifest: a feature's script does not appear in the eager chain", () => {
   const eagerFeatures = M.scripts.filter((f) => f.startsWith("src/features/"));

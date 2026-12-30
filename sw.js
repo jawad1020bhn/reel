@@ -15,7 +15,7 @@
    first load after a deploy is served the PREVIOUS stylesheet while a fresh copy
    is fetched behind the user, so a CSS fix on its own looks like it did nothing
    on an installed PWA. Renaming the cache also drops the old shell at activate. */
-const VERSION = "v9";   // v9: Edition 04 phase 2 — eager styles 130K -> 69K (watch.css, the tile wall, the rails, the player chrome and the viewer wall moved into the chunks that use them); installed devices must drop the old shell
+const VERSION = "v10";   // v10: Edition 05 Obsidian Pulse — new tokens/shell/components + feature sheets; installed devices must drop the v3 shell
 const SHELL_CACHE = `xreels-shell-${VERSION}`;
 const MEDIA_CACHE = `xreels-media-${VERSION}`;
 const CURRENT = new Set([SHELL_CACHE, MEDIA_CACHE]);
@@ -113,7 +113,6 @@ const PRECACHE = [
   "styles/site-gate.css",
   "styles/features/watch.css",
   "styles/fonts/geist-latin.woff2",
-  "styles/fonts/bebas-neue.woff2",
   "assets/icons/icon-192.png",
 ];
 

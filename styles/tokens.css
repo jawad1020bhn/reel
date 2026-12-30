@@ -1,19 +1,13 @@
-/* tokens.css — EDITION 03 · "THE SCREENING ROOM"
-   The Private Cinema, rebuilt as a screening ledger: warm ink blacks instead of zinc,
-   paper-ivory type instead of pure white, one crimson signal used only for fills and
-   marks, mono microtype for every label, hairlines for structure, and geometry that
-   tightens (3 → 16px) instead of rounding away. Display voice stays Bebas Neue over
-   Geist; motion stays on the expo curve. Dark-only: the artwork is authored for black.
+/* tokens.css — EDITION 05 · "OBSIDIAN PULSE"
+   A media operating system, not a streaming website: deep obsidian surfaces,
+   ONE electric signal colour (chartreuse — play, primary action, active nav,
+   progress, focus; ≤3% of any screenshot), artwork that lights the room around
+   it through --ambient (computed once, cached; flat tint only, never live blur),
+   and Geist as the single voice (Geist Mono for data only). Dark only.
+   The v3 warm-ink / paper / old-display-face / mono-ledger world is deleted, not layered.
+   Legacy --accent* names remain as aliases of --signal so feature sheets written
+   against them resolve to the new signal; new code uses --signal* directly. */
 
-   Typeface note: Geist / Geist Mono are self-hosted brand assets (~/styles/fonts),
-   chosen for neutral UI legibility under the Bebas Neue display voice. The detector's
-   overused-font heuristic is waived in .impeccable/config.json with that reason. */
-
-@font-face {
-  font-family: "Bebas Neue";
-  src: url("fonts/bebas-neue.woff2") format("woff2");
-  font-weight: 400; font-style: normal; font-display: swap;
-}
 @font-face {
   font-family: "Geist";
   src: url("fonts/geist-latin.woff2") format("woff2");
@@ -32,101 +26,110 @@
 
   --font: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
   --mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --display: "Bebas Neue", "Arial Narrow", Impact, sans-serif;
-  --display-weight: 400;
-  --display-tracking: 0.02em;
-  --eyebrow-size: 11px;
-  --eyebrow-tracking: 0.18em;
-  --fs-floor: 11px;
+  --display: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --display-weight: 800;
+  --display-tracking: -0.03em;
+  --fs-floor: 12px;
 
-  /* ink: the page is a warm black, not zinc. --screen is always darker than --bg. */
-  --void: #050506;
-  --bg: #0b0a0c;
-  --bg-1: #08080a;
-  --bg-2: #17161a;
-  --bg-3: #232227;
-  --bg-4: #34333b;
-  --panel: #121116;
-  --panel-2: #1a191e;
-  --screen: #07070a;
-  --card: #0e0d11;
-  --surface: #1a191e;
-  --footer: #08070a;
+  /* obsidian: app void behind everything, base canvas, recessed, raised, floating, pressed */
+  --void: #05070a;
+  --bg: #090c11;
+  --bg-1: #0d1117;
+  --panel: #12161f;
+  --panel-2: #181e29;
+  --panel-3: #212a39;
+  --bg-2: #12161f;
+  --bg-3: #212a39;
+  --bg-4: #2c3648;
+  --screen: #05070a;
+  --card: #12161f;
+  --surface: #181e29;
+  --footer: #0d1117;
+  --glass: #181e29;
+  --glass-strong: #212a39;
 
-  /* paper: warm ivory, never pure white */
-  --fg: #f2ede4;
-  --fg-1: rgb(242 237 228 / 0.86);
-  --fg-2: #a29ca6;
-  --fg-3: rgb(242 237 228 / 0.58);
+  --fg: #f4f7fb;
+  --fg-1: rgb(244 247 251 / 0.88);
+  --fg-2: #a7b3c4;
+  --fg-3: #6e7c90;
 
-  --line: #211f25;
-  --line-2: #34313a;
-  --line-strong: rgb(242 237 228 / 0.16);
-  --overlay: rgb(4 4 6 / 0.78);
-  --glass: #121116;
-  --glass-strong: #1c1b21;
+  --line: rgb(148 178 255 / 0.10);
+  --line-2: rgb(148 178 255 / 0.18);
+  --line-strong: rgb(148 178 255 / 0.18);
+  --overlay: rgb(3 4 6 / 0.78);
 
-  /* one crimson signal */
-  --accent-h: 353; --accent-s: 78%; --accent-l: 49%;
-  --accent: #e01b33;
-  --accent-strong: #f5374c;
-  --accent-text: #ff7a84;
-  --accent-soft: rgb(224 27 51 / 0.16);
-  --accent-glow: rgb(224 27 51 / 0.42);
-  --on-accent: #ffffff;
+  /* the one signal */
+  --signal: #c8f542;
+  --signal-ink: #131a05;
+  --signal-soft: rgb(200 245 66 / 0.14);
+  --signal-strong: #dcff6a;
+  --pulse: #7c5cff;
+  --pulse-soft: rgb(124 92 255 / 0.16);
 
-  --amber: #f5b942;
-  --teal: #57bcc6;
-
-  --danger: #e01d29;
-  --success: #46d488;
+  --danger: #ff5468;
   --warning: #ffb547;
+  --success: #3ddc97;
+  --info: #4cc3ff;
+
+  /* aliases (single source: --signal) */
+  --accent: var(--signal);
+  --accent-strong: var(--signal-strong);
+  --accent-text: var(--signal);
+  --accent-soft: var(--signal-soft);
+  --accent-glow: rgb(200 245 66 / 0.35);
+  --on-accent: var(--signal-ink);
+  --amber: var(--warning);
+  --teal: var(--info);
+
+  /* --ambient is set per hero/Watch item (core.display.ambient), flat tint only */
+  --ambient: #12161f;
 
   --shadow-1: 0 2px 10px rgb(0 0 0 / 0.4);
   --shadow-2: 0 12px 34px rgb(0 0 0 / 0.55);
   --shadow-3: 0 24px 64px rgb(0 0 0 / 0.7);
   --shadow-card: 0 22px 44px rgb(0 0 0 / 0.6);
 
-  --r-xs: 3px;
-  --r-sm: 6px;
-  --r-md: 8px;
-  --r: 10px;
-  --r-lg: 12px;
-  --r-xl: 16px;
+  --r-xs: 8px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r: 14px;
+  --r-lg: 18px;
+  --r-xl: 24px;
   --r-pill: 999px;
 
   --bottom-nav-h: 0px;
   --hdr-h: 64px;
   --hdr-offset: 64px;
+  --rail-w: 240px;
+  --rail-w-collapsed: 72px;
   --gutter: 16px;
   --content-max: 1520px;
-  --tile-gap: 8px;
+  --tile-gap: 10px;
   --tile-min: 180px;
 
   --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px;
   --sp-5: 24px; --sp-6: 32px; --sp-7: 48px; --sp-8: 64px;
 
+  /* motion: 120 state · 220 enter/exit · 340 page/sheet; transform/opacity only */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
-  --dur: 200ms;
-  --dur-nav: 500ms;
-  --dur-preview: 380ms;
-  --dur-slow: 550ms;
-
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.4, 1);
+  --dur: 220ms;
+  --dur-nav: 340ms;
+  --dur-preview: 220ms;
+  --dur-slow: 340ms;
   --watch-settle: 300ms;
-
   --ease-emph: cubic-bezier(0.2, 0, 0, 1);
   --ease-emph-decel: cubic-bezier(0.05, 0.7, 0.1, 1);
   --ease-emph-accel: cubic-bezier(0.3, 0, 0.8, 0.15);
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
-
   --dur-1: 120ms;
-  --dur-2: 180ms;
-  --dur-3: 250ms;
-  --dur-4: 320ms;
+  --dur-2: 220ms;
+  --dur-3: 340ms;
+  --dur-4: 340ms;
   --dur-5: 600ms;
-  --dur-enter: 300ms;
-  --dur-exit: 160ms;
+  --dur-enter: 220ms;
+  --dur-exit: 220ms;
 
   --z-sticky: 10;
   --z-arrow: 20;
@@ -147,15 +150,15 @@
   --tap-min: 44px;
   --edge-b: calc(var(--inset-b) + 10px);
 
-  --hero-h: clamp(430px, 72vh, 740px);
+  --hero-h: clamp(430px, 72dvh, 740px);
 }
 
 @media (min-width: 768px)  { :root { --gutter: 32px; --hdr-h: 72px; } }
-@media (min-width: 1024px) { :root { --gutter: 64px; --hdr-h: 80px; } }
+@media (min-width: 1024px) { :root { --gutter: 40px; --hdr-h: 72px; } }
 
 [data-density="compact"]     { --tile-gap: 6px;  --tile-min: 148px; }
-[data-density="cozy"]        { --tile-gap: 8px;  --tile-min: 180px; }
-[data-density="comfortable"] { --tile-gap: 12px; --tile-min: 232px; }
+[data-density="cozy"]        { --tile-gap: 10px; --tile-min: 180px; }
+[data-density="comfortable"] { --tile-gap: 14px; --tile-min: 232px; }
 
 [data-motion="reduce"] *:not(.spinner) {
   transition-property: opacity, color, background-color, border-color, box-shadow, visibility !important;
@@ -176,7 +179,6 @@
   --shadow-3: 0 6px 18px rgb(0 0 0 / 0.45);
   --shadow-card: 0 4px 12px rgb(0 0 0 / 0.45);
 }
-[data-effects="lean"] .glass,
 [data-effects="lean"] .menu,
 [data-effects="lean"] .dialog,
 [data-effects="lean"] .sheet,
@@ -191,9 +193,3 @@
     scroll-behavior: auto !important;
   }
 }
-
-[data-accent="red"] { --accent-h: 353; --accent-s: 78%; --accent-l: 49%; --accent: #e01b33; --accent-strong: #f5374c; --accent-text: #ff7a84; --accent-soft: rgb(224 27 51 / 0.16); --accent-glow: rgb(224 27 51 / 0.42); }
-[data-accent="blue"] { --accent-h: 211; --accent-s: 92%; --accent-l: 55%; --accent: #1685f8; --accent-strong: #3b9aff; --accent-text: #75b7ff; --accent-soft: rgb(22 133 248 / 0.18); --accent-glow: rgb(22 133 248 / 0.4); }
-[data-accent="violet"] { --accent-h: 269; --accent-s: 88%; --accent-l: 66%; --accent: #9b5de5; --accent-strong: #b078f3; --accent-text: #c79aff; --accent-soft: rgb(155 93 229 / 0.18); --accent-glow: rgb(155 93 229 / 0.4); }
-[data-accent="green"] { --accent-h: 145; --accent-s: 65%; --accent-l: 45%; --accent: #28b765; --accent-strong: #3bd37b; --accent-text: #6fe09d; --accent-soft: rgb(40 183 101 / 0.18); --accent-glow: rgb(40 183 101 / 0.4); }
-[data-accent="orange"] { --accent-h: 25; --accent-s: 95%; --accent-l: 55%; --accent: #f07819; --accent-strong: #ff8d32; --accent-text: #ffad70; --accent-soft: rgb(240 120 25 / 0.18); --accent-glow: rgb(240 120 25 / 0.4); }
