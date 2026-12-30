@@ -86,3 +86,29 @@
 .saved-single { display: flex; align-items: baseline; gap: 10px; padding: 18px 0 8px; }
 .saved-single b { font-family: var(--display); font-weight: 400; font-size: 54px; line-height: 0.9; letter-spacing: var(--display-tracking); color: var(--accent-text); font-variant-numeric: tabular-nums; }
 .saved-single span { color: var(--fg-2); font-size: 13px; }
+
+/* ---- Insights chart bars and the panel title it shares with Import. ---- */
+
+
+.panel-title { font-family: var(--display); font-weight: var(--display-weight); font-size: 22px; line-height: 1.05; letter-spacing: 0.02em; text-transform: uppercase; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+
+
+[data-touch="on"] .hbar { min-height: 44px; }
+
+
+.hbar { display: grid; grid-template-columns: minmax(70px, 130px) 1fr 48px; align-items: center; gap: 10px; width: 100%; font-size: 13px; padding: 2px 0; }
+
+
+.hbar:not(:disabled):hover .hbar-label { color: var(--teal); }
+
+
+.hbar-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+
+
+.hbar-track { height: 6px; border-radius: 3px; background: var(--bg-3); overflow: hidden; }
+
+
+.hbar-fill { display: block; height: 100%; border-radius: 3px; }
+
+
+.hbar-value { text-align: right; color: var(--fg-2); font-variant-numeric: tabular-nums; font-size: 12px; font-family: var(--mono); }

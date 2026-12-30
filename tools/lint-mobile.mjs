@@ -37,6 +37,7 @@ const has = (decls, prop, value) =>
 
 const watchCss = read("styles/features/watch.css");
 const viewerCss = read("styles/features/viewer.css");
+const tilesCss = read("styles/features/tiles.css");
 const componentsCss = read("styles/components.css");
 const libraryCss = read("styles/features/library.css");
 const paletteCss = read("styles/features/palette.css");
@@ -83,6 +84,7 @@ check(!!rule(paletteCss, ".palette-close::after"),
 /* 5 — hover is capability-gated, not left to stick after a tap (M-05, M-19). */
 const sticky = /(^|\n)\s*(\.tile:hover \.tile-media|\.tile:hover \.tile-play(?: \.icon)?|\.stat-link:hover|\.top-item:hover|\.cal-cell[^{]*:hover)\s*\{/;
 check(!sticky.test(componentsCss), "components.css: tile/stat hover must be prefixed with [data-hover=\"on\"]");
+check(!sticky.test(tilesCss), "tiles.css: tile hover must be prefixed with [data-hover=\"on\"]");
 check(!sticky.test(read("styles/features/insights.css")),
   "insights.css: row/heatmap hover must be prefixed with [data-hover=\"on\"]");
 
@@ -169,9 +171,9 @@ check(/\.btn:active[^{]*\{[^}]*background-color/s.test(componentsCss),
   "components.css: .btn needs a :active state (a tap with no answer feels dead)");
 check(/\.side-btn:active \{[^}]*opacity/s.test(watchCss),
   "watch.css: the player rail answers with colour, never movement (it sits on video)");
-check(/\[data-touch="on"\] \.tile:active \.tile-media \{[^}]*opacity/s.test(componentsCss),
-  "components.css: a tile needs a press answer that is not a scale (the ink is gone)");
-for (const sheet of ["styles/components.css", "styles/shell.css", "styles/features/watch.css", "styles/features/viewer.css"]) {
+check(/\[data-touch="on"\] \.tile:active \.tile-media \{[^}]*opacity/s.test(tilesCss),
+  "tiles.css: a tile needs a press answer that is not a scale (the ink is gone)");
+for (const sheet of ["styles/components.css", "styles/shell.css", "styles/features/tiles.css", "styles/features/watch.css", "styles/features/viewer.css"]) {
   check(!/:active[^{}]*\{[^}]*transform:\s*scale/.test(read(sheet)),
     `${sheet}: no scale on :active — press is a colour, not a squeeze`);
 }
@@ -277,8 +279,8 @@ check(/\.cell\.is-active \{[^}]*z-index:/s.test(watchCss),
   "watch.css: the active cell must win the stack");
 check(!/contain-intrinsic-size:\s*auto\s+100dvh/.test(watchCss),
   "watch.css: do not guess the height of an inset:0 cell");
-check(/\.tile \{[^}]*content-visibility: auto/s.test(componentsCss),
-  "components.css: the tile wall must skip what is scrolled away");
+check(/\.tile \{[^}]*content-visibility: auto/s.test(tilesCss),
+  "tiles.css: the tile wall must skip what is scrolled away");
 
 /* 19 — on a phone, an album's dots and counter must clear the header band.
    They are positioned against the cell, so a bare `top: 14px` lands them on the
@@ -334,7 +336,7 @@ check(newLiterals.length === 0,
    win. That is only true where the selector it fights with lives in another sheet whose
    arrival order is unknown. Sheet-internal overrides are fine and are not counted. */
 const CASCADE_DEBT = new Set([
-  "styles/features/discover.css",  // hides .tile-info / .tile-badges that components.css owns
+  "styles/features/discover.css",  // hides .tile-info / .tile-badges that tiles.css owns
   "styles/features/watch.css",     // reduced-motion kill for an animation in components.css
   "styles/features/creators.css",  // mobile avatar sizing
   "styles/features/library.css",   // tile-info on a phone
@@ -343,7 +345,7 @@ const CASCADE_DEBT = new Set([
 /* Owner sheets are allowed to be forceful with their own rules ([hidden], reduced-motion).
    Only a *feature* sheet using !important is suspicious, because it is reaching at markup
    that components.css owns. */
-const OWNER_SHEETS = new Set(["styles/base.css", "styles/components.css", "styles/shell.css"]);
+const OWNER_SHEETS = new Set(["styles/base.css", "styles/components.css", "styles/shell.css", "styles/features/tiles.css", "styles/features/player.css"]);
 const crossSheetImportant = allSheets
   .filter((f) => !OWNER_SHEETS.has(f) && !CASCADE_DEBT.has(f))
   .filter((f) => /!important/.test(stripComments(read(f))));

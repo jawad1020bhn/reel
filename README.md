@@ -20,7 +20,7 @@ is wrong even if it works:
 | **`XR.define(name, deps, factory)` modules** | No `import`/`export` — the compile target is one script per module, so `commonjs`/ESM output would change how every file loads. Every new file needs a `.ts`, a compiled `.js`, and a line in `src/manifest.ts`. |
 | **`file://` support stays** | No absolute URLs, no server-only assumptions in the app path. |
 | **The existing CSP stays** | Do not relax it to make something work. |
-| **Eager budget: 604K scripts / 130K styles** | Enforced by `tests/manifest-split.test.mjs`. An addition is paid for by moving something to `lazyFeatures`, not by raising the ceiling. |
+| **Eager budget: 420K scripts / 80K styles** | Edition 04 ratcheted both ceilings down (604K → 420K scripts in phase 1, 130K → 80K styles in phase 2). Enforced by `tests/manifest-split.test.mjs`. An addition is paid for by moving something to `lazyFeatures`, not by raising the ceiling. |
 | **No `@layer`, no framework** | Considered and rejected. TypeScript is the source language; see above. |
 | **Media is never cropped** | Landscape clips are letterboxed (`object-fit: contain` + a blurred backdrop), never `cover`. |
 | **`[data-motion="reduce"]`** is honoured by every animation. |
@@ -267,8 +267,9 @@ The shipped `site.config.js` has an empty hash on purpose: double-clicking
   touch behaviour as unproven until it is felt.
 - **The live-media scan cannot be unit tested** — it probes real CDNs. Its
   decision logic is tested; its network behaviour is not.
-- `sw.js` `VERSION` (`v5`) only changes when the cache contract changes; bumping
-  it alone does nothing useful.
+- `sw.js` `VERSION` (`v9`) only changes when the shell changes; bumping it alone
+  is what moves an installed device off the previous shell, because the worker
+  serves the old cache while it revalidates in the background.
 - A few error messages still name paths for a format doc that this README
   replaced; the shapes are in §3.
 - `src/core/availability.ts` (the passcode's opening hours) is deliberately

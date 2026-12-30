@@ -101,3 +101,145 @@
   .recent-item { width: 82px; }
   .recent-title { font-size: 18px; }
 }
+
+/* ---- Rails — Discover's shelves only. ---- */
+
+
+.rail-act:active { background-color: var(--bg-4); }
+
+
+[data-touch="on"] .rail-act { width: 44px; height: 44px; }
+
+
+.rail-item { animation: item-in 320ms var(--ease) both; animation-delay: calc(min(var(--i, 0), 8) * 28ms); }
+
+
+.rail { margin: 0 0 30px; }
+
+
+.rail-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 0 var(--gutter) 10px; }
+
+
+.rail-head .rail-ticks { margin-left: 10px; }
+
+
+.rail-titles { display: flex; align-items: baseline; gap: 14px; min-width: 0; flex-wrap: wrap; }
+
+
+.rail-title { display: flex; align-items: center; gap: 8px; font-family: var(--display); font-weight: var(--display-weight); font-size: 24px; line-height: 1; letter-spacing: 0.02em; text-transform: uppercase; }
+
+
+.rail-title-text { display: inline-flex; align-items: center; }
+
+
+.rail-hint { color: var(--fg-2); font-size: 11.5px; margin-top: 2px; font-family: var(--mono); letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: min(100%, 520px); }
+
+
+.rail-actions { margin-left: auto; display: inline-flex; gap: 4px; align-items: center; flex: none; opacity: 0; transform: translateX(-6px); transition: opacity var(--dur) var(--ease-soft), transform var(--dur) var(--ease-soft); }
+
+
+.rail:hover .rail-actions, .rail:focus-within .rail-actions { opacity: 1; transform: none; }
+
+
+[data-touch="on"] .rail-actions { opacity: 1; transform: none; }
+
+
+.rail-act {
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px;
+  border-radius: var(--r-pill); font-family: var(--mono); font-size: 10.5px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg-2);
+  transition: color var(--dur) var(--ease-soft), background var(--dur) var(--ease-soft);
+}
+
+
+.rail-act:hover { color: var(--fg); background: var(--bg-3); }
+
+
+.rail-act:last-child { color: var(--teal); }
+
+
+.rail-act:last-child:hover { color: #7fd4de; background: rgb(87 188 198 / 0.1); }
+
+
+.rail-ticks { display: flex; align-items: center; gap: 3px; padding-bottom: 6px; }
+
+
+.rail-ticks i { width: 12px; height: 2px; border-radius: 2px; background: rgb(242 237 228 / 0.28); transition: background var(--dur) var(--ease-soft); }
+
+
+.rail-ticks i.on { background: var(--fg); }
+
+
+.rail-body { position: relative; }
+
+
+.rail-track {
+  display: flex; gap: var(--tile-gap); overflow-x: auto; overflow-y: hidden;
+  overscroll-behavior-inline: contain; overscroll-behavior-x: contain;
+  padding: 4px var(--gutter) 10px; scroll-snap-type: x proximity; scroll-padding-inline: var(--gutter);
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+
+
+.rail-track::-webkit-scrollbar { display: none; }
+
+
+.rail-item { flex: none; width: 214px; scroll-snap-align: start; }
+
+
+.rail-wide .rail-item { width: 284px; }
+
+
+.rail-rank .rail-item { width: 268px; }
+
+
+.rail-skel { pointer-events: none; }
+
+
+.rail.is-loading .rail-arrow, .rail.is-loading .rail-ticks { opacity: 0; pointer-events: none; }
+
+
+.rail-skel-card { width: 100%; height: 141px; }
+
+
+.rail-wide .rail-skel-card { height: 178px; }
+
+
+.rail-rank .rail-skel-card { width: 168px; height: 250px; margin-left: auto; }
+
+
+.rail-skel-card::after { animation-delay: calc(var(--i, 0) * 60ms); }
+
+
+.rail-arrow {
+  position: absolute; top: 0; bottom: 16px; width: 3.5%; min-width: 42px; z-index: var(--z-arrow);
+  display: grid; place-items: center; cursor: pointer; color: var(--fg); border: 0; padding: 0;
+  opacity: 0;
+  transition: opacity var(--dur) var(--ease-soft), background var(--dur) var(--ease-soft);
+}
+
+
+.rail-prev { left: 0; background: linear-gradient(90deg, rgb(11 10 12 / 0.78) 18%, transparent); }
+
+
+.rail-next { right: 0; background: linear-gradient(270deg, rgb(11 10 12 / 0.78) 18%, transparent); }
+
+
+.rail-body:hover .rail-arrow:not(.hidden) { opacity: 1; }
+
+
+.rail-prev:hover, .rail-next:hover { background: linear-gradient(90deg, rgb(11 10 12 / 0.92) 22%, transparent); }
+
+
+.rail-next:hover { background: linear-gradient(270deg, rgb(11 10 12 / 0.92) 22%, transparent); }
+
+
+.rail-arrow .icon { width: 34px; height: 34px; transition: transform var(--dur-2) var(--ease-soft); }
+
+
+.rail-prev .icon { transform: scaleX(-1); }
+
+
+.rail-next:hover .icon { transform: scale(1.25); }
+
+
+.rail-prev:hover .icon { transform: scaleX(-1) scale(1.25); }

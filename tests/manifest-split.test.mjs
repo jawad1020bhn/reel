@@ -42,7 +42,10 @@ const kb = (files) => files.reduce((a, f) => a + statSync(new URL("../" + f, imp
    watch/viewer-only UI modules (46K), the tile-grid UI modules (26K), the rail builder (22K)
    and the player engine + prefetcher (18K) all moved into lazy chunks. 407.9K today. */
 const EAGER_SCRIPT_KB = 420;
-const EAGER_STYLE_KB = 130;
+/* Edition 04 phase 2 ratchets the style ceiling from 130 to 80: watch.css (24K) joined the
+   watch chunk, and the tile/rail/viewer-wall/transport rules that only lazy screens use
+   moved out of components.css into tiles.css, player.css and the feature sheets (69K today). */
+const EAGER_STYLE_KB = 80;
 
 test("manifest: a feature's script does not appear in the eager chain", () => {
   const eagerFeatures = M.scripts.filter((f) => f.startsWith("src/features/"));
