@@ -182,9 +182,25 @@ XR.define("core.util", [], function () {
     };
   }
 
+  /* Classic scripts can only be evaluated once: XR.define throws on a second
+     definition. Two places inject optional scripts (the export adapters from
+     infra.datasources, the lazy feature bundles from app.features), so they
+     share one record of what has already been evaluated. Kept on globalThis,
+     not on window, so the pure-VM unit tests can load this module too. */
+  const LOADED_KEY = "__xreelsLoadedScripts";
+  function scriptStore(): Set<string> {
+    const g = globalThis as unknown as Record<string, unknown>;
+    if (!(g[LOADED_KEY] instanceof Set)) g[LOADED_KEY] = new Set<string>();
+    return g[LOADED_KEY] as Set<string>;
+  }
+  const scriptPath = (src: string): string => String(src).split("?")[0];
+  function isScriptLoaded(src: string): boolean { return scriptStore().has(scriptPath(src)); }
+  function markScriptLoaded(src: string): void { scriptStore().add(scriptPath(src)); }
+
   return {
     fnv1a, seededRandom, shuffle, daySeed, seekCoalescer,
     parseDate, monthKey, sameMonthDay, hourOf, parseDurationSpec, MONTHS,
     extractHashtags, cleanText, truncate, slug, toNumber, clamp, uniq, groupBy, debounce, throttle, uid,
+    isScriptLoaded, markScriptLoaded,
   };
 });

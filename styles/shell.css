@@ -1,64 +1,40 @@
 /* shell.css — frame: fixed cinematic header, mobile chip rail, outlet, lock gate, splash */
 
-/* ------------------------------------------------------------------ frame -- */
 .app { height: 100vh; height: 100dvh; width: 100%; overflow: hidden; background: var(--bg); }
 .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; position: relative; }
 .outlet { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; position: relative; }
-/* The skeleton is a placeholder, not a page arriving: giving it the entrance made it
-   fade up and then be replaced by the real page, which is a third visual state the user
-   reads as a flash. It appears instantly and is swapped instantly. */
+
 .outlet > * { animation: page-in 240ms var(--ease) both; }
 .outlet > .feature-loading { animation: none; }
 .feature-loading { min-height: 65vh; min-height: 65dvh; }
 .feature-loading-heading { width: min(240px, 55%); height: 32px; margin-bottom: 28px; }
 .feature-loading-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 18px; }
 .feature-loading-card { aspect-ratio: 3 / 4; }
-/* Only the outlet animates; the shell stays live and clickable during snapshots. */
+
 ::view-transition { pointer-events: none; }
 ::view-transition-group(root) { animation: none; }
 ::view-transition-old(root) { display: none; }
 ::view-transition-new(root) { animation: none; }
-/* A page enters already painted. This used to start at opacity: 0, so every
-   navigation - and every first mount, which has no View Transition to cross-fade
-   from - began with the outlet blank and faded content in. On a phone that reads
-   as a page refresh, because a blank frame is exactly what a refresh looks like.
-   Motion stays: the 8px settle is the "arrived" cue. Opacity is not motion, and
-   fading from nothing is the thing that looked like the web. */
+
 @keyframes page-in { from { transform: translateY(8px); } to { transform: none; } }
 
-/* Route transitions. The outlet is its own snapshot, so the fixed header and the
-   scrollbar never move.
-
-   Not a cross-fade. Two semi-transparent pages over each other for ~150ms is a
-   double-exposure dip, and that dip is the single biggest "this is a website" tell:
-   no native app fades away the screen you were just looking at. So the incoming page
-   is opaque from its first frame and slides over the outgoing one, which only dims -
-   there is never a moment where both are see-through.
-
-   shell/outlet.js sets data-nav-kind (tab | push) and data-nav-dir (forward | back)
-   on <html> before startViewTransition, so the sign of the slide follows the app's
-   own stack: forward comes from the right, Back comes from the left, and a move
-   between two dock tabs is lateral - fade through, no overlap at all. */
 .outlet { view-transition-name: page; }
 @supports (view-transition-name: page) {
   ::view-transition-group(page) { animation-duration: 300ms; animation-timing-function: var(--ease-emph-decel); }
 
-  /* --- push: the new page slides in over the old one ------------------------- */
+  
   ::view-transition-new(page) { animation: page-vt-in 300ms var(--ease-emph-decel) both; }
   ::view-transition-old(page) { animation: page-vt-out 300ms var(--ease-emph-decel) both; }
   @keyframes page-vt-in  { from { transform: translateX(30%); } }
   @keyframes page-vt-out { to   { transform: translateX(-30%); opacity: 0.55; } }
 
-  /* Back is the mirror image: the page you came from returns from the left, and the
-     one you were on leaves to the right - exactly the direction of the stack. */
+  
   [data-nav-dir="back"]::view-transition-new(page) { animation-name: page-vt-in-back; }
   [data-nav-dir="back"]::view-transition-old(page) { animation-name: page-vt-out-back; }
   @keyframes page-vt-in-back  { from { transform: translateX(-30%); } }
   @keyframes page-vt-out-back { to   { transform: translateX(30%); opacity: 0.55; } }
 
-  /* A move between two dock tabs is lateral, not a dive: fade through, the way
-     Material's top-level destinations do. The outgoing page is gone before the
-     incoming one starts, so the two never occupy the screen together. */
+  
   [data-nav-kind="tab"]::view-transition-old(page) { animation: tab-vt-out 90ms var(--ease-emph-accel) both; }
   [data-nav-kind="tab"]::view-transition-new(page) { animation: tab-vt-in 150ms var(--ease-emph-decel) 90ms both; }
   @keyframes tab-vt-out { to { opacity: 0; } }
@@ -68,15 +44,13 @@
   ::view-transition-group(page), ::view-transition-old(page), ::view-transition-new(page) { animation: none !important; }
 }
 
-/* content pages (everything except Discover's full-bleed canvas and Watch) */
 .outlet:not([data-feature="watch"]) > :not(.discover) {
-  padding: calc(var(--hdr-offset) + 18px) var(--gutter) 72px;
+  padding: calc(var(--hdr-offset) + 22px) var(--gutter) 72px;
   max-width: var(--content-max); margin: 0 auto; width: 100%;
 }
 /* Discover slides its own full-bleed canvas under the fixed header */
 .outlet > .discover { padding-top: 0; }
 
-/* ----------------------------------------------------------------- header -- */
 .hdr {
   position: fixed; top: 0; inset-inline: 0; z-index: var(--z-hdr);
   background: linear-gradient(to bottom, rgb(0 0 0 / 0.82), rgb(0 0 0 / 0.42), transparent);
@@ -84,10 +58,9 @@
   pointer-events: none; /* let the inner bar re-enable */
 }
 .hdr-in, .hdr-chips { pointer-events: auto; }
-/* Solid instead of a live backdrop blur: the header is always on screen, and a
-   full-width blur forces the compositor to re-sample every frame while scrolling. */
+
 .hdr.is-solid {
-  background: rgb(20 20 22 / 0.96);
+  background: #121214;
   box-shadow: 0 1px 0 var(--line);
 }
 .hdr-in {
@@ -101,43 +74,38 @@
 .brand { display: inline-flex; align-items: center; gap: 10px; flex: none; line-height: 1; transform: translateY(1px); }
 .brand-icon {
   display: grid; place-items: center; flex: none;
-  width: 32px; height: 32px; border-radius: 8px;
+  width: 26px; height: 26px; border-radius: 6px;
   background: var(--accent); color: #fff;
-  box-shadow: 0 2px 10px rgb(229 9 20 / 0.35);
 }
-.brand-icon .icon { width: 16px; height: 16px; }
+.brand-icon .icon { width: 14px; height: 14px; }
 .brand-word {
-  font-family: var(--font); font-weight: 700; font-size: 22px; letter-spacing: -0.03em;
-  color: var(--fg); text-transform: lowercase;
+  font-family: var(--display); font-weight: var(--display-weight); font-size: 27px;
+  letter-spacing: 0.045em; line-height: 1; color: var(--fg); text-transform: lowercase;
 }
 .brand-word-rest { display: none; }
 
-
-/* A quiet, continuous track. The active surface moves; labels never jump. */
-.hdr-nav { position: relative; display: flex; align-items: center; gap: 2px; padding: 4px; min-width: 0; border: 1px solid rgb(255 255 255 / 0.08); border-radius: 14px; background: rgb(10 10 12 / 0.88); }
+.hdr-nav { position: relative; display: flex; align-items: center; gap: 2px; padding: 4px; min-width: 0; }
 .hdr-pill {
-  position: absolute; left: 0; top: 4px; height: 44px; width: 0; border-radius: 10px;
-  background: rgb(255 255 255 / 0.10); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07);
+  position: absolute; left: 0; top: 4px; height: 44px; width: 0; border-radius: 8px;
+  background: transparent;
   opacity: 0; pointer-events: none;
   transition: transform 300ms var(--ease), width 240ms var(--ease), opacity 160ms ease;
 }
-.hdr-pill::after { content: ""; position: absolute; bottom: 5px; left: calc(50% - 7px); width: 14px; height: 2px; border-radius: 2px; background: var(--accent); }
+
+.hdr-pill::after { content: ""; position: absolute; bottom: 6px; left: 10px; right: 10px; height: 2px; border-radius: 2px; background: var(--accent); }
 .hdr-link {
   position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; height: 44px;
-  padding: 0 12px; border-radius: 10px; font-size: 13px; font-weight: 500;
+  padding: 0 12px; border-radius: 8px; font-size: 13px; font-weight: 500;
   color: var(--fg-2); white-space: nowrap; transition: color 160ms ease, background 160ms ease;
 }
-[data-hover="on"] .hdr-link:hover { color: var(--fg); background: rgb(255 255 255 / 0.035); }
+[data-hover="on"] .hdr-link:hover { color: var(--fg); }
 .hdr-link.is-active { color: var(--fg); }
 .hdr-link:focus-visible, .chipnav-link:focus-visible, .mobile-nav-link:focus-visible { outline: 2px solid var(--fg); outline-offset: -3px; }
 @media (min-width: 1440px) { .hdr-link { padding: 0 16px; font-size: 14px; } }
 
-/* back arrow (feature detail pages) — hidden unless the shell adds .has-back */
 .hdr-icon.hdr-back { display: none; width: 34px; height: 34px; margin-inline-start: -6px; color: var(--fg); }
 .hdr.has-back .hdr-icon.hdr-back { display: inline-flex; }
 
-/* Compact page name (phones only) and the scrim that puts search in focus.
-   Both are inert on wider screens where navigation already names the page. */
 .hdr-context { display: none; }
 .hdr-scrim { display: none; }
 
@@ -163,7 +131,6 @@
 .src-chip:hover { background: rgb(255 255 255 / 0.14); color: var(--fg); }
 .src-chip .icon { color: var(--fg-2); }
 
-/* Search reads as an action on wide screens, an icon on compact ones. */
 .hdr-search-btn { gap: 10px; }
 .hdr-search-label, .hdr-search-key { display: none; }
 @media (min-width: 1280px) {
@@ -174,7 +141,6 @@
 @media (min-width: 1024px) and (max-width: 1439px) { .src-chip, .hdr-spacer { display: none; } }
 @media (min-width: 1024px) and (max-width: 1150px) { .hdr-command { display: none; } .hdr-left { gap: 12px; } .hdr-in { gap: 8px; } }
 
-/* Search opens above utilities, not underneath their pointer targets. */
 .hdr-search {
   position: absolute; z-index: 3; inset-inline-end: var(--gutter); top: 50%; translate: 0 -50%;
   display: flex; align-items: center; gap: 0;
@@ -194,7 +160,7 @@
 }
 .hdr-search.open .hdr-search-input { opacity: 1; }
 .hdr-search-input::placeholder { color: var(--fg-2); }
-/* Search is a mode, not a floating box: one labelled way out, always tappable. */
+
 .hdr-search-cancel {
   flex: none; display: inline-flex; align-items: center; justify-content: center;
   height: 100%; padding: 0 14px 0 10px; border-radius: 0 var(--r-sm) var(--r-sm) 0;
@@ -213,7 +179,7 @@
 }
 .hdr-chips::-webkit-scrollbar { display: none; }
 .hdr-chips { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 22px), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 22px), transparent 100%); }
-/* a clipped first/last pill reads as a bug; the fade says "scrolls" instead */
+
 @media (max-width: 1023px) {
   .hdr-chips { scroll-padding-inline: 18px 22px; }
 }
@@ -235,16 +201,14 @@
   .hdr-in { height: calc(56px + var(--inset-t)); }
   :root { --hdr-h: 56px; --hdr-offset: 110px; }
 }
-/* Phones use a stable bottom dock, not a clipped row of page chips. Tablets
-   retain the full chip rail and desktops retain the text navigation. Short
-   landscape phones get the same thumb-reachable dock in a compact form. */
+
 .mobile-nav { display: none; }
 @media (max-width: 767px), (max-width: 1023px) and (max-height: 500px) and (orientation: landscape) {
   :root { --bottom-nav-h: calc(84px + var(--inset-b)); --hdr-offset: 56px; }
-  /* the 56px bar keeps one action; sound moves into More (global, not page-level) */
+  
   .hdr-chips, .hdr-command, .hdr-secondary, .hdr-mute { display: none; }
 
-  /* --- 56px app bar: the brand at rest, the page name once content moves --- */
+  
   .hdr-in { position: relative; z-index: 2; gap: 8px; }
   .hdr-left { flex: 1 1 auto; position: relative; gap: 8px; }
   .hdr-actions { gap: 2px; margin-left: auto; }
@@ -270,7 +234,7 @@
   }
   .hdr.has-back .hdr-context { inset-inline-start: 46px; }
 
-  /* --- search mode: one bar, one labelled exit, dimmed page beneath --- */
+  
   .hdr.is-searching { background: rgb(16 16 18 / 0.98); }
   .hdr-scrim {
     display: block; position: fixed; inset: 0; z-index: 1;
@@ -287,8 +251,7 @@
     border-radius: 12px; box-shadow: none;
     transition: opacity 180ms var(--ease-soft), transform 260ms var(--ease), border-color 180ms var(--ease);
   }
-  /* The bar covers the app bar edge to edge; layout.js marks the covered
-     controls inert so they leave the tab order without disappearing. */
+  
   .hdr-search.open {
     width: auto; opacity: 1; transform: none; pointer-events: auto;
     border-color: rgb(255 255 255 / 0.22);
@@ -304,14 +267,13 @@
     bottom: var(--edge-b); z-index: var(--z-hdr);
     display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
     height: 64px; padding: 4px; isolation: isolate;
-    background: #101012; border: 1px solid rgb(255 255 255 / 0.14); border-radius: 20px;
-    box-shadow: 0 10px 30px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.06);
+    background: #0e0e10; border: 1px solid rgb(255 255 255 / 0.12); border-radius: 18px;
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.05);
     transition: opacity 160ms var(--ease-soft);
   }
   .mobile-nav-pill {
     position: absolute; z-index: -1; left: 0; top: 4px; height: 54px; width: 0;
-    border-radius: 15px; background: rgb(255 255 255 / 0.075);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
+    border-radius: 13px; background: rgb(255 255 255 / 0.07);
     opacity: 0; pointer-events: none;
     transition: transform 300ms var(--ease), width 240ms var(--ease), opacity 160ms ease;
   }
@@ -323,7 +285,7 @@
     position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
     min-height: 54px; min-width: 0; gap: 5px; padding: 3px 0;
     color: var(--fg-2); font-size: 11px; font-weight: 500; line-height: 1.25;
-    border-radius: 15px; -webkit-tap-highlight-color: transparent;
+    border-radius: 13px; -webkit-tap-highlight-color: transparent;
     transition: color 160ms ease;
   }
   .mobile-nav-link > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -345,7 +307,7 @@
   .hdr-search { top: calc(var(--inset-t) + 2px); translate: none; }
   /* short landscape trades 6px of the edge pad for height */
   .mobile-nav { height: 56px; bottom: max(var(--inset-b), var(--edge-b) - 4px); border-radius: 18px; padding: 3px; }
-  .mobile-nav-pill { height: 50px; top: 3px; border-radius: 15px; }
+  .mobile-nav-pill { height: 50px; top: 3px; border-radius: 13px; }
   .mobile-nav-link { min-height: 50px; gap: 2px; padding: 2px 0; }
   .mobile-nav-link .icon { width: 19px; height: 19px; }
   .outlet:not([data-feature="watch"]) > :not(.discover) { padding-bottom: calc(16px + var(--bottom-nav-h)); }
@@ -356,13 +318,12 @@
 /* immersive (Watch): no chrome at all */
 .app-immersive .hdr { display: none; }
 .app-immersive .outlet { overflow: hidden; }
-.outlet:not([data-feature="watch"]) > :not(.discover) { padding-top: calc(var(--hdr-offset) + 18px); }
+.outlet:not([data-feature="watch"]) > :not(.discover) { padding-top: calc(var(--hdr-offset) + 22px); }
 
-/* --------------------------------------------------------------- lock gate -- */
 .lock-gate { position: fixed; inset: 0; z-index: var(--z-lock); background: var(--void); display: grid; place-items: center; padding: 20px; transition: opacity 240ms var(--ease); }
 .lock-gate.out { opacity: 0; pointer-events: none; }
 .lock-card { width: min(340px, 100%); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
-.lock-logo { font-family: var(--display); font-size: 40px; letter-spacing: 0.02em; color: var(--accent); text-shadow: 0 2px 22px rgb(229 9 20 / 0.5); }
+.lock-logo { font-family: var(--display); font-size: 40px; letter-spacing: 0.02em; color: var(--accent); }
 .lock-title { font-family: var(--display); font-weight: 400; font-size: 26px; letter-spacing: var(--display-tracking); }
 .pin-msg { color: var(--fg-2); min-height: 20px; font-size: 13.5px; }
 .pin-dots { display: flex; gap: 12px; height: 16px; }
@@ -378,7 +339,6 @@
 .pin-del { font-size: 18px; }
 .lock-forgot { color: var(--fg-3); }
 
-/* ------------------------------------------------------------------ splash -- */
 .splash {
   position: fixed; inset: 0; z-index: var(--z-splash); background: var(--void);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
@@ -423,8 +383,6 @@
 [data-motion="reduce"] .splash-word { animation: none; }
 [data-motion="reduce"] .splash.out .splash-stage { animation: none; }
 
-
-/* ------------------------------------------------------------ a11y chrome -- */
 .skip-link {
   position: fixed; top: 10px; left: 10px; z-index: var(--z-splash);
   padding: 10px 16px; border-radius: var(--r-sm);
@@ -435,7 +393,6 @@
 
 :root:has(.app-immersive) { --bottom-nav-h: 0px; }
 
-/* Navigation's More sheet uses the existing menu behavior with clearer rhythm. */
 .navigation-menu.menu-sheet { background: #141416; border: 1px solid var(--line-strong); border-bottom: 0; border-radius: 22px 22px 0 0; padding: 8px 16px calc(16px + var(--inset-b)); }
 .navigation-menu .menu-title { font: 600 20px var(--font); text-transform: none; letter-spacing: -0.02em; padding: 14px 12px; color: var(--fg); }
 .navigation-menu .menu-item { min-height: 52px; gap: 14px; border-radius: 12px; padding-inline: 12px; }
@@ -448,9 +405,6 @@
 }
 [data-motion="reduce"] .hdr-pill, [data-motion="reduce"] .mobile-nav-pill { transition: none !important; }
 
-
-/* 320px phones: five dock cells leave ~58px each; 11px "Collections" does not
-   fit. Drop one step of type rather than truncate a destination to nonsense. */
 @media (max-width: 360px) {
   .mobile-nav { inset-inline: max(8px, var(--inset-l)) max(8px, var(--inset-r)); }
   .mobile-nav-link { font-size: 10px; gap: 3px; letter-spacing: -0.01em; }

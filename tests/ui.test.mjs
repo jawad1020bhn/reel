@@ -73,7 +73,12 @@ before(async () => {
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
   ].find(existsSync);
   assert.ok(executablePath, "Set IMPECCABLE_BROWSER=/path/to/chrome; puppeteer-core does not download a browser.");
-  browser = await puppeteer.launch({ executablePath, headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage", "--mute-audio", "--autoplay-policy=no-user-gesture-required"] });
+  /* Headless Chromium reports no pointing device at all, so `(hover: hover)` is
+     false even at a desktop viewport and the app correctly hides hover-only tile
+     metadata. Ask the blink settings for a hover-capable fine pointer so the
+     desktop tests exercise the desktop input model; phone contexts still set
+     data-touch="on" from maxTouchPoints and are unaffected. */
+  browser = await puppeteer.launch({ executablePath, headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage", "--mute-audio", "--autoplay-policy=no-user-gesture-required", "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4"] });
 });
 
 after(async () => {
@@ -477,7 +482,12 @@ test('numeric site gate fits desktop, mobile and short landscape with accessible
   await page.evaluate(() => {
     const site = XR.resolve('app.site');
     site.hint = () => '';
-    site.verify = async value => value === '001234';
+    /* The gate asks app.site.check for a full verdict ({ ok, reason, status }); the
+       one-argument verify() is a wrapper over it, so stubbing the verdict is what
+       exercises the gate's own error paths. */
+    site.check = async value => (value === '001234'
+      ? { ok: true, reason: null, status: null }
+      : { ok: false, reason: 'wrong', status: null });
     XR.resolve('shell.siteGate').show();
   });
   for (const [width, height] of [[1440, 900], [390, 844], [320, 568], [844, 390]]) {
@@ -536,7 +546,7 @@ test('site gate recovers from verification errors and asks again on every load',
   await open(page, 'discover');
   await page.evaluate(() => {
     const site = XR.resolve('app.site');
-    site.verify = async () => { throw new Error('offline'); };
+    site.check = async () => { throw new Error('offline'); };
     XR.resolve('shell.siteGate').show();
   });
   await page.type('.site-input', '001234');
@@ -544,7 +554,9 @@ test('site gate recovers from verification errors and asks again on every load',
   await page.waitForFunction(() => document.querySelector('.site-msg').textContent.includes("Couldn't check"));
   assert.equal(await page.$eval('.site-submit', el => el.disabled), false);
   await page.evaluate(() => {
-    XR.resolve('app.site').verify = async value => value === '001234';
+    XR.resolve('app.site').check = async value => (value === '001234'
+      ? { ok: true, reason: null, status: null }
+      : { ok: false, reason: 'wrong', status: null });
   });
   await page.click('.site-submit');
   await page.waitForFunction(() => !document.querySelector('.site-gate'));

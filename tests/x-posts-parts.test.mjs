@@ -32,8 +32,10 @@ function autoSource(files, { protocol = "https:" } = {}) {
     createElement: () => ({ remove() {} }),
     head: { appendChild: (s) => setTimeout(() => s.onerror(), 0) },
   };
+  const scriptSet = new Set();
+  const util = { isScriptLoaded: (src) => scriptSet.has(String(src).split("?")[0]), markScriptLoaded: (src) => scriptSet.add(String(src).split("?")[0]) };
   runInNewContext(read("src/infrastructure/datasources/index.js"), {
-    XR: { define: (_name, _deps, factory) => { api = factory(); } }, location: { protocol }, window, document, fetch, setTimeout, AbortSignal, console,
+    XR: { define: (_name, _deps, factory) => { api = factory(util); } }, location: { protocol }, window, document, fetch, setTimeout, AbortSignal, console,
   });
   return { api, requested };
 }
@@ -56,8 +58,10 @@ test("data source loads less-common export adapters on demand and only once", as
     createElement: () => ({ remove() {} }),
     head: { appendChild: (script) => { requested.push(script.src); setTimeout(() => { loaded.add(modules[script.src]); script.onload(); }, 0); } },
   };
+  const scriptSet = new Set();
+  const util = { isScriptLoaded: (src) => scriptSet.has(String(src).split("?")[0]), markScriptLoaded: (src) => scriptSet.add(String(src).split("?")[0]) };
   runInNewContext(read("src/infrastructure/datasources/index.js"), {
-    XR: { define: (_name, _deps, factory) => { api = factory(); }, has: (id) => loaded.has(id) },
+    XR: { define: (_name, _deps, factory) => { api = factory(util); }, has: (id) => loaded.has(id) },
     location: { protocol: "file:" }, window: { addEventListener() {}, removeEventListener() {} }, document, setTimeout, AbortSignal,
   });
   await api.ensureAdapters();

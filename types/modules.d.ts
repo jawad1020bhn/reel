@@ -30,6 +30,8 @@ interface UtilModule {
   debounce<A extends unknown[]>(fn: (...args: A) => void, ms: number): (...args: A) => void;
   throttle<A extends unknown[]>(fn: (...args: A) => void, ms: number): (...args: A) => void;
   uid(): string;
+  isScriptLoaded(src: string): boolean;
+  markScriptLoaded(src: string): void;
   seekCoalescer(apply: (t: number) => void, opts?: {
     frame?: (fn: () => void) => number;
     cancelFrame?: (h: number) => void;

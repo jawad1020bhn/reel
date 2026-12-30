@@ -47,16 +47,32 @@ XR.define("app.features", ["app.nav", "core.util"], function (nav: NavModule, ut
     return m;
   }
 
+  /* Scripts in flight, not just scripts finished. Two lazy features share a UI
+     module (ui/tiles.js serves both Discover and Library), and when both routes
+     are loading at once the second feature used to start a fresh <script> tag
+     before the first one had evaluated — the module then defined twice. The
+     first caller's promise is shared until the file has run. */
+  const loadingScripts = new Map<string, Promise<void>>();
   function loadScript(src: string): Promise<void> {
-    if (loadedScripts.has(src)) return Promise.resolve(undefined as void);
-    return new Promise((resolve, reject) => {
+    /* A classic script may only evaluate once (XR.define throws on a second
+       definition), and infra.datasources can have injected the same file for an
+       alternate-format adapter before this route was opened. One shared record
+       decides. */
+    if (loadedScripts.has(src) || util.isScriptLoaded(src)) return Promise.resolve(undefined as void);
+    const pending = loadingScripts.get(src);
+    if (pending) return pending;
+    const promise = new Promise<void>((resolve, reject) => {
       const script = document.createElement("script");
       script.src = src;
       script.async = true;
-      script.onload = () => { loadedScripts.add(src); script.remove(); resolve(); };
+      script.onload = () => { loadedScripts.add(src); util.markScriptLoaded(src); script.remove(); resolve(); };
       script.onerror = () => { script.remove(); reject(new Error(`Could not load ${src}`)); };
       document.head.appendChild(script);
     });
+    loadingScripts.set(src, promise);
+    const clear = (): void => { if (loadingScripts.get(src) === promise) loadingScripts.delete(src); };
+    promise.then(clear, clear);
+    return promise;
   }
 
   function loadStyle(href: string): Promise<void> {

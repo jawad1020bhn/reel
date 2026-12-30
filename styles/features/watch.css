@@ -2,9 +2,7 @@
 .watch { position: relative; width: 100%; height: 100%; min-height: 100%; background: #000; color: #fff; overflow: hidden; touch-action: manipulation; -webkit-user-select: none; user-select: none; outline: none; }
 .watch:fullscreen, .watch:-webkit-full-screen { width: 100vw; height: 100vh; height: 100dvh; background: #000; }
 .watch-track { position: absolute; inset: 0; }
-/* Pulled down out of the feed (first post, released downwards): the surface slides away
-   and the shell behind it is revealed, the way a sheet leaves. It is a transform on the
-   deck, not a route animation, so the back button and this gesture end in the same place. */
+
 .watch.is-leaving { transform: translate3d(0, 100%, 0); opacity: 0.4; transition: transform 240ms cubic-bezier(.32, .72, 0, 1), opacity 240ms var(--ease); will-change: transform; }
 @media (prefers-reduced-motion: reduce) { .watch.is-leaving { transition: opacity 120ms linear; transform: none; } }
 .watch-track.bounce .cell.is-active { animation: edge-nudge 260ms var(--ease-soft); }
@@ -12,32 +10,18 @@
 
 /* cells */
 .cell { position: absolute; inset: 0; transition: transform var(--watch-settle, 300ms) cubic-bezier(.22, 1, .36, 1); background: #000; overflow: hidden; }
-/* The swipe moves a cell at a time, so all three mounted cells used to be promised a
-   layer for the whole session — three full-screen texture layers, which on a phone is
-   most of the decoder's budget spent on surfaces that are `visibility: hidden`.
-   The layer is now asked for only where the transform is actually in flight: the cell on
-   screen, and any cell while a drag is live (the drag moves every cell). Reduced motion
-   keeps the transition, so the promise stays too. */
+
 .cell.is-active { will-change: transform; }
 .watch-track.is-dragging .cell { will-change: transform; }
 @media (prefers-reduced-motion: reduce) { .cell.is-active, .watch-track.is-dragging .cell { will-change: auto; } }
 .cell.no-anim, .watch-track.is-dragging .cell { transition: none; }
-/* A feed keeps three cells mounted and shows one, and every cell is
-   position:absolute + inset:0 — so a cell's size never depends on its contents
-   and there is nothing for a size guess to save. `contain-intrinsic-size` here
-   was a mistake of mine: a cell that is off-screen but still measured became a
-   100dvh box with its own paint, so a neighbour's bar and top chrome showed
-   through the clip that was playing. The real win is not painting them at all,
-   and it needs no containment: */
+
 .cell:not(.is-active) { visibility: hidden; }
-/* The active cell wins the stack outright, so no neighbour can ever cover it
-   mid-swipe (the cells are absolutely positioned siblings). */
+
 .cell.is-active { z-index: 1; visibility: visible; }
 .cell-stage { position: absolute; inset: 0; display: grid; place-items: center; touch-action: none; }
 .cell-bg { position: absolute; inset: -30px; background-size: cover; background-position: center; filter: blur(40px) brightness(0.45) saturate(1.3); transform: scale(1.1); opacity: 0; transition: opacity 400ms var(--ease); }
-/* The letterbox fill. Under `contain` this blurred, dimmed copy of the clip's own poster
-   sits behind it, so a landscape video is framed by its own colours instead of black —
-   and it is one static image at 300px, not a second video pipeline. */
+
 .cell[data-fit="contain"] .cell-bg { opacity: 1; }
 .cell-fit { position: absolute; inset: 0; }
 .cell-video, .cell-img { width: 100%; height: 100%; object-fit: contain; background: transparent; }
@@ -55,18 +39,12 @@
 .chrome-hidden .watch-side, .chrome-hidden .watch-top, .chrome-hidden .cell-bar, .chrome-hidden .watch-arrows { opacity: 0; pointer-events: none; }
 .watch-side, .watch-top, .cell-bar, .watch-arrows { transition: opacity 250ms var(--ease); }
 
-/* Inspecting a still: the photo is transformed by ui.zoomGesture (pinch,
-   double-tap, pan). While it is zoomed the feed's chrome stands down, exactly as
-   the Viewer's does, so nothing sits between the finger and the pixels. */
 .cell-img.is-zoomed { transition: none; cursor: zoom-out; will-change: transform; }
 .cell.is-zoomed .cell-bar,
 .cell.is-zoomed .cell-gradient,
 .cell.is-zoomed .cell-pauseglyph { opacity: 0; pointer-events: none; transition: opacity 160ms var(--ease); }
 .cell.is-zoomed .cell-bg { opacity: 0; }
 
-/* Playback bar: the shared transport (styles/components.css) skinned for the feed.
-   Only the placement and the feed's own gestures live here; the control itself has
-   one stylesheet for Watch and the Viewer alike. */
 .cell-bar {
   position: absolute; inset-inline: 0; bottom: 0; z-index: 4;
   padding: 4px max(12px, var(--inset-r)) calc(4px + var(--inset-b)) max(12px, var(--inset-l));
@@ -76,7 +54,7 @@
 .cell-bar .transport-scrub::before { inset-inline: 6px; max-width: calc(100% - 12px); }
 .cell-bar .transport-buffer, .cell-bar .transport-fill { left: 6px; max-width: calc(100% - 12px); }
 /* Autoplay sound is an explicit action, never a hidden requirement. */
-/* Touch-only double-tap feedback, clamped away from the viewport edges. */
+
 .watch-seekflash { position: absolute; z-index: 7; pointer-events: none; opacity: 0; padding: 10px 18px; border-radius: var(--r-pill); background: rgb(10 10 13 / 0.85); color: #fff; font-family: var(--mono); font-size: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; transform: translate(-50%, -50%); }
 .watch-seekflash.pop { animation: seekflash-pop 700ms var(--ease) both; }
 @keyframes seekflash-pop { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.9); } 16%, 68% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1); } }
@@ -84,8 +62,7 @@
 @media (prefers-reduced-motion: reduce) { .watch-seekflash.pop { animation: none; opacity: 1; } }
 
 /* carousel */
-/* an album is a horizontal scroller: the axis has to reach the browser, or the
-   snap points are unreachable with a thumb (M-01) */
+
 .carousel { position: absolute; inset: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; touch-action: pan-x; }
 .watch.is-carousel-dragging .carousel { scroll-snap-type: none; }
 .carousel::-webkit-scrollbar { display: none; }
@@ -114,12 +91,9 @@
 .watch-side { position: absolute; right: 12px; bottom: 90px; z-index: 5; display: flex; flex-direction: column; gap: 14px; align-items: center; }
 .side-btn { display: flex; flex-direction: column; align-items: center; gap: 3px; color: #fff; filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.5)); transition: opacity 120ms var(--ease-soft); }
 .side-btn:hover { transform: scale(1.08); }
-/* Pressed: colour only. A 6% squeeze here is visible as a wobble in the clip
-   playing behind it, which is the one thing the chrome must never do. */
+
 .side-btn:active { opacity: 0.72; }
-/* A save has to be legible at a glance: the icon fills, turns the accent and gets its own
-   ring. Colour alone is not the signal — the fill and `aria-pressed` carry it for anyone
-   who cannot see the colour. */
+
 .side-save .icon { transition: color 160ms var(--ease), transform 220ms var(--ease); }
 .side-save.is-on { color: var(--accent); }
 .side-save.is-on .icon { transform: scale(1.06); filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 55%, transparent)); }
@@ -146,7 +120,6 @@
 .watch-heart.pop { animation: heart-pop 800ms var(--ease); }
 @keyframes heart-pop { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3); } 20% { opacity: 1; transform: translate(-50%, -50%) scale(1.15) rotate(-8deg); } 45% { transform: translate(-50%, -50%) scale(1) rotate(4deg); } 100% { opacity: 0; transform: translate(-50%, -80%) scale(1.1); } }
 
-/* up-next chip: a quiet glass pill above the caption (desktop + touch) */
 .watch-upnext {
   position: absolute; left: 16px; bottom: 104px; z-index: 4;
   display: none; align-items: center; gap: 10px; max-width: 320px;
@@ -197,7 +170,6 @@
 .cell-unplayable-actions .btn:last-child:hover { background: rgb(255 255 255 / 0.06); color: var(--fg); }
 .cell-unplayable-actions .btn:last-child .icon { color: rgb(255 255 255 / 0.55); }
 
-/* Reddit silent-video path: the audio track is blocked, playback continues muted */
 .cell-quiet {
   position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 3;
   display: none; align-items: center; gap: 7px; padding: 7px 14px;
@@ -209,7 +181,6 @@
 .cell-quiet:hover { background: rgb(32 32 36 / 0.95); color: #fff; }
 .cell-quiet .icon { color: var(--amber); flex: none; }
 
-
 /* end card */
 .cell-end { display: grid; place-items: center; background: radial-gradient(60% 60% at 50% 40%, hsl(var(--accent-h) 60% 20%), #000); }
 .end-card { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px; }
@@ -217,7 +188,6 @@
 .end-card h2 { font-size: 24px; font-weight: 900; letter-spacing: -0.02em; }
 .end-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
 
-/* desktop: keep the stage column centred, meta under it on wide screens */
 @media (min-width: 900px) {
   .cell-bar { padding: 10px 28px 10px; }
   .watch-side { right: 24px; bottom: 110px; }
@@ -225,14 +195,11 @@
   .carousel-next { right: 100px; }
 }
 @media (max-width: 899px) {
-  /* mobile: no up/down arrows — the feed is swiped (keyboard ↑/↓ still work) */
+  
   .watch-arrows { display: none; }
-  /* edge-to-edge: the bar draws under the home indicator and pads itself out
-     of it, rather than sitting above it and leaving a black band */
+  
   .cell-bar { bottom: 0; padding: 8px 12px calc(6px + var(--inset-b)); }
-  /* An album's dots and counter are positioned against the cell, so at top:14px
-     they land inside the header row — on top of the deck name and the counter.
-     On a phone they belong below the header band (60px + the notch). */
+  
   .carousel-dots { top: calc(60px + var(--inset-t)); }
   .carousel-counter { top: calc(60px + var(--inset-t)); }
   .watch-side { bottom: calc(58px + var(--inset-b)); gap: 10px; }
@@ -249,14 +216,13 @@
   .watch-upnext img, .watch-upnext .icon { width: 34px; height: 34px; }
   .upnext-text i { font-size: 11px; letter-spacing: 0.1em; }
   .upnext-text b { font-size: 12px; }
-  /* the unplayable card keeps the desktop cap: a full-width card on a phone
-     reads as a page, not as a state of the video */
+  
   .cell-unplayable { position: absolute; inset: auto; left: 50%; top: 46%; transform: translate(-50%, -50%); width: min(520px, calc(100% - 28px)); padding: 22px 18px; }
   .cell-unplayable p { font-size: 14px; max-width: 30ch; }
   .cell-unplayable-actions { gap: 7px; max-width: none; }
   .cell-unplayable-actions .btn { height: 42px; font-size: 14.5px; }
 }
-/* landscape phone: 390px tall is not enough for a stacked card + a side rail */
+
 @media (max-height: 520px) and (orientation: landscape) {
   .cell-unplayable { top: 50%; width: min(520px, calc(100% - 116px)); padding: 14px 16px; gap: 8px; }
   .cell-unplayable > .icon { width: 26px; height: 26px; }
@@ -275,9 +241,7 @@
 }
 /* caption & details card (rail "Info") */
 .watch-info-card {
-  /* README.md §5: content the user must read is content they must be able to
-     scroll. The card is inside a `touch-action: none` stage, so without its own
-     axis a long caption is simply unreachable on a phone. */
+  
   touch-action: pan-y; overscroll-behavior-y: contain;
   position: absolute;
   left: 16px;
@@ -303,7 +267,7 @@
 .wi-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; font-size: 12.5px; color: rgb(255 255 255 / 0.65); }
 .wi-head b { color: #fff; }
 .wi-close { color: #fff; }
-/* account circle moved here from the side rail: avatar + name/handle → profile */
+
 .wi-creator { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 12px; padding: 8px 10px; border: 1px solid rgb(255 255 255 / 0.1); border-radius: var(--r-lg); background: rgb(255 255 255 / 0.05); color: #fff; text-align: left; cursor: pointer; }
 .wi-creator:hover { background: rgb(255 255 255 / 0.1); }
 .wi-creator-avatar { display: block; flex: none; border-radius: 50%; overflow: hidden; }
@@ -372,12 +336,10 @@
   .cell-bar .transport-sep, .cell-bar .transport-dur { display: none; }
   .cell-bar { gap: 4px; }
 }
-/* When playback fails the recovery actions own the surface. Sound controls
-   have no purpose here, and must not cover the recovery card on short phones. */
+
 .watch:has(.cell.is-active.is-unplayable) .watch-side { display: none; }
 
 .watch:has(.cell-end.is-active) .watch-side, .watch:has(.cell-end.is-active) .watch-upnext { display: none; }
-
 
 /* Touch devices: hover is not a state the user can enter or leave. */
 @media (hover: none) {
@@ -389,21 +351,14 @@
   .cell-unplayable-actions .btn:last-child:hover { background: transparent; }
 }
 
-/* Feedback is per selected media, including failed photos in mixed albums. */
 .cell.has-media-feedback .cell-pauseglyph { display: none; }
 .cell .media-feedback.cell-unplayable { z-index: 6; }
 .cell .media-feedback-actions .btn { min-height: 44px; }
 
-/* Cover a newly activated video until its first presented frame; no loading fade. */
 .cell-frame-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
 .cell[data-fit="cover"] .cell-frame-poster { object-fit: cover; }
 .cell-frame-poster[hidden] { display: none; }
 
-/* ---------------------------------------------------------------- video pool --
-   Pooled <video> elements live in #video-pool, in the document but out of flow.
-   They must stay in the document: a detached <video> can be garbage collected and
-   iPadOS has historically refused to decode off-document media. They must be
-   invisible: a paused warm decoder must never paint a stale frame anywhere. */
 #video-pool {
   position: fixed; left: 0; top: 0; width: 1px; height: 1px;
   overflow: hidden; opacity: 0; pointer-events: none; z-index: -1;
@@ -411,6 +366,4 @@
 }
 .pool-video { width: 1px !important; height: 1px !important; opacity: 0; }
 
-/* A cell that received a warm element: suppress the "starting from nothing" look,
-   because there is nothing to start — the frame is already decoded. */
 .cell.is-pooled .cell-frame-poster { transition: opacity var(--dur-1) linear; }

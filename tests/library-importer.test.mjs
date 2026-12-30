@@ -124,7 +124,9 @@ test("deleting the final post leaves a valid empty imported library on the next 
 function sourcePort({ protocol = "https:", shipped = ["old"], fetch }) {
   let api;
   const code = readFileSync(new URL("../src/infrastructure/datasources/index.js", import.meta.url), "utf8");
-  runInNewContext(code, { XR: { define: (_name, _deps, factory) => { api = factory(); } }, location: { protocol }, window: { XREELS_DELETED_IDS: shipped }, fetch, AbortSignal });
+  const scriptSet = new Set();
+  const util = { isScriptLoaded: (src) => scriptSet.has(String(src).split("?")[0]), markScriptLoaded: (src) => scriptSet.add(String(src).split("?")[0]) };
+  runInNewContext(code, { XR: { define: (_name, _deps, factory) => { api = factory(util); } }, location: { protocol }, window: { XREELS_DELETED_IDS: shipped }, fetch, AbortSignal });
   return api;
 }
 

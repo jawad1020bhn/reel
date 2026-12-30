@@ -175,6 +175,15 @@ its build output, so the page runs with no toolchain at all.
 - **Haptics are punctuation, not punctuation-per-tap.** Only a committed,
   deliberate action buzzes: a saved post (15ms), a landed swipe (8ms), the pill
   arming (8ms). Never the *release* of a gesture that already buzzed on arming.
+- **Chrome v2 (this pass).** The header is a Bebas wordmark on a flat crimson slate
+  (no glow) and the desktop nav is bare text with one sliding crimson underline —
+  no pill tray. The phone app bar keeps the wordmark until content moves, then
+  swaps it for the page name; the dock is a film strip (`#0e0e10`, 18px, one
+  moving surface, a crimson tick on the active tab). Discover's phone hero is
+  edge-to-edge artwork (`clamp(300px, 58svh, 540px)`) with the slate chip on the
+  picture; shelves always name their cards in a one-line caption under the frame
+  (hover overlay is dropped there, the title is not). Panels and dialogs sit on
+  `--panel` at 14–20px; surfaces are `--void → --bg → --panel → --screen`.
 - Accessibility is not optional: `prefers-reduced-motion`, keyboard operation,
   WCAG AA on text over media (scrims are part of the system), `aria-label` on
   every icon-only control, visible focus ring (one focus language).
