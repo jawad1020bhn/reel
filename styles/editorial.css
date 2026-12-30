@@ -1,43 +1,40 @@
-/* editorial.css — the cinematic layer for Discover: full-bleed billboard with double
-   vignette, Bebas title treatment, pill CTAs, ranked Top-10 numerals, and the
-   quiet crimson-hairline footer. Loaded after components; only re-skins + adds. */
+/* editorial.css — the cinema layer for Discover (edition 03): a full-bleed screening
+   frame, Bebas titles, mono slates, ranked Top-10 numerals, and a ruled footer. */
 
-/* ------------------------------------------------------------- billboard -- */
 .discover { padding: 0 0 26px; }
 
+/* ------------------------------------------------------------- billboard -- */
 .billboard {
   position: relative;
-  padding: calc(var(--hdr-offset) + 8px) var(--gutter) 26px;
+  padding: calc(var(--hdr-offset) + 12px) var(--gutter) 26px;
   background:
-    linear-gradient(180deg, var(--dom, #0c0f13) 0%, var(--dom, #0c0f13) 58%, var(--bg) 100%);
+    linear-gradient(180deg, var(--dom, #0b0a0c) 0%, var(--dom, #0b0a0c) 58%, var(--bg) 100%);
   transition: background 600ms var(--ease-soft);
 }
 .billboard-frame {
-  position: relative; height: var(--hero-h); border-radius: var(--r-xl); overflow: hidden;
+  position: relative; height: var(--hero-h); border-radius: var(--r-lg); overflow: hidden;
   background: var(--screen); isolation: isolate;
-  box-shadow: 0 24px 70px rgb(0 0 0 / 0.5), inset 0 0 0 1px rgb(255 255 255 / 0.07);
+  box-shadow: 0 24px 70px rgb(0 0 0 / 0.5), inset 0 0 0 1px var(--line);
 }
 .billboard-art, .billboard-video {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
-  filter: saturate(1.08) brightness(1.05);
+  filter: saturate(1.06) brightness(1.02);
   transform: scale(1.04); animation: art-drift 26s ease-in-out infinite alternate;
 }
 .billboard-art, .bb-mobile-art { opacity: 0; transition: opacity 600ms var(--ease-soft); }
 .billboard-art.is-loaded, .bb-mobile-art.is-loaded { opacity: 1; }
-/* the hero's black frame holds a sheen until the poster decodes */
 .billboard-frame:has(.billboard-art:not(.is-loaded)),
 .bb-mobile-card:has(.bb-mobile-art:not(.is-loaded)) {
-  background: linear-gradient(100deg, var(--bg-1) 40%, #1d1d21 50%, var(--bg-1) 60%) 0 0 / 240% 100%;
+  background: linear-gradient(100deg, var(--bg-1) 40%, var(--bg-3) 50%, var(--bg-1) 60%) 0 0 / 240% 100%;
   animation: media-sheen 1.4s linear infinite;
 }
 @keyframes art-drift { from { transform: scale(1.04) translateX(0); } to { transform: scale(1.1) translateX(-1.6%); } }
 [data-motion="reduce"] .billboard-art, [data-motion="reduce"] .billboard-video { animation: none; }
 
-/* the two scrims that make white text safe on any artwork */
-.billboard-scrim-x { position: absolute; inset: 0; z-index: 2; background: linear-gradient(90deg, rgb(0 0 0 / 0.78) 0%, rgb(0 0 0 / 0.38) 44%, transparent 70%); }
+.billboard-scrim-x { position: absolute; inset: 0; z-index: 2; background: linear-gradient(90deg, rgb(5 5 6 / 0.8) 0%, rgb(5 5 6 / 0.38) 44%, transparent 70%); }
 .billboard-vignette {
   position: absolute; inset-inline: 0; bottom: 0; height: 70%; z-index: 3;
-  background: linear-gradient(transparent 0%, rgb(24 24 27 / 0.2) 35%, rgb(24 24 27 / 0.55) 62%, rgb(24 24 27 / 0.92) 88%, rgb(24 24 27) 100%);
+  background: linear-gradient(transparent 0%, rgb(11 10 12 / 0.2) 35%, rgb(11 10 12 / 0.55) 62%, rgb(11 10 12 / 0.92) 88%, rgb(11 10 12) 100%);
 }
 
 .billboard-content {
@@ -45,7 +42,6 @@
   align-items: flex-start; justify-content: flex-end; gap: 14px;
   padding: 0 4% 4.2% 3.2%; max-width: 62%;
 }
-/* entrance choreography: the spotlight copy settles in, bottom-up, after the bill */
 .billboard-content > * { animation: bb-in 640ms var(--ease) both; }
 .billboard-content > *:nth-child(1) { animation-delay: 90ms; }
 .billboard-content > *:nth-child(2) { animation-delay: 150ms; }
@@ -54,96 +50,88 @@
 .billboard-content > *:nth-child(5) { animation-delay: 330ms; }
 .billboard-content > *:nth-child(6) { animation-delay: 390ms; }
 @keyframes bb-in { from { opacity: 0; transform: translateY(16px); } }
-/* a slate marker, not an eyebrow: sits in the frame corner like a clapperboard label */
 .billboard-slate {
-  position: absolute; z-index: 6; left: 22px; top: 20px; margin: 0;
-  display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px;
-  border-radius: var(--r-pill); background: rgb(8 8 10 / 0.6);
-  border: 1px solid rgb(255 255 255 / 0.16);
-  font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: 0.16em;
-  text-transform: uppercase; color: #fff;
+  position: absolute; z-index: 6; left: 20px; top: 18px; margin: 0;
+  display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px;
+  border-radius: var(--r-pill); background: rgb(5 5 6 / 0.66);
+  border: 1px solid var(--line-strong);
+  font-family: var(--mono); font-size: 10px; font-weight: 600; letter-spacing: 0.18em;
+  text-transform: uppercase; color: var(--fg);
   animation: bb-in 520ms var(--ease) both;
 }
 .billboard-slate i { font-style: normal; opacity: 0.4; }
 .billboard-slate-soft { color: var(--fg-1); }
 .billboard-slate-dot {
   width: 5px; height: 5px; border-radius: 50%; background: var(--accent); flex: none;
-  box-shadow: 0 0 0 3px rgb(229 9 20 / 0.18);
+  box-shadow: 0 0 0 3px rgb(224 27 51 / 0.2);
 }
 @media (max-width: 767px) { .billboard-slate { display: none; } }
 .billboard-title {
-  font-family: var(--display); font-weight: 400; text-wrap: balance;
-  font-size: clamp(40px, 5.6vw, 82px); line-height: 0.92; letter-spacing: 0.01em;
-  color: #fff; text-shadow: 2px 2px 8px rgb(0 0 0 / 0.55);
+  font-family: var(--display); font-weight: 400; text-wrap: balance; text-transform: uppercase;
+  font-size: clamp(40px, 5.6vw, 82px); line-height: 0.92; letter-spacing: 0.012em;
+  color: var(--fg); text-shadow: 2px 2px 10px rgb(0 0 0 / 0.55);
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
   overflow-wrap: anywhere;
 }
 .billboard-meta {
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  font-size: clamp(13px, 1.05vw, 15px); font-weight: 500; color: #fff;
+  font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg-1);
   text-shadow: 1px 1px 4px rgb(0 0 0 / 0.65);
 }
-.billboard-meta b { font-weight: 700; }
+.billboard-meta b { font-weight: 700; color: var(--fg); }
 .billboard-meta .dot { color: var(--accent); font-size: 1.05em; line-height: 1; }
 .billboard-meta .icon { margin-right: 3px; opacity: 0.8; }
 .billboard-likes { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
 .billboard-desc-wrap { max-width: 52ch; }
 .billboard-desc {
-  font-size: clamp(13.5px, 1vw, 15px); line-height: 1.4; color: rgb(255 255 255 / 0.92);
+  font-size: clamp(13.5px, 1vw, 15px); line-height: 1.45; color: var(--fg-1);
   text-shadow: 1px 1px 3px rgb(0 0 0 / 0.6);
   max-height: 300px; overflow: hidden;
 }
 .billboard-more {
-  display: inline; font-weight: 700; font-size: inherit; color: #fff;
+  display: inline; font-weight: 700; font-size: inherit; color: var(--fg);
   text-decoration: underline; text-underline-offset: 3px; text-shadow: 1px 1px 3px rgb(0 0 0 / 0.6);
 }
-.billboard-more:hover { color: rgb(255 255 255 / 0.75); }
+.billboard-more:hover { color: rgb(242 237 228 / 0.75); }
 .billboard-actions { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
-.billboard-actions .btn { height: 46px; padding: 0 26px; font-size: 15.5px; }
+.billboard-actions .btn { height: 46px; padding: 0 24px; font-size: 11.5px; letter-spacing: 0.12em; }
 .billboard-actions .btn-glass { font-weight: 600; }
-.billboard-actions .btn.billboard-star { width: 46px; padding: 0; border-radius: 50%; background: rgb(42 42 42 / 0.55); border: 2px solid rgb(255 255 255 / 0.5); }
-.billboard-actions .btn.billboard-star:hover { background: rgb(42 42 42 / 0.8); border-color: #fff; }
+.billboard-actions .btn.billboard-star { width: 46px; padding: 0; border-radius: 50%; background: rgb(11 10 12 / 0.5); border: 1px solid rgb(242 237 228 / 0.5); }
+.billboard-actions .btn.billboard-star:hover { background: rgb(26 25 30 / 0.8); border-color: var(--fg); }
 
-/* callout + trailer mute */
 .billboard-callout {
   position: absolute; right: 3.2%; bottom: 4.2%; z-index: 6;
-  display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px;
-  border-radius: var(--r-xs); background: rgb(0 0 0 / 0.72);
-  font-size: 13px; font-weight: 500; color: #fff;
+  display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 12px;
+  border-radius: var(--r-sm); background: rgb(5 5 6 / 0.74);
+  font-family: var(--mono); font-size: 10px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg);
 }
-.billboard-callout .icon { color: rgb(255 255 255 / 0.55); }
+.billboard-callout .icon { color: var(--fg-3); }
 .billboard-mute {
   position: absolute; right: 3.2%; top: 4.2%; z-index: 6;
-  width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: #fff;
-  background: rgb(42 42 42 / 0.5); border: 2px solid rgb(255 255 255 / 0.55);
-
+  width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--fg);
+  background: rgb(11 10 12 / 0.5); border: 1px solid rgb(242 237 228 / 0.5);
   transition: background var(--dur) var(--ease-soft), border-color var(--dur) var(--ease-soft);
 }
-.billboard-mute:hover { background: rgb(42 42 42 / 0.82); border-color: #fff; }
+.billboard-mute:hover { background: rgb(26 25 30 / 0.82); border-color: var(--fg); }
 
-/* mobile billboard: the artwork leads, but the first shelf is within reach */
+/* mobile billboard: the artwork leads, the first shelf stays within reach */
 .bb-mobile { display: none; }
 @media (max-width: 767px) {
-  /* the phone hero is the screen: artwork runs under the app bar and off both edges */
   .billboard { padding: 0; background: transparent; }
   .billboard-frame { display: none; }
   .bb-mobile { display: flex; flex-direction: column; }
-  /* vh first, svh second: an engine without svh drops that declaration and the
-     card would have NO height — its children are absolute, so the whole hero
-     collapsed to nothing. The fallback is what keeps it on screen. */
-  .bb-mobile-card { position: relative; height: clamp(300px, 58vh, 540px); height: clamp(300px, 58svh, 540px); border-radius: 0 0 18px 18px; overflow: hidden; background: var(--screen); box-shadow: 0 18px 44px rgb(0 0 0 / 0.5); }
+  .bb-mobile-card { position: relative; height: clamp(300px, 58vh, 540px); height: clamp(300px, 58svh, 540px); border-radius: 0 0 20px 20px; overflow: hidden; background: var(--screen); box-shadow: 0 18px 44px rgb(0 0 0 / 0.5); }
   .bb-mobile-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .bb-mobile-scrim { position: absolute; inset: 0; background: linear-gradient(transparent 34%, rgb(0 0 0 / 0.5) 54%, rgb(0 0 0 / 0.94) 100%); }
+  .bb-mobile-scrim { position: absolute; inset: 0; background: linear-gradient(transparent 30%, rgb(5 5 6 / 0.5) 52%, rgb(5 5 6 / 0.95) 100%); }
   .bb-mobile-info { position: absolute; inset-inline: 0; bottom: 0; padding: 20px var(--gutter) 20px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; text-align: left; }
-  .bb-mobile-title { font-family: var(--display); font-weight: 400; font-size: clamp(30px, 9vw, 42px); line-height: 1.04; letter-spacing: var(--display-tracking); color: #fff; text-shadow: 0 2px 10px rgb(0 0 0 / 0.6); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-wrap: balance; overflow-wrap: anywhere; }
-  .bb-mobile-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 500; color: #fff; text-shadow: 1px 1px 4px rgb(0 0 0 / 0.65); }
+  .bb-mobile-title { font-family: var(--display); font-weight: 400; font-size: clamp(30px, 9vw, 42px); line-height: 1.04; letter-spacing: 0.012em; text-transform: uppercase; color: var(--fg); text-shadow: 0 2px 10px rgb(0 0 0 / 0.6); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-wrap: balance; overflow-wrap: anywhere; }
+  .bb-mobile-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; font-family: var(--mono); font-size: 10.5px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg-1); text-shadow: 1px 1px 4px rgb(0 0 0 / 0.65); }
   .bb-mobile-meta .dot { color: var(--accent); }
-  .bb-mobile-desc { font-size: 13px; line-height: 1.45; color: rgb(255 255 255 / 0.86); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+  .bb-mobile-desc { font-size: 13px; line-height: 1.45; color: var(--fg-1); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
   .bb-mobile-actions { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 4px; }
-  .bb-mobile-actions .btn-light { flex: 1; min-height: 48px; font-size: 15px; font-weight: 700; }
-  .bb-mobile-actions .bb-mobile-details { flex: none; width: 48px; height: 48px; background: rgb(10 10 13 / 0.72); border: 1px solid rgb(255 255 255 / 0.3); }
-  /* the slate moves onto the phone hero: same clapperboard label, above the title */
-  .billboard .billboard-slate { display: inline-flex; top: calc(var(--inset-t) + 64px); left: var(--gutter); }
+  .bb-mobile-actions .btn-light { flex: 1; min-height: 48px; font-size: 11.5px; letter-spacing: 0.14em; }
+  .bb-mobile-actions .bb-mobile-details { flex: none; width: 48px; height: 48px; background: rgb(11 10 12 / 0.72); border: 1px solid var(--line-strong); }
+  .billboard .billboard-slate { display: inline-flex; top: calc(var(--inset-t) + 62px); left: var(--gutter); }
 }
 @media (max-height: 520px) and (orientation: landscape) {
   .billboard-frame { height: 300px; }
@@ -161,12 +149,12 @@
   width: 142px; display: flex; align-items: flex-end; justify-content: flex-end;
   font-family: var(--display); font-weight: 400; font-size: 224px; line-height: 0.74;
   letter-spacing: -0.01em; pointer-events: none;
-  color: rgb(255 255 255 / 0.34); -webkit-text-fill-color: currentColor;
+  color: rgb(242 237 228 / 0.2); -webkit-text-fill-color: currentColor;
 }
 .rank-num[data-tone="1"] { color: var(--accent); }
-.rank-num[data-tone="2"] { color: rgb(255 255 255 / 0.46); }
+.rank-num[data-tone="2"] { color: rgb(242 237 228 / 0.34); }
 .rank-tile { position: relative; z-index: 1; margin-left: auto; width: 168px; height: 250px; }
-.rank-tile .tile-media { aspect-ratio: auto; height: 250px; border-radius: var(--r-lg); }
+.rank-tile .tile-media { aspect-ratio: auto; height: 250px; border-radius: var(--r-md); }
 @media (max-width: 767px) {
   .rank-card { height: 190px; }
   .rank-num { font-size: 150px; width: 96px; left: -2px; }
@@ -176,16 +164,15 @@
 
 /* --------------------------------------------------------------- footer -- */
 .foot { margin-top: 34px; background: var(--footer); border-top: 1px solid var(--line); }
-.foot-hairline { height: 2px; background: linear-gradient(to right, transparent, rgb(229 9 20 / 0.6), transparent); }
+.foot-hairline { height: 2px; background: linear-gradient(to right, transparent, rgb(224 27 51 / 0.6), transparent); }
 .foot-in { padding: 26px var(--gutter) 30px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
-.foot-brand { display: inline-flex; align-items: center; gap: 8px; font-family: var(--display); font-weight: var(--display-weight); font-size: 28px; letter-spacing: 0.045em; line-height: 1; text-transform: lowercase; }
+.foot-brand { display: inline-flex; align-items: center; gap: 8px; font-family: var(--display); font-weight: var(--display-weight); font-size: 28px; letter-spacing: 0.08em; line-height: 1; text-transform: uppercase; }
 .foot-brand .icon { color: var(--accent); width: 18px; height: 18px; }
 .foot-word { color: var(--fg); }
 .foot-word-rest { color: var(--fg); margin-left: 1px; }
-.foot-meta { font-size: 12.5px; color: var(--fg-2); }
-.foot-note { max-width: 560px; font-size: 11.5px; line-height: 1.5; color: rgb(255 255 255 / 0.55); }
-.foot-copy { font-size: 11px; color: rgb(255 255 255 / 0.55); }
-.foot-copy::before { content: ""; display: block; width: 44px; height: 1px; margin: 12px auto 10px; background: linear-gradient(to right, transparent, rgb(229 9 20 / 0.5), transparent); }
+.foot-meta { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--fg-2); }
+.foot-note { max-width: 560px; font-size: 11.5px; line-height: 1.5; color: var(--fg-3); }
+.foot-copy { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg-3); }
+.foot-copy::before { content: ""; display: block; width: 44px; height: 1px; margin: 12px auto 10px; background: linear-gradient(to right, transparent, rgb(224 27 51 / 0.5), transparent); }
 
-/* ------------------------------------------------- shared page cosmetics -- */
 .empty .icon { opacity: 0.6; }
