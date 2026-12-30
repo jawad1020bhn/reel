@@ -1,8 +1,9 @@
-/* features.discover — the home screen: a cinematic billboard (spotlight post as a
-   full-bleed hero with double vignette, Bebas title treatment, pill CTAs), the
-   "Just watched" strip (the visit log, newest first), editorial rails (incl. the
-   ranked Top-10 row with giant gradient numerals) and a quiet footer. */
-XR.define("features.discover", ["ui.dom", "ui.icons", "ui.widgets", "ui.rail", "ui.tiles", "ui.postMenu", "ui.keys", "ui.pullToShuffle", "app.ports.platform", "app.catalog", "app.activity", "app.actions", "app.prefs", "app.media", "app.nav", "core.query.engine", "core.events", "core.domain.events", "core.util", "core.i18n"], function (dom, icons, W, railUI, tiles, postMenu, keys, pullToShuffle, platform, catalog, activity, actions, prefs, media, nav, engine, events, EV, util, i18n) {
+/* features.discover — the home screen: a pulse header (greeting-scale type,
+   library pulse stats), a bento hero (spotlight feature + two stacked picks,
+   ambient-tinted from the artwork), the "Just watched" strip, shelves with
+   sentence-case titles incl. the ranked shelf with oversized outline numerals,
+   and a quiet footer. */
+XR.define("features.discover", ["ui.dom", "ui.icons", "ui.widgets", "ui.rail", "ui.tiles", "ui.postMenu", "ui.keys", "ui.pullToShuffle", "app.ports.platform", "app.catalog", "app.activity", "app.actions", "app.prefs", "app.media", "app.nav", "core.query.engine", "core.display.ambient", "core.events", "core.domain.events", "core.util", "core.i18n"], function (dom, icons, W, railUI, tiles, postMenu, keys, pullToShuffle, platform, catalog, activity, actions, prefs, media, nav, engine, Ambient, events, EV, util, i18n) {
   "use strict";
   const t = i18n.t;
   const h = dom.h;
@@ -39,7 +40,11 @@ XR.define("features.discover", ["ui.dom", "ui.icons", "ui.widgets", "ui.rail", "
     const page = h("div.discover");
     const seed = sessionSeed();
     const spot = catalog.spotlight({ seed });
-    if (spot) page.appendChild(billboard(spot));
+    page.appendChild(pulseHeader(stats));
+    if (spot) {
+      const picks = pickPosts(spot);
+      page.appendChild(h("section.bento-hero", billboard(spot), picks.length ? h("aside.pulse-picks", { "aria-label": t("Today's picks") }, picks.map((p) => pickCard(p))) : null));
+    }
     const built = catalog.buildRails({ limit: 24, seed });
     /* The log first, when there is one: "what I just watched" is the most personal
            row on the page, and it is the only one the rails cannot build — they read
@@ -50,6 +55,36 @@ XR.define("features.discover", ["ui.dom", "ui.icons", "ui.widgets", "ui.rail", "
     built.forEach((r, i) => page.appendChild(rail(r, i)));
     page.appendChild(foot(stats));
     host.appendChild(page);
+  }
+
+  /* -------------------------------------------------------- pulse header -- */
+  function pulseHeader(stats) {
+    const hour = new Date().getHours();
+    const greet = hour < 12 ? t("Good morning") : hour < 18 ? t("Good afternoon") : t("Good evening");
+    let unseen = 0;
+    try {
+      unseen = Math.max(0, catalog.query({ state: "unseen", limit: 1 }).total || 0);
+    }
+    catch {
+      unseen = 0;
+    }
+    const stat = (v, label) => h("span.pulse-stat", h("b", v), h("span", label));
+    return h("header.pulse-head", h("h1.pulse-greet", greet), h("p.pulse-stats", stat(dom.compact(stats.posts), t("posts")), stat(dom.hours(stats.seconds), t("of footage")), unseen ? stat(dom.compact(unseen), t("unseen")) : null));
+  }
+  function pickPosts(spot) {
+    try {
+      const pool = catalog.query({ state: "unseen", limit: 8 }).items;
+      const alt = pool.length > 1 ? pool : catalog.query({ limit: 8 }).items;
+      return alt.filter((p) => p.id !== spot.id && p.media.length).slice(0, 2);
+    }
+    catch {
+      return [];
+    }
+  }
+  function pickCard(post) {
+    const kind = catalog.ctx.kindOf(post);
+    const m = post.media[0];
+    return h("button.pulse-pick", { onclick: () => actions.open([post.id], 0, { label: t("Today's picks") }, prefs.get("tileOpens")), title: `@${post.author.username}` }, m ? artReveal(h("img.pulse-pick-art", { src: media.poster(m, 640), alt: m?.alt || "", loading: "lazy", decoding: "async" })) : h("div.pulse-pick-art"), h("span.pulse-pick-scrim"), h("span.pulse-pick-info", h("b.pulse-pick-title", headlineOf(post) || KIND_LABEL[kind] || "Post"), h("span.pulse-pick-meta", `@${post.author.username} · ${KIND_LABEL[kind] || "Post"}${m?.duration && m.kind !== "photo" ? " · " + dom.duration(m.duration) : ""}`)));
   }
 
   /* ----------------------------------------------------------- billboard -- */
@@ -66,9 +101,9 @@ XR.define("features.discover", ["ui.dom", "ui.icons", "ui.widgets", "ui.rail", "
     const kind = catalog.ctx.kindOf(post);
     const hasVideo = m && m.kind !== "photo" && m.sources?.length;
     const bg = m ? media.poster(m, 1200) : "";
-    /* title treatment: a short headline (first sentence, hashtags stripped) in Bebas */
+    /* title treatment: a short headline (first sentence, hashtags stripped) */
     const headline = headlineOf(post) || KIND_LABEL[kind] || "Spotlight";
-    /* meta line: @creator • kind • duration • date • likes — crimson dots */
+    /* meta line: @creator • kind • duration • date • likes */
     const meta = h("div.billboard-meta", h("b", "@" + post.author.username), h("i.dot", "•"), h("span", KIND_LABEL[kind] || "Post"), m?.duration && m.kind !== "photo" ? [h("i.dot", "•"), h("span", dom.duration(m.duration))] : [], post.createdAt ? [h("i.dot", "•"), h("span", dom.date(post.createdAt))] : [], post.metrics.likes ? [h("i.dot", "•"), h("span.billboard-likes", icons.icon("heart", 12, { filled: true }), dom.compact(post.metrics.likes))] : []);
     /* description: only the part the headline did not already say */
     const title = headlineOf(post);
@@ -138,7 +173,7 @@ XR.define("features.discover", ["ui.dom", "ui.icons", "ui.widgets", "ui.rail", "
     const mobile = h("div.bb-mobile", h("div.bb-mobile-card", bg ? artReveal(h("img.bb-mobile-art", { src: bg, alt: m?.alt || "", draggable: false, decoding: "async" })) : h("div.bb-mobile-art"), h("div.bb-mobile-scrim"), slateNode(), h("div.bb-mobile-info", h("h1.bb-mobile-title", headline), h("div.bb-mobile-meta", h("b", "@" + post.author.username), h("i.dot", "•"), h("span", KIND_LABEL[kind] || "Post"), m?.duration && m.kind !== "photo" ? [h("i.dot", "•"), h("span", dom.duration(m.duration))] : []), descBody ? h("p.bb-mobile-desc", descBody) : null, h("div.bb-mobile-actions", W.btn(kind === "photo" || kind === "carousel" ? "View" : "Play", { icon: "play", kind: "light", onClick: () => open() }), W.iconBtn("info", "More info", () => actions.view([post.id], 0, { label: "Spotlight" }), { cls: "bb-mobile-details" })))));
     const section = h("section.billboard", frame, mobile);
     if (bg) dominantColor(bg).then((rgb) => { if (rgb)
-        section.style.setProperty("--dom", rgb); });
+        section.style.setProperty("--ambient", rgb); });
     return section;
   }
   /** The part of the caption the headline did not already say; a bare tag is not a caption. */
@@ -157,7 +192,8 @@ XR.define("features.discover", ["ui.dom", "ui.icons", "ui.widgets", "ui.rail", "
     const words = clean.split(/\s+/).filter(Boolean);
     return words.slice(0, 3).join(" ");
   }
-  /** Average colour of the artwork, pulled deep and desaturated for the hero gradient. */
+  /** Ambient tint of the artwork: one tiny sample, cached by URL in
+    core.display.ambient, darkened to a flat field colour. */
   function dominantColor(url) {
     return new Promise((resolve) => {
       try {
@@ -170,20 +206,7 @@ XR.define("features.discover", ["ui.dom", "ui.icons", "ui.widgets", "ui.rail", "
             c.height = 7;
             const x = c.getContext("2d", { willReadFrequently: true });
             x.drawImage(im, 0, 0, 10, 7);
-            const d = x.getImageData(0, 0, 10, 7).data;
-            let r = 0, g = 0, b = 0, n = 0;
-            for (let i = 0; i < d.length; i += 4) {
-              r += d[i];
-              g += d[i + 1];
-              b += d[i + 2];
-              n++;
-            }
-            r /= n;
-            g /= n;
-            b /= n;
-            const l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-            const dark = (v) => Math.round(v * 0.42 + l * 0.08);
-            resolve(`rgb(${dark(r)},${dark(g)},${dark(b)})`);
+            resolve(Ambient.ambientFor(url, x.getImageData(0, 0, 10, 7).data));
           }
           catch {
             resolve("");
