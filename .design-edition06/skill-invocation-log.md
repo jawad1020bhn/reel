@@ -20,3 +20,5 @@
 | 4 | emilkowalski motion | settle timing verified ≤280ms post-change | traces/p4-after.json 10/10 |
 | 5 | impeccable (polish) | measured palette/library latencies; no speculative rewrites | D30 numbers |
 | 5 | material-3 / android-design | mobile palette entry via dock More (command button is desktop-only) | shots tool path fix |
+| 6 | impeccable (harden) | executed §3.7 matrix end-to-end (20 cells) | traces/phase6-matrix.json; D31 |
+| 6 | web-design-guidelines | found+fixed cold-load Settings dependency hole | D32 |
