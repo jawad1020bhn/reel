@@ -2,6 +2,8 @@
 node_modules/
 dist/
 build/
+# vendored skill reference docs that happen to live under android/build/ (keep in source)
+!.claude/skills/agp-9-upgrade/references/android/build/
 
 # user data (private library, never commit)
 data/posts.js

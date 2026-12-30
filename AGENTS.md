@@ -41,3 +41,23 @@ Nothing was verified on physical hardware; see README.md §7.
 ## Third-party skills
 
 - `impeccable` (Apache-2.0) — `.claude/skills/impeccable/`. License ships with it.
+- 75 design/UI skills installed 2026-12-30 from five repos, all pinned in
+  `skills-lock.json`: `material-3` (hamen/material-3-skill, MIT), `android-design`
+  (allexp1/android-design, MIT), `android-compose-design`
+  (NI3singh/android-compose-design-skill, MIT), 46 official `android/skills`
+  (Apache-2.0), 26 plugin87/ux-ui-agent-skills (MIT). Provenance and license texts:
+  `.claude/skills/PROVENANCE.md` and `.claude/skills/licenses/`.
+- These are reference guidance only — not a methodology plugin, and no hooks or
+  binaries were installed. Repo law wins over every skill: README §1 and §5,
+  `styles/tokens.css`, `tools/lint-*.mjs`, `npm run check`, `npm run test:unit`.
+  This is a web PWA, not an Android project; the Android/Material skills are
+  dormant unless the task is explicitly native Android/Compose.
+- plugin87 runs in **guidance-only mode** here (its kit, gates and hooks are not
+  installed, on purpose). Never install `ux-ui-agent-skills init` or run
+  `npx skills add/update` without an explicit user request.
+- Design-skill routing: the `design-skills-manager` subagent
+  (`.claude/agents/design-skills-manager.md`) picks one primary skill per task and
+  resolves conflicts between packs and the repo's design law. Consult it for
+  design/UI/Android/Compose/tokens/a11y work.
+- Update path (only when asked): `npx skills@1.13.1 update -p -y`. `.claude/` is
+  excluded from the Vercel deployment (`.vercelignore`).
