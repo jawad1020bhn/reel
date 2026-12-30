@@ -28,13 +28,6 @@
       "source": "android/skills",
       "sourceType": "github"
     },
-    "android-compose-design": {
-      "commit": "9a9f6c4f7afff72a4d38304add19b2eb740693e5",
-      "computedHash": "9ead07a90b26d83ca2f671305aee8b63d80c3ae911ddfc7b72f90e6b3a42f397",
-      "skillPath": "SKILL.md",
-      "source": "NI3singh/android-compose-design-skill",
-      "sourceType": "github"
-    },
     "android-design": {
       "commit": "e479db911d35f3e5366d4776b0820cf1813a3565",
       "computedHash": "200d119c60ff1b16211f278aa87768923e5733e2585cc1160cc0f66036551eea",
@@ -280,6 +273,13 @@
       "source": "plugin87/ux-ui-agent-skills",
       "sourceType": "github"
     },
+    "impeccable": {
+      "commit": "98b3a9d307d5e2477bac5fba66b557c8728bf3ad",
+      "computedHash": "d62a3e1c2444b2a21e23bb47384fe38b615616cecafe6026aea2fb78f0b8ed1a",
+      "skillPath": ".agents/skills/impeccable/SKILL.md",
+      "source": "pbakaus/impeccable",
+      "sourceType": "github"
+    },
     "ink-app-builder": {
       "commit": "c3391a1fd07434c7d4e4b34838cbca26e5f569d0",
       "computedHash": "4d9fddeb14caeb12fb92b44adf511e55777ff2e4b9c67a99fcc484698fd9701c",
@@ -404,6 +404,13 @@
       "computedHash": "d41f400eb05d689cad6ae0ed6776440f6923f842ee93ee98acef5867bdc845e1",
       "skillPath": ".claude/skills/observe/SKILL.md",
       "source": "plugin87/ux-ui-agent-skills",
+      "sourceType": "github"
+    },
+    "openui": {
+      "commit": "5e5ff43cb69752fbbd930f81325b678a87f93a63",
+      "computedHash": "fb460b9926ba5a7261ecbb10c95f0a6e7173ba177c86485733e0f21c53004c52",
+      "skillPath": "skills/openui/SKILL.md",
+      "source": "thesysdev/skills",
       "sourceType": "github"
     },
     "performance": {
