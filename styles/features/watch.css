@@ -1,6 +1,6 @@
 /* features/watch.css — Edition 05 Watch: ambient field, segmented transport,
    floating action capsule, up-next peek; desktop theatre at ≥1024px. */
-.watch { position: relative; width: 100%; height: 100%; min-height: 100%; background: var(--ambient); color: var(--fg); overflow: hidden; touch-action: manipulation; -webkit-user-select: none; user-select: none; outline: none; }
+.watch { position: relative; width: 100%; height: 100%; min-height: 100%; background: var(--void); color: var(--fg); overflow: hidden; touch-action: manipulation; -webkit-user-select: none; user-select: none; outline: none; }
 .watch:fullscreen, .watch:-webkit-full-screen { width: 100vw; height: 100vh; height: 100dvh; background: var(--void); }
 .watch-track { position: absolute; inset: 0; }
 
@@ -10,7 +10,7 @@
 @keyframes edge-nudge { from { transform: translate3d(0, 14px, 0); } }
 
 /* cells */
-.cell { position: absolute; inset: 0; transition: transform var(--watch-settle, 300ms) cubic-bezier(.22, 1, .36, 1); background: var(--ambient); overflow: hidden; }
+.cell { position: absolute; inset: 0; transition: transform var(--watch-settle, 300ms) cubic-bezier(.22, 1, .36, 1); overflow: hidden; }
 
 .cell.is-active { will-change: transform; z-index: 1; visibility: visible; }
 .watch-track.is-dragging .cell { will-change: transform; }
@@ -49,7 +49,7 @@
 .cell-bar {
   position: absolute; inset-inline: 0; bottom: 0; z-index: 4;
   padding: 4px max(12px, var(--inset-r)) calc(4px + var(--inset-b)) max(12px, var(--inset-l));
-  background: linear-gradient(transparent, color-mix(in srgb, var(--void) 70%, transparent));
+  background: var(--panel-2); border-top: 1px solid var(--line);
 }
 .cell-bar[hidden] { display: none; }
 .cell-bar .transport-scrub::before { inset-inline: 6px; max-width: calc(100% - 12px); }
@@ -363,7 +363,7 @@
    action capsule + up-next as the right queue panel, details under stage. ── */
 @media (min-width: 1024px) {
   .cell-stage { border-radius: var(--r-xl); overflow: hidden; }
-  .cell-bar { padding: 6px 10px 2px; border-radius: var(--r-lg); background: linear-gradient(transparent, color-mix(in srgb, var(--void) 72%, transparent)); }
+  .cell-bar { padding: 6px 10px 2px; border-radius: var(--r-lg); background: var(--panel-2); border: 1px solid var(--line); }
   .watch-side { right: 24px; bottom: auto; top: 50%; transform: translateY(-50%); }
   .watch-nextup { right: 24px; bottom: 24px; width: 260px; }
   .watch-info-card { right: auto; width: 380px; background: var(--panel-2); }

@@ -16,3 +16,5 @@
 | 3 | impeccable (adapt: one tile system) | unified tile info strip + measured reserved heights | D24; p3lib probe overlaps 0 |
 | 3 | material-3 (touch patterns) | long-press peek vs selection by surface | D25; probe bulk bar |
 | 3 | web-design-guidelines | srcset honesty (no fake candidates for local files) | D23; edition06 tests |
+| 4 | impeccable (polish) | ambient layer collapse + opaque chrome | D27/D28; p4probe computed styles |
+| 4 | emilkowalski motion | settle timing verified ≤280ms post-change | traces/p4-after.json 10/10 |

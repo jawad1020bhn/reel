@@ -576,7 +576,6 @@
   .viewer-strip { top: calc(70px + var(--inset-t)); }
   .viewer-strip-badge { display: none; }
   .viewer-pos-label { display: none; }
-  .viewer-nav,
   .viewer-vnav {
     display: none;
   }
