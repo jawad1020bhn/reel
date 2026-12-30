@@ -28,9 +28,11 @@ const bodyHash = () => {
   return createHash("sha256").update(stripped).digest("hex").slice(0, 12);
 };
 
-/* Recorded when v5 shipped: precache the shell on install (v4 was navigation preload).
-   Update BOTH the VERSION above and this pin in the same commit — that is the point. */
-const PINNED = { version: "v5", hash: "ee1b5bd9d183" };
+/* Recorded when v6 shipped: The Private Cinema v2 shell (new tokens / base /
+   components / shell / editorial / watch CSS) plus the eager watch sheet in the
+   precache list. Update BOTH the VERSION above and this pin in the same commit —
+   that is the point. */
+const PINNED = { version: "v6", hash: "497c65aa2ef1" };
 
 test("sw.js: the cache generation is bumped whenever the handler changes", () => {
   const m = VERSION_LINE.exec(src);
