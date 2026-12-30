@@ -129,7 +129,7 @@
   --tap-min: 44px;
   --edge-b: calc(var(--inset-b) + 10px);
 
-  --hero-h: clamp(430px, 72dvh, 740px);
+  --hero-h: clamp(430px, 66dvh, 740px);
 }
 
 @media (min-width: 768px)  { :root { --gutter: 32px; --hdr-h: 72px; } }

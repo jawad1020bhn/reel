@@ -2,7 +2,7 @@
    chip bottom-left (in .tile-badges), progress as a signal bar in the tile edge. */
 
 
-/* ── the frame tile ───────────────────────────────────────────────────────── 18px-radius artwork, exact aspect box, scrim + info strip. */ .tile { position: relative; display: block; width: 100%; cursor: pointer; outline-offset: 3px; -webkit-tap-highlight-color: transparent; content-visibility: auto; contain-intrinsic-size: auto var(--tile-min, 180px); }
+/* ── the frame tile ───────────────────────────────────────────────────────── 18px-radius artwork, exact aspect box, scrim + info strip. */ .tile { position: relative; display: block; width: 100%; cursor: pointer; outline-offset: 3px; -webkit-tap-highlight-color: transparent; }
 
 
 .tile-media {
@@ -267,6 +267,6 @@
 
 .masonry-item { position: absolute; top: 0; left: 0; contain: layout; }
 
-.masonry-item > * { animation: item-in 320ms var(--ease) both; animation-delay: calc(min(var(--i, 0), 8) * 28ms); }
 
-@keyframes item-in { from { opacity: 0; transform: translateY(8px); } }
+
+

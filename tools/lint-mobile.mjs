@@ -279,8 +279,11 @@ check(/\.cell\.is-active \{[^}]*z-index:/s.test(watchCss),
   "watch.css: the active cell must win the stack");
 check(!/contain-intrinsic-size:\s*auto\s+100dvh/.test(watchCss),
   "watch.css: do not guess the height of an inset:0 cell");
-check(/\.tile \{[^}]*content-visibility: auto/s.test(tilesCss),
-  "tiles.css: the tile wall must skip what is scrolled away");
+/* Edition 06: the skip mechanism for the tile wall is masonry DOM windowing
+   (only near-viewport tiles exist), NOT content-visibility — measured placeholder
+   height 180px vs real 119px made every recycled tile pop and fed Discover CLS. */
+check(!/\.tile \{[^}]*content-visibility\s*:/s.test(tilesCss),
+  "tiles.css: .tile must not carry content-visibility (masonry windows the DOM; intrinsic placeholders are wrong heights)");
 
 /* 19 — on a phone, an album's dots and counter must clear the header band.
    They are positioned against the cell, so a bare `top: 14px` lands them on the

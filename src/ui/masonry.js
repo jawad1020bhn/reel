@@ -39,13 +39,24 @@ XR.define("ui.masonry", ["ui.dom"], function (dom) {
     host.addEventListener("keydown", onKey);
     const viewportTop = () => (isWin ? scrollY : scroller.scrollTop);
     const viewportH = () => (isWin ? innerHeight : scroller.clientHeight);
+    /* hostOffset is invariant while scrolling (both rects move together), so it is
+           measured once per layout instead of forcing a layout read on every frame.
+           layout() re-runs on setItems/resize — the only events that can move the host. */
+    let cachedOff = 0, offDirty = true;
     function hostOffset() {
-      const hr = host.getBoundingClientRect();
-      if (isWin) return hr.top + scrollY;
-      const sc = scroller;
-      return hr.top - sc.getBoundingClientRect().top + sc.scrollTop;
+      if (offDirty) {
+        const hr = host.getBoundingClientRect();
+        if (isWin) cachedOff = hr.top + scrollY;
+        else {
+          const sc = scroller;
+          cachedOff = hr.top - sc.getBoundingClientRect().top + sc.scrollTop;
+        }
+        offDirty = false;
+      }
+      return cachedOff;
     }
     function layout() {
+      offDirty = true;
       hostWidth = host.clientWidth;
       if (!hostWidth) return;
       cols = Math.min(o.maxCols, Math.max(o.minCols, Math.floor((hostWidth + o.gap) / (o.colMin + o.gap))));

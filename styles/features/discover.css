@@ -1,6 +1,5 @@
 /* features/discover.css — Edition 05 Discover: pulse header, bento hero, shelves, ranked shelf. */
 /* Discover rails keep the artwork clean; titles are large sentence-case Geist. */
-.discover-foot { padding: 10px var(--gutter); }
 
 /* shelf bar — sticks under the top bar once the hero has passed */
 .discover-bar {
@@ -39,9 +38,9 @@
   .discover .rail-wide .rail-item { width: min(232px, 72vw); }
   .discover .rail-rank .rail-item { width: min(232px, 68vw); }
 
-  .discover .rail-skel-card { height: 128px; }
-  .discover .rail-wide .rail-skel-card { height: 156px; }
-  .discover .rail-rank .rail-skel-card { width: 108px; height: 170px; margin-left: auto; }
+  .discover .rail-skel-card { height: 138px; }
+  .discover .rail-wide .rail-skel-card { height: 174px; }
+  .discover .rail-rank .rail-skel-card { width: 120px; height: 190px; margin-left: auto; }
 }
 
 @media (pointer: coarse) and (max-width: 1024px) {
@@ -70,7 +69,7 @@
   padding: 2px var(--gutter) 6px;
   scroll-snap-type: x proximity; scroll-padding-inline: var(--gutter);
   scrollbar-width: none; -webkit-overflow-scrolling: touch;
-  overscroll-behavior-inline: contain;
+  overscroll-behavior-inline: contain; touch-action: pan-x pan-y;
 }
 .recent-track::-webkit-scrollbar { display: none; }
 .recent-item {
@@ -171,7 +170,7 @@
 
 .rail-track {
   display: flex; gap: var(--tile-gap); overflow-x: auto; overflow-y: hidden;
-  overscroll-behavior-inline: contain; overscroll-behavior-x: contain;
+  overscroll-behavior-inline: contain; overscroll-behavior-x: contain; touch-action: pan-x pan-y;
   padding: 4px var(--gutter) 10px; scroll-snap-type: x proximity; scroll-padding-inline: var(--gutter);
   scrollbar-width: none; -webkit-overflow-scrolling: touch;
 }
@@ -180,7 +179,7 @@
 .rail-track::-webkit-scrollbar { display: none; }
 
 
-.rail-item { flex: none; width: 214px; scroll-snap-align: start; animation: item-in 320ms var(--ease) both; animation-delay: calc(min(var(--i, 0), 8) * 28ms); }
+.rail-item { flex: none; width: 214px; scroll-snap-align: start; }
 
 
 .rail-wide .rail-item { width: 284px; }
@@ -195,10 +194,10 @@
 .rail.is-loading .rail-arrow, .rail.is-loading .rail-ticks { opacity: 0; pointer-events: none; }
 
 
-.rail-skel-card { width: 100%; height: 141px; }
+.rail-skel-card { width: 100%; height: 144px; }
 
 
-.rail-wide .rail-skel-card { height: 178px; }
+.rail-wide .rail-skel-card { height: 184px; }
 
 
 .rail-rank .rail-skel-card { width: 168px; height: 250px; margin-left: auto; }
@@ -362,7 +361,7 @@
   .billboard { padding: 0; background: transparent; }
   .billboard-frame { display: none; }
   .bb-mobile { display: flex; flex-direction: column; }
-  .bb-mobile-card { position: relative; height: clamp(300px, 58vh, 540px); height: clamp(300px, 58svh, 540px); border-radius: 0 0 20px 20px; overflow: hidden; background: var(--void); box-shadow: var(--shadow-1); }
+  .bb-mobile-card { position: relative; height: clamp(300px, 54vh, 540px); height: clamp(300px, 54svh, 540px); border-radius: 0 0 20px 20px; overflow: hidden; background: var(--void); box-shadow: var(--shadow-1); }
   .bb-mobile-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .bb-mobile-scrim { position: absolute; inset: 0; background: linear-gradient(transparent 30%, color-mix(in srgb, var(--void) 50%, transparent) 52%, color-mix(in srgb, var(--void) 95%, transparent) 100%); }
   .bb-mobile-info { position: absolute; inset-inline: 0; bottom: 0; padding: 20px var(--gutter) 20px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; text-align: left; }
@@ -411,7 +410,6 @@
 .foot-brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 20px; letter-spacing: -0.03em; line-height: 1; }
 .foot-brand .icon { color: var(--fg-2); width: 18px; height: 18px; }
 .foot-word { color: var(--fg); }
-.foot-word-rest { color: var(--fg); margin-left: 1px; }
 .foot-meta { font-size: 13px; font-weight: 500; color: var(--fg-2); }
 .foot-note { max-width: 560px; font-size: 12px; line-height: 1.5; color: var(--fg-3); }
 .foot-copy { font-family: var(--font); font-size: 12px; color: var(--fg-3); }

@@ -10,3 +10,6 @@
 | 1 | material-3 / android-design (touch patterns only) | 44px touch targets, detached dock clearance | decisions D7/D9; probe tileMorePx 44 |
 | 1 | web-design-guidelines | focus retention during signal demotion | signal sites kept for focus (D10) |
 | 1 | emilkowalski motion (pack routing) | transform-only pill/search morphs | decisions D8; layout.ts movePill |
+| 2 | impeccable (polish + harden references) | scroll-path discipline: cache geometry, kill mount animations, skeleton = real size | decisions D15–D18; scrolltrace p2-before/after CLS 0.239→0 |
+| 2 | material-3 (touch patterns) | explicit touch-action on nested rails | D20 |
+| 2 | emilkowalski motion (pack routing) | page-in/VT duration trim, no transform on recycled tiles | D17 |

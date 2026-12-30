@@ -10,7 +10,7 @@
 .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; position: relative; }
 .outlet { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; position: relative; view-transition-name: page; }
 
-.outlet > * { animation: page-in 240ms var(--ease) both; }
+.outlet > * { animation: page-in 180ms var(--ease) both; }
 .outlet > .feature-loading { animation: none; }
 .feature-loading { min-height: 65vh; min-height: 65dvh; }
 .feature-loading-heading { width: min(240px, 55%); height: 32px; margin-bottom: 28px; }
@@ -25,7 +25,7 @@
 @keyframes page-in { from { transform: translateY(8px); } to { transform: none; } }
 
 @supports (view-transition-name: page) {
-  ::view-transition-group(page) { animation-duration: 300ms; animation-timing-function: var(--ease-emph-decel); }
+  ::view-transition-group(page) { animation-duration: 220ms; animation-timing-function: var(--ease-emph-decel); }
   ::view-transition-new(page) { animation: page-vt-in 300ms var(--ease-emph-decel) both; }
   ::view-transition-old(page) { animation: page-vt-out 300ms var(--ease-emph-decel) both; }
   @keyframes page-vt-in  { from { transform: translateX(30%); } }

@@ -125,6 +125,16 @@ for (const f of cssFiles()) {
       if (!ok) fail(f, i + 1, `box-shadow outside the two-elevation system: ${v.slice(0, 50)}`);
     }
   });
+  /* Edition 06 phase 2: no mount animations on recycled rail/masonry items, and no
+     content-visibility on .tile (masonry windows the DOM itself; an intrinsic-size
+     placeholder on a tile is a wrong height that pops when the tile renders). */
+  if (/\.rail-item\s*\{[^}]*animation\s*:/.test(text) || /\.masonry-item[^}]*\{[^}]*animation\s*:/.test(text)) {
+    fail(f, 1, "mount animation on rail/masonry items (recycled tiles must not animate in)");
+  }
+  const tileRule = text.match(/\.tile\s*\{([^}]*)\}/);
+  if (tileRule && /content-visibility\s*:/.test(tileRule[1])) {
+    fail(f, 1, ".tile carries content-visibility (wrong intrinsic height in masonry/rails)");
+  }
   /* duplicate selectors in the same context (media nesting aware) */
   const seen = new Map();
   const stack = [];
