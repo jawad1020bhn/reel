@@ -304,9 +304,9 @@ pub fn chips(m: saves.app.Model, mut v: ui.View<saves.app.Msg>, group: str, opti
             }
             let st = saves.theme.pill_style(mut v, light, active)
             let msg = match group {
-                "kind" => saves.app.Msg.SetKind(opt.to_owned())
-                "state" => saves.app.Msg.SetState(opt.to_owned())
-                "sort" => saves.app.Msg.SetSort(opt.to_owned())
+                "kind" => saves.app.Msg.SetKind(opt.clone())
+                "state" => saves.app.Msg.SetState(opt.clone())
+                "sort" => saves.app.Msg.SetSort(opt.clone())
                 _ => saves.app.Msg.Noop,
             }
             v.button_styled("chip-$group-$opt", chip_label(group, opt), st, msg)

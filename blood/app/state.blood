@@ -155,7 +155,7 @@ pub fn current_post(m: Model) -> Option<u64> {
 
 /// Sync the search draft into the query spec, preserving other facets.
 pub fn apply_search(mut model: Model, move text: str) {
-    model.spec.q = text.trim().to_owned()
+    model.spec.q = text.trim().clone()
     model.search_draft = text
     model.needs_recompute = true
 }

@@ -122,7 +122,7 @@ pub fn hashtags_in(text: str) -> Vec<str> {
                 let c = tag.byte(i)
                 if !((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_') { ok = false }
             }
-            if ok && !out.contains(tag) { out.push(tag.to_owned()) }
+            if ok && !out.contains(tag) { out.push(tag.clone()) }
         }
     }
     out

@@ -42,7 +42,7 @@ pub fn parse_x_date_ms(s: str) -> i64 {
     (std.time.days_from_civil(d) * 86400i64 + secs) * 1000i64
 }
 
-priv fn field_str(c: std.json.Cursor, key: str) -> str fails { std.json.Bad } {
+priv fn field_str(c: std.json.Cursor, key: str)? -> str fails { std.json.Bad } {
     c.str_or(key, "")?
 }
 
@@ -102,29 +102,29 @@ pub fn parse_generic_export(text: str) -> Vec<saves.core.Post> fails { std.json.
 }
 
 fn parse_x_bookmark(c: std.json.Cursor, order: u64) -> saves.core.Post fails { std.json.Bad } {
-    let id = field_str(c, "tweet_id")
+    let id = field_str(c, "tweet_id")?
     let url = c.str_or("canonical_url", c.str_or("tweet_url", ""))
-    let created = parse_date_ms(field_str(c, "tweet_created_at"))
-    let captured = parse_date_ms(field_str(c, "captured_at"))
+    let created = parse_date_ms(field_str(c, "tweet_created_at")?)
+    let captured = parse_date_ms(field_str(c, "captured_at")?)
     let p = saves.core.Post {
         id
         url
-        text: field_str(c, "text")
-        lang: field_str(c, "lang")
+        text: field_str(c, "text")?
+        lang: field_str(c, "lang")?
         created_at_ms: if created > 0i64 { created } else { captured }
         saved_at_ms: if captured > 0i64 { captured } else { created }
         order: c.u64_or("capture_order", order)
-        author_id: field_str(c, "author_id")
-        author_username: field_str(c, "author_username")
-        author_name: c.str_or("author_name", field_str(c, "author_name_at_capture"))
-        author_avatar: field_str(c, "author_profile_image_url")
+        author_id: field_str(c, "author_id")?
+        author_username: field_str(c, "author_username")?
+        author_name: c.str_or("author_name", field_str(c, "author_name_at_capture")?)
+        author_avatar: field_str(c, "author_profile_image_url")?
         source: c.str_or("source_type", "x-bookmarks")
         platform: .X
         reply: match c.opt_str("in_reply_to_status_id")? {
             .Some(v) => !v.is_empty(),
             .None => false,
         },
-        reposted_by: field_str(c, "retweeted_by_username"),
+        reposted_by: field_str(c, "retweeted_by_username")?,
         ..saves.core.Post {}
     }
     p.metrics.likes = c.u64_or("like_count_at_capture", 0u64)
@@ -186,12 +186,12 @@ fn parse_x_media(c: std.json.Cursor, post_id: str, ix: u64) -> saves.core.Media 
         duration_s: c.f64_or("duration", 0.0) / 1000.0
         alt: c.str_or("alt", ""),
     }
-    let mp4 = field_str(c, "mp4")
+    let mp4 = field_str(c, "mp4")?
     if !mp4.is_empty() { m.sources.push(saves.core.MediaSource { url: mp4, bitrate: 0u64 }) }
     match c.get_field("mp4_variants")? {
         .Some(variants) => loop {
             let .Some(v) = variants.next_elem()? else { break }
-            let u = field_str(v, "url")
+            let u = field_str(v, "url")?
             if !u.is_empty() {
                 m.sources.push(saves.core.MediaSource { url: u, bitrate: v.u64_or("bitrate", 0u64) })
             }
@@ -202,16 +202,16 @@ fn parse_x_media(c: std.json.Cursor, post_id: str, ix: u64) -> saves.core.Media 
 }
 
 fn parse_reddit_post(c: std.json.Cursor, order: u64) -> saves.core.Post fails { std.json.Bad } {
-    let id = c.str_or("fullname", field_str(c, "id"))
-    let author = field_str(c, "author")
+    let id = c.str_or("fullname", field_str(c, "id")?)
+    let author = field_str(c, "author")?
     let title = c.str_or("title", "")
     let body = c.str_or("selftext", "")
     let text = if body.is_empty() { title } else { "$title\n\n$body" }
-    let created = parse_date_ms(field_str(c, "created_at"))
-    let captured = parse_date_ms(field_str(c, "captured_at"))
+    let created = parse_date_ms(field_str(c, "created_at")?)
+    let captured = parse_date_ms(field_str(c, "captured_at")?)
     let p = saves.core.Post {
         id
-        url: c.str_or("permalink", field_str(c, "url"))
+        url: c.str_or("permalink", field_str(c, "url")?)
         text
         created_at_ms: created
         saved_at_ms: if captured > 0i64 { captured } else { created }
@@ -229,9 +229,9 @@ fn parse_reddit_post(c: std.json.Cursor, order: u64) -> saves.core.Post fails { 
     match c.get_field("media")? {
         .Some(media) => loop {
             let .Some(item) = media.next_elem()? else { break }
-            let u = field_str(item, "url")
+            let u = field_str(item, "url")?
             if u.is_empty() { continue }
-            let kind_name = saves.core.lower(field_str(item, "kind"))
+            let kind_name = saves.core.lower(field_str(item, "kind")?)
             let kind: saves.core.MediaKind = if kind_name.contains("video") { .Video }
                 else if kind_name.contains("gif") { .Gif } else { .Photo }
             let poster = c.str_or("thumbnail", "")
@@ -254,7 +254,7 @@ fn parse_reddit_post(c: std.json.Cursor, order: u64) -> saves.core.Post fails { 
         .None => (),
     }
     if p.media.is_empty() {
-        let u = field_str(c, "url")
+        let u = field_str(c, "url")?
         if u.contains("i.redd.it") || u.contains("i.imgur.com") || u.contains(".jpg") || u.contains(".png") {
             let m = saves.core.Media {
                 id: "${p.id}:0"

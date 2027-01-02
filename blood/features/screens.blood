@@ -53,10 +53,10 @@ pub fn library(m: saves.app.Model, mut v: ui.View<saves.app.Msg>) {
     })
     let bar = saves.theme.raised_style(mut v, light, saves.theme.R_MD)
     let root_st = saves.theme.rise_style(mut v, reduced, 12.0)
-    let col_name: str = m.active_collection.to_owned()
+    let col_name: str = m.active_collection.clone()
     if !m.active_collection.is_empty() {
         for c in m.collections {
-            if c.id == m.active_collection { col_name = c.name.to_owned() }
+            if c.id == m.active_collection { col_name = c.name.clone() }
         }
     }
     let ncols: u64 = if vw < 720.0 { 2u64 } else if vw < 1080.0 { 3u64 } else if compact { 5u64 } else { 4u64 }
@@ -154,7 +154,7 @@ pub fn collections(m: saves.app.Model, mut v: ui.View<saves.app.Msg>) {
                         }
                         v.space()
                         if is_active { saves.widgets.badge(m, mut v, "col-active-${c.id}", "Active", 1u8) }
-                        v.button_styled("col-open-${c.id}", "Open", open_btn, saves.app.Msg.OpenCollection(c.id.to_owned()))
+                        v.button_styled("col-open-${c.id}", "Open", open_btn, saves.app.Msg.OpenCollection(c.id.clone()))
                     }
                 }
             }
@@ -207,7 +207,7 @@ pub fn creators(m: saves.app.Model, mut v: ui.View<saves.app.Msg>) {
                             v.text("creator-handle-$i", "@${c.username}", meta_st)
                         }
                         v.text("creator-stats-$i", "${c.posts} saves · ${saves.core.compact_count(c.likes)} likes · ${c.starred} starred", meta_st)
-                        v.button_styled("creator-filter-$i", "View posts", ghost, saves.app.Msg.FilterCreator(c.username.to_owned()))
+                        v.button_styled("creator-filter-$i", "View posts", ghost, saves.app.Msg.FilterCreator(c.username.clone()))
                     }
                 }
             }

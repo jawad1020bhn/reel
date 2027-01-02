@@ -38,11 +38,11 @@ pub struct Facets {
 
 pub fn normalize(move spec: saves.core.QuerySpec) -> saves.core.QuerySpec {
     let out = spec
-    out.q = out.q.trim().to_owned()
+    out.q = out.q.trim().clone()
     out.creator = saves.core.clean_handle(out.creator)
-    out.collection = out.collection.trim().to_owned()
-    out.month = out.month.trim().to_owned()
-    out.saved_month = out.saved_month.trim().to_owned()
+    out.collection = out.collection.trim().clone()
+    out.month = out.month.trim().clone()
+    out.saved_month = out.saved_month.trim().clone()
     if !one_of(KINDS, out.kind) { out.kind = "all" }
     if !one_of(STATES, out.state) { out.state = "all" }
     if !one_of(SORTS, out.sort) { out.sort = "saved" }
