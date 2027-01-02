@@ -113,7 +113,7 @@ fn parse_x_bookmark(c: std.json.Cursor, order: u64) -> saves.core.Post fails { s
         lang: field_str(c, "lang")?
         created_at_ms: if created > 0i64 { created } else { captured }
         saved_at_ms: if captured > 0i64 { captured } else { created }
-        order: c.u64_or("capture_order", order)
+        order: c.u64_or("capture_order", order)?
         author_id: field_str(c, "author_id")?
         author_username: field_str(c, "author_username")?
         author_name: c.str_or("author_name", field_str(c, "author_name_at_capture")?)?
@@ -127,19 +127,19 @@ fn parse_x_bookmark(c: std.json.Cursor, order: u64) -> saves.core.Post fails { s
         reposted_by: field_str(c, "retweeted_by_username")?,
         ..saves.core.Post {}
     }
-    p.metrics.likes = c.u64_or("like_count_at_capture", 0u64)
-    p.metrics.reposts = c.u64_or("retweet_count_at_capture", 0u64)
-    p.metrics.replies = c.u64_or("reply_count_at_capture", 0u64)
-    p.metrics.views = c.u64_or("view_count_at_capture", 0u64)
+    p.metrics.likes = c.u64_or("like_count_at_capture", 0u64)?
+    p.metrics.reposts = c.u64_or("retweet_count_at_capture", 0u64)?
+    p.metrics.replies = c.u64_or("reply_count_at_capture", 0u64)?
+    p.metrics.views = c.u64_or("view_count_at_capture", 0u64)?
     if p.url.is_empty() && !p.id.is_empty() {
         p.url = "https://x.com/${p.author_username}/status/${p.id}"
     }
     match c.get_field("raw")? {
         .Some(raw) => match raw.get_field("legacy")? {
             .Some(legacy) => {
-                p.metrics.bookmarks = legacy.u64_or("bookmark_count", 0u64)
+                p.metrics.bookmarks = legacy.u64_or("bookmark_count", 0u64)?
                 if p.lang.is_empty() { p.lang = legacy.str_or("lang", "")? }
-                p.sensitive = legacy.bool_or("possibly_sensitive", false)
+                p.sensitive = legacy.bool_or("possibly_sensitive", false)?
             },
             .None => (),
         },
@@ -165,9 +165,9 @@ fn parse_x_media(c: std.json.Cursor, post_id: str, ix: u64) -> saves.core.Media 
         else if typ.contains("video") { .Video } else { .Photo }
     let poster = c.str_or("poster", c.str_or("url", "")?)?
     let thumb = if poster.is_empty() { c.str_or("url", "")? } else { poster.clone() }
-    let width = c.u64_or("width", 0u64)
-    let height = c.u64_or("height", 0u64)
-    let aspect = c.f64_or("aspect", 0.0)
+    let width = c.u64_or("width", 0u64)?
+    let height = c.u64_or("height", 0u64)?
+    let aspect = c.f64_or("aspect", 0.0)?
     let m = saves.core.Media {
         id: "${post_id}:$ix"
         post_id: post_id.clone()
@@ -183,7 +183,7 @@ fn parse_x_media(c: std.json.Cursor, post_id: str, ix: u64) -> saves.core.Media 
         aspect: if aspect > 0.0 { aspect } else if width > 0u64 && height > 0u64 {
             width.to_f64() / height.to_f64()
         } else { 1.0 }
-        duration_s: c.f64_or("duration", 0.0) / 1000.0
+        duration_s: c.f64_or("duration", 0.0)? / 1000.0
         alt: c.str_or("alt", "")?,
     }
     let mp4 = field_str(c, "mp4")?
@@ -193,7 +193,7 @@ fn parse_x_media(c: std.json.Cursor, post_id: str, ix: u64) -> saves.core.Media 
             let .Some(v) = variants.next_elem()? else { break }
             let u = field_str(v, "url")?
             if !u.is_empty() {
-                m.sources.push(saves.core.MediaSource { url: u, bitrate: v.u64_or("bitrate", 0u64) })
+                m.sources.push(saves.core.MediaSource { url: u, bitrate: v.u64_or("bitrate", 0u64)? })
             }
         },
         .None => (),
@@ -223,9 +223,9 @@ fn parse_reddit_post(c: std.json.Cursor, order: u64) -> saves.core.Post fails { 
         platform: .Reddit
         ..saves.core.Post {}
     }
-    p.metrics.likes = c.u64_or("score", 0u64)
-    p.metrics.replies = c.u64_or("comments", 0u64)
-    p.sensitive = c.bool_or("nsfw", false)
+    p.metrics.likes = c.u64_or("score", 0u64)?
+    p.metrics.replies = c.u64_or("comments", 0u64)?
+    p.sensitive = c.bool_or("nsfw", false)?
     match c.get_field("media")? {
         .Some(media) => loop {
             let .Some(item) = media.next_elem()? else { break }
@@ -242,10 +242,10 @@ fn parse_reddit_post(c: std.json.Cursor, order: u64) -> saves.core.Post fails { 
                 kind
                 thumb: if poster.is_empty() { u.clone() } else { poster.clone() }
                 poster
-                width: item.u64_or("width", 0u64)
-                height: item.u64_or("height", 0u64)
-                aspect: item.f64_or("aspect", 1.0)
-                duration_s: item.f64_or("duration", 0.0),
+                width: item.u64_or("width", 0u64)?
+                height: item.u64_or("height", 0u64)?
+                aspect: item.f64_or("aspect", 1.0)?
+                duration_s: item.f64_or("duration", 0.0)?,
                 ..saves.core.Media {}
             }
             m.sources.push(saves.core.MediaSource { url: u, bitrate: 0u64 })
