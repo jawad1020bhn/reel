@@ -34,8 +34,8 @@
 .btn-ghost:hover { background: var(--panel-3); color: var(--fg); }
 
 .btn-danger { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); border-color: transparent; }
+.btn-danger:hover { background: var(--panel-3); border-color: color-mix(in srgb, var(--danger) 55%, transparent); }
 
-.btn-danger:hover { background: color-mix(in srgb, var(--danger) 24%, transparent); }
 
 .btn-sm { height: 34px; padding: 0 14px; font-size: 13px; gap: 6px; }
 
@@ -114,7 +114,8 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 
 .chip-count { font-size: 12px; opacity: 0.6; font-variant-numeric: tabular-nums; }
 
-.chip-x { display: inline-flex; margin-right: -4px; opacity: 0.7; border-radius: 50%; padding: 2px; }
+.chip-main { display: inline-flex; align-items: center; gap: 7px; height: 100%; }
+.chip-x { display: grid; place-items: center; min-width: 28px; min-height: 28px; margin-right: -8px; opacity: 0.7; border-radius: 50%; padding: 2px; color: inherit; }
 
 [data-hover="on"] .chip-x:hover { opacity: 1; background: var(--panel-4); }
 

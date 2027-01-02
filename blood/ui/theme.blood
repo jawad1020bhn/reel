@@ -60,9 +60,13 @@ pub fn signal_soft_color() -> ui.Color { ui.Color.from_rgb(0xc8f542u32, 0.14) }
 pub fn signal_ink_color() -> ui.Color { ui.Color.from_rgb(0x131a05u32, 1.0) }
 pub fn pulse_color() -> ui.Color { ui.Color.from_rgb(0x7c5cffu32, 1.0) }
 pub fn pulse_soft_color() -> ui.Color { ui.Color.from_rgb(0x7c5cffu32, 0.16) }
-pub fn danger_color() -> ui.Color { ui.Color.from_rgb(0xff5468u32, 1.0) }
+pub fn danger_color() -> ui.Color { ui.Color.from_rgb(0xff6a7cu32, 1.0) }
 pub fn danger_soft_color(light: bool) -> ui.Color {
-    ui.Color.from_rgb(0xff5468u32, if light { 0.10 } else { 0.13 })
+    ui.Color.from_rgb(0xff6a7cu32, if light { 0.10 } else { 0.13 })
+}
+/// Danger ink that stays legible on its own tinted ground in light mode.
+pub fn danger_text_color(light: bool) -> ui.Color {
+    if light { ui.Color.from_rgb(0xb31a33u32, 1.0) } else { danger_color() }
 }
 pub fn warning_color() -> ui.Color { ui.Color.from_rgb(0xffb547u32, 1.0) }
 pub fn success_color() -> ui.Color { ui.Color.from_rgb(0x3ddc97u32, 1.0) }
@@ -262,7 +266,7 @@ pub fn danger_row_style(mut v: ui.View<app.Msg>, light: bool, radius: f32) -> ui
     v.style(ui.Style {
         bg: .Some(danger_soft_color(light))
         border_w: 1.0
-        border: .Some(ui.Color.from_rgb(0xff5468u32, 0.35))
+        border: .Some(ui.Color.from_rgb(0xff6a7cu32, 0.35))
         radius
         corners: .Squircle
         pad: ui.Insets.all(14.0)
@@ -360,11 +364,11 @@ pub fn ghost_button_style(mut v: ui.View<app.Msg>, light: bool) -> ui.StyleId {
 pub fn danger_button_style(mut v: ui.View<app.Msg>, light: bool) -> ui.StyleId {
     v.style(ui.Style {
         bg: .Some(danger_soft_color(light))
-        hover_bg: .Some(ui.Color.from_rgb(0xff5468u32, 0.22))
-        pressed_bg: .Some(ui.Color.from_rgb(0xff5468u32, 0.30))
-        color: .Some(danger_color())
+        hover_bg: .Some(ui.Color.from_rgb(0xff6a7cu32, 0.22))
+        pressed_bg: .Some(ui.Color.from_rgb(0xff6a7cu32, if light { 0.22 } else { 0.30 }))
+        color: .Some(danger_text_color(light))
         border_w: 1.0
-        border: .Some(ui.Color.from_rgb(0xff5468u32, 0.40))
+        border: .Some(ui.Color.from_rgb(0xff6a7cu32, 0.40))
         pressed_border: .Some(danger_color())
         radius: R_SM
         corners: .Squircle
@@ -490,22 +494,22 @@ pub fn badge_colors(light: bool, tone: u8) -> (ui.Color, ui.Color) {
     match tone {
         1u8 => (signal_color(), signal_ink_color()),
         2u8 => if light {
-            (ui.Color.from_rgb(0x3ddc97u32, 0.16), ui.Color.from_rgb(0x178a5cu32, 1.0))
+            (ui.Color.from_rgb(0x3ddc97u32, 0.16), ui.Color.from_rgb(0x0a6e4au32, 1.0))
         } else {
             (ui.Color.from_rgb(0x3ddc97u32, 0.14), success_color())
         },
         3u8 => if light {
-            (ui.Color.from_rgb(0xffb547u32, 0.18), ui.Color.from_rgb(0xa8720au32, 1.0))
+            (ui.Color.from_rgb(0xffb547u32, 0.18), ui.Color.from_rgb(0x9a5200u32, 1.0))
         } else {
             (ui.Color.from_rgb(0xffb547u32, 0.14), warning_color())
         },
         4u8 => if light {
-            (ui.Color.from_rgb(0xff5468u32, 0.12), ui.Color.from_rgb(0xd92c44u32, 1.0))
+            (ui.Color.from_rgb(0xff6a7cu32, 0.12), ui.Color.from_rgb(0xbf1d38u32, 1.0))
         } else {
-            (ui.Color.from_rgb(0xff5468u32, 0.14), danger_color())
+            (ui.Color.from_rgb(0xff6a7cu32, 0.14), danger_color())
         },
         5u8 => if light {
-            (ui.Color.from_rgb(0x4cc3ffu32, 0.16), ui.Color.from_rgb(0x1673b8u32, 1.0))
+            (ui.Color.from_rgb(0x4cc3ffu32, 0.16), ui.Color.from_rgb(0x0a63adu32, 1.0))
         } else {
             (info_soft_color(), info_color())
         },
@@ -527,7 +531,7 @@ pub fn disc_tone(light: bool, seed: u64) -> (ui.Color, ui.Color) {
             (signal_soft_color(), signal_color())
         },
         3u64 => if light {
-            (info_soft_color(), ui.Color.from_rgb(0x1673b8u32, 1.0))
+            (info_soft_color(), ui.Color.from_rgb(0x0a63adu32, 1.0))
         } else {
             (info_soft_color(), info_color())
         },

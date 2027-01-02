@@ -146,7 +146,7 @@ XR.define("features.discover", ["ui.dom", "ui.icons", "ui.widgets", "ui.rail", "
         h("span.billboard-slate-soft", t("newest unseen")));
       const slate = slateNode();
       const content = h("div.billboard-content",
-        h("h1.billboard-title", headline),
+        h("h2.billboard-title", headline),
         meta,
         desc ? h("div.billboard-desc-wrap", desc, moreBtn) : null,
         actions_);
@@ -206,7 +206,7 @@ XR.define("features.discover", ["ui.dom", "ui.icons", "ui.widgets", "ui.rail", "
           h("div.bb-mobile-scrim"),
           slateNode(),
           h("div.bb-mobile-info",
-            h("h1.bb-mobile-title", headline),
+            h("h2.bb-mobile-title", headline),
             h("div.bb-mobile-meta", h("b", "@" + post.author.username), h("i.dot", "•"), h("span", KIND_LABEL[kind] || "Post"), m?.duration && m.kind !== "photo" ? [h("i.dot", "•"), h("span", dom.duration(m.duration))] : []),
             descBody ? h("p.bb-mobile-desc", descBody) : null,
             h("div.bb-mobile-actions",
