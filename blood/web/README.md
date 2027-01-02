@@ -2,8 +2,8 @@
 
 The `saves` app rebuilt in [Blood](https://github.com/anomalyco/blood): all UI is
 declared in `ui.View` (`blood/features/`, `blood/ui/`) and rendered in the browser
-by Blood's zero-import Wasm host (`pkg/ui/web`). The original JS PWA at the repo
-root is untouched.
+by Blood's zero-import Wasm host (`pkg/ui/web`). The previous JS PWA was removed
+from this repo (recoverable from git history); this is now the only implementation.
 
 ## Build & run
 
