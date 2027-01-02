@@ -64,7 +64,16 @@ printf 'Workspace { members: [%s, %s, %s] }\n' \
     "$blood" --db db build saves --cdylib --target wasm32-unknown-unknown -o surface.wasm
 )
 
-cp "$here"/{abi.js,editor.js,host.js,render.js,touch.js,trap.js,viewport.js,window.js,main.js,index.html} "$out/"
+cp "$here"/{abi.js,editor.js,host.js,render.js,touch.js,trap.js,viewport.js,window.js,main.js,index.html,sw.js,manifest.webmanifest,site.config.js} "$out/"
+mkdir -p "$out/assets/icons"
+cp "$here"/assets/icons/* "$out/assets/icons/"
+# hls.js (MSE fallback for .m3u8 on non-Safari) is a lazy-loaded vendor file;
+# the release keeps one copy at the repo root (vendor/hls.min.js).
+if [[ -f "$pkg_root/../vendor/hls.min.js" ]]; then
+    cp "$pkg_root/../vendor/hls.min.js" "$out/hls.min.js"
+else
+    echo "warning: vendor/hls.min.js not found — HLS playback will fall back to native (Safari only)" >&2
+fi
 cp "$stage/surface.wasm" "$out/"
 cp "$blood_src/pkg/ui/linux/shaders.wgsl.inc" "$out/ui.wgsl"
 

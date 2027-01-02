@@ -1,73 +1,59 @@
-/// Edition 07 design tokens: the Obsidian Pulse system from `styles/tokens.css`,
-/// rebuilt as Blood `ui.Color` / `ui.Style` factories.
-///
-/// Law carried over from Edition 05/06 (see README §1 + .design-edition06):
-/// one chartreuse signal, spent on play / primary / active / progress / focus only;
-/// depth is declared once — hairline border on cards, soft shadow only on floating
-/// layers (dock, palette, viewer chrome); ambient artwork tints stay flat (never
-/// live blur over media); radii 12–20 for surfaces, pills for small controls;
-/// mono faces carry data only (counts, dates, durations).
+/// Edition 08 "Prism" design tokens: the media itself is the light source.
+/// Every post carries an ambient hue (`ranking.ambient_hex`); these factories
+/// wash surfaces in that hue while chrome stays a deep neutral void. Brand
+/// signal lime is reserved for actions and active states — never decoration.
+/// See `blood/DESIGN.md`.
 namespace saves.theme
 
-pub const R_XS: f32 = 8.0
-pub const R_SM: f32 = 10.0
-pub const R_MD: f32 = 14.0
-pub const R_LG: f32 = 18.0
-pub const R_XL: f32 = 24.0
+// --- Geometry: squircle everywhere, capsules for pills ----------------------
 
-// --- Surface ramp: void -> bg -> bg1 (recessed) -> panel -> panel2 (raised) -> panel3 -> panel4 ---
+pub const R_XS: f32 = 10.0
+pub const R_SM: f32 = 14.0
+pub const R_MD: f32 = 20.0
+pub const R_LG: f32 = 24.0
+pub const R_XL: f32 = 28.0
+
+// --- Color ramp --------------------------------------------------------------
 
 pub fn void_color(light: bool) -> ui.Color {
-    if light { ui.Color.from_rgb(0xf6f6f7u32, 1.0) } else { ui.Color.from_rgb(0x05070au32, 1.0) }
+    if light { ui.Color.from_rgb(0xe9edf3u32, 1.0) } else { ui.Color.from_rgb(0x04060au32, 1.0) }
 }
 pub fn bg_color(light: bool) -> ui.Color {
-    if light { ui.Color.from_rgb(0xffffffu32, 1.0) } else { ui.Color.from_rgb(0x090c11u32, 1.0) }
+    if light { ui.Color.from_rgb(0xf4f6fau32, 1.0) } else { ui.Color.from_rgb(0x070a10u32, 1.0) }
 }
 pub fn bg1_color(light: bool) -> ui.Color {
-    if light { ui.Color.from_rgb(0xf0f1f4u32, 1.0) } else { ui.Color.from_rgb(0x0d1117u32, 1.0) }
+    if light { ui.Color.from_rgb(0xedf1f7u32, 1.0) } else { ui.Color.from_rgb(0x0b0f16u32, 1.0) }
 }
 pub fn panel_color(light: bool) -> ui.Color {
-    if light { ui.Color.from_rgb(0xeef0f3u32, 1.0) } else { ui.Color.from_rgb(0x12161fu32, 1.0) }
+    if light { ui.Color.from_rgb(0xffffffu32, 1.0) } else { ui.Color.from_rgb(0x10151fu32, 1.0) }
 }
 pub fn raised_color(light: bool) -> ui.Color {
-    if light { ui.Color.from_rgb(0xffffffu32, 1.0) } else { ui.Color.from_rgb(0x181e29u32, 1.0) }
+    if light { ui.Color.from_rgb(0xffffffu32, 1.0) } else { ui.Color.from_rgb(0x151c28u32, 1.0) }
 }
-pub fn elevated_color(light: bool) -> ui.Color { raised_color(light) }
-pub fn panel3_color(light: bool) -> ui.Color {
-    if light { ui.Color.from_rgb(0xe6eaf0u32, 1.0) } else { ui.Color.from_rgb(0x212a39u32, 1.0) }
+pub fn hover_color(light: bool) -> ui.Color {
+    if light { ui.Color.from_rgb(0xedf2f9u32, 1.0) } else { ui.Color.from_rgb(0x1c2534u32, 1.0) }
 }
-pub fn panel4_color(light: bool) -> ui.Color {
-    if light { ui.Color.from_rgb(0xd8dfe9u32, 1.0) } else { ui.Color.from_rgb(0x2c3648u32, 1.0) }
+pub fn elevated_color(light: bool) -> ui.Color {
+    if light { ui.Color.from_rgb(0xffffffu32, 1.0) } else { ui.Color.from_rgb(0x232f42u32, 1.0) }
 }
-
-// --- Ink ramp ---
-
 pub fn fg_color(light: bool) -> ui.Color {
-    if light { ui.Color.from_rgb(0x11151cu32, 1.0) } else { ui.Color.from_rgb(0xf4f7fbu32, 1.0) }
+    if light { ui.Color.from_rgb(0x0f141du32, 1.0) } else { ui.Color.from_rgb(0xf5f8fcu32, 1.0) }
 }
 pub fn fg1_color(light: bool) -> ui.Color {
-    if light { ui.Color.from_rgb(0x11151cu32, 0.88) } else { ui.Color.from_rgb(0xf4f7fbu32, 0.88) }
+    if light { ui.Color.from_rgb(0x232c3du32, 1.0) } else { ui.Color.from_rgb(0xd7dee9u32, 1.0) }
 }
 pub fn fg2_color(light: bool) -> ui.Color {
-    if light { ui.Color.from_rgb(0x4a5568u32, 1.0) } else { ui.Color.from_rgb(0xa7b3c4u32, 1.0) }
+    if light { ui.Color.from_rgb(0x43506au32, 1.0) } else { ui.Color.from_rgb(0xaab6c8u32, 1.0) }
 }
 pub fn fg3_color(light: bool) -> ui.Color {
-    if light { ui.Color.from_rgb(0x7d8a9cu32, 1.0) } else { ui.Color.from_rgb(0x6e7c90u32, 1.0) }
+    if light { ui.Color.from_rgb(0x5b6a84u32, 1.0) } else { ui.Color.from_rgb(0x75839cu32, 1.0) }
 }
-pub fn muted_color(light: bool) -> ui.Color { fg2_color(light) }
-
-// --- Lines (mist-tinted hairlines) ---
-
-pub fn mist_color(_light: bool) -> ui.Color { ui.Color.from_rgb(0x94b2ffu32, 1.0) }
 pub fn line_color(light: bool) -> ui.Color {
-    if light { ui.Color.from_rgb(0x94b2ffu32, 0.28) } else { ui.Color.from_rgb(0x94b2ffu32, 0.10) }
+    if light { ui.Color.from_rgb(0x121c30u32, 0.10) } else { ui.Color.from_rgb(0x96b4ffu32, 0.09) }
 }
 pub fn border_color(light: bool) -> ui.Color {
-    if light { ui.Color.from_rgb(0xd5dae2u32, 1.0) } else { ui.Color.from_rgb(0x94b2ffu32, 0.18) }
+    if light { ui.Color.from_rgb(0x121c30u32, 0.18) } else { ui.Color.from_rgb(0x96b4ffu32, 0.16) }
 }
-
-// --- The one signal, its rare secondary, and semantics ---
-
 pub fn signal_color() -> ui.Color { ui.Color.from_rgb(0xc8f542u32, 1.0) }
 pub fn signal_strong_color() -> ui.Color { ui.Color.from_rgb(0xdcff6au32, 1.0) }
 pub fn signal_soft_color() -> ui.Color { ui.Color.from_rgb(0xc8f542u32, 0.14) }
@@ -76,14 +62,33 @@ pub fn pulse_color() -> ui.Color { ui.Color.from_rgb(0x7c5cffu32, 1.0) }
 pub fn pulse_soft_color() -> ui.Color { ui.Color.from_rgb(0x7c5cffu32, 0.16) }
 pub fn danger_color() -> ui.Color { ui.Color.from_rgb(0xff5468u32, 1.0) }
 pub fn danger_soft_color(light: bool) -> ui.Color {
-    if light { ui.Color.from_rgb(0xff5468u32, 0.10) } else { ui.Color.from_rgb(0xff5468u32, 0.12) }
+    ui.Color.from_rgb(0xff5468u32, if light { 0.10 } else { 0.13 })
 }
 pub fn warning_color() -> ui.Color { ui.Color.from_rgb(0xffb547u32, 1.0) }
 pub fn success_color() -> ui.Color { ui.Color.from_rgb(0x3ddc97u32, 1.0) }
 pub fn info_color() -> ui.Color { ui.Color.from_rgb(0x4cc3ffu32, 1.0) }
 pub fn info_soft_color() -> ui.Color { ui.Color.from_rgb(0x4cc3ffu32, 0.14) }
 
-// --- Typography (Geist faces map onto the host slots) ---
+// --- Ambient chroma: the post's own hue, spent on fills and rings only ------
+
+/// Translucent wash of a post's ambient hue behind its artwork.
+pub fn wash_color(hex: u32, light: bool) -> ui.Color {
+    ui.Color.from_rgb(hex, if light { 0.12 } else { 0.18 })
+}
+/// Fainter wash for large wells (hero surround, stage frame).
+pub fn wash_soft_color(hex: u32, light: bool) -> ui.Color {
+    ui.Color.from_rgb(hex, if light { 0.07 } else { 0.10 })
+}
+/// Border/ring in a post's ambient hue.
+pub fn ambient_line_color(hex: u32, light: bool) -> ui.Color {
+    ui.Color.from_rgb(hex, if light { 0.55 } else { 0.50 })
+}
+/// Solid ambient hue for bars and dots.
+pub fn ambient_solid_color(hex: u32) -> ui.Color {
+    ui.Color.from_rgb(hex, 1.0)
+}
+
+// --- Typography: kinetic display, huge tabular numerals ---------------------
 
 pub fn display_font(size: f32) -> ui.Font { ui.Font.sized(size, ui.FACE_BOLD) }
 pub fn title_font(size: f32) -> ui.Font { ui.Font.sized(size, ui.FACE_SEMIBOLD) }
@@ -91,54 +96,105 @@ pub fn medium_font(size: f32) -> ui.Font { ui.Font.sized(size, ui.FACE_MEDIUM) }
 pub fn body_font(size: f32) -> ui.Font { ui.Font.sized(size, ui.FACE_REGULAR) }
 pub fn mono_font(size: f32) -> ui.Font { ui.Font.sized(size, ui.FACE_TABULAR_MONO) }
 
-/// Display face at Edition 05 tracking (-0.03em ≈ -0.84pt at 28pt).
-pub fn tracked_display_font(size: f32) -> ui.Font {
+/// Display face tightened (-0.03em ≈ -0.84pt at 28pt).
+pub fn tracked_font(size: f32) -> ui.Font {
     let mut f = ui.Font.sized(size, ui.FACE_BOLD)
     f.letter_spacing = size * -0.03
     f
 }
-
 /// Body text with a comfortable reading pitch.
 pub fn body_text_font(size: f32) -> ui.Font {
     let mut f = ui.Font.sized(size, ui.FACE_REGULAR)
     f.line_height = size * 1.45
     f
 }
-
-// --- Text styles ---
+/// Huge tabular numerals for stats (Edition 08's loudest voice).
+pub fn numeral_font(size: f32) -> ui.Font {
+    let mut f = ui.Font.sized(size, ui.FACE_TABULAR_MONO)
+    f.letter_spacing = size * -0.02
+    f
+}
+/// Micro caps for data labels only (+0.06em).
+pub fn label_font(size: f32) -> ui.Font {
+    let mut f = ui.Font.sized(size, ui.FACE_TABULAR_MONO)
+    f.letter_spacing = size * 0.06
+    f
+}
 
 pub fn display_style(mut v: ui.View<app.Msg>, light: bool, size: f32) -> ui.StyleId {
-    v.style(ui.Style { font: tracked_display_font(size), color: .Some(fg_color(light)) })
+    v.style(ui.Style { font: tracked_font(size), color: .Some(fg_color(light)), transition: .Snap })
 }
 pub fn heading_style(mut v: ui.View<app.Msg>, light: bool, size: f32) -> ui.StyleId {
-    v.style(ui.Style { font: title_font(size), color: .Some(fg_color(light)) })
+    v.style(ui.Style { font: title_font(size), color: .Some(fg_color(light)), transition: .Snap })
 }
 pub fn body_style(mut v: ui.View<app.Msg>, light: bool, size: f32) -> ui.StyleId {
-    v.style(ui.Style { font: body_text_font(size), color: .Some(fg1_color(light)) })
+    v.style(ui.Style { font: body_text_font(size), color: .Some(fg1_color(light)), transition: .Snap })
 }
 pub fn caption_style(mut v: ui.View<app.Msg>, light: bool, size: f32) -> ui.StyleId {
-    v.style(ui.Style { font: body_font(size), color: .Some(fg2_color(light)) })
+    v.style(ui.Style { font: body_font(size), color: .Some(fg2_color(light)), transition: .Snap })
 }
 pub fn faint_style(mut v: ui.View<app.Msg>, light: bool, size: f32) -> ui.StyleId {
-    v.style(ui.Style { font: body_font(size), color: .Some(fg3_color(light)) })
+    v.style(ui.Style { font: body_font(size), color: .Some(fg3_color(light)), transition: .Snap })
 }
 pub fn mono_style(mut v: ui.View<app.Msg>, light: bool, size: f32) -> ui.StyleId {
-    v.style(ui.Style { font: mono_font(size), color: .Some(fg3_color(light)) })
+    v.style(ui.Style { font: mono_font(size), color: .Some(fg3_color(light)), transition: .Snap })
 }
-pub fn muted_style(mut v: ui.View<app.Msg>, light: bool) -> ui.StyleId {
-    v.style(ui.Style { color: .Some(fg2_color(light)), font: body_font(12.5) })
+pub fn label_style(mut v: ui.View<app.Msg>, light: bool, size: f32) -> ui.StyleId {
+    v.style(ui.Style { font: label_font(size), color: .Some(fg3_color(light)), transition: .Snap })
 }
-pub fn small_style(mut v: ui.View<app.Msg>, light: bool) -> ui.StyleId {
-    v.style(ui.Style { color: .Some(fg3_color(light)), font: mono_font(11.0) })
-}
-pub fn signal_style(mut v: ui.View<app.Msg>) -> ui.StyleId {
-    v.style(ui.Style { color: .Some(signal_color()), font: title_font(13.0) })
+pub fn numeral_style(mut v: ui.View<app.Msg>, light: bool, size: f32, accent: bool) -> ui.StyleId {
+    v.style(ui.Style {
+        font: numeral_font(size)
+        color: .Some(if accent { signal_color() } else { fg_color(light) })
+        transition: .Snap
+    })
 }
 pub fn signal_style_at(mut v: ui.View<app.Msg>, size: f32) -> ui.StyleId {
-    v.style(ui.Style { color: .Some(signal_color()), font: title_font(size) })
+    v.style(ui.Style { color: .Some(signal_color()), font: title_font(size), transition: .Snap })
 }
 
-// --- Surface styles: elevation declared once (border OR shadow, never both) ---
+// --- Entrances: springs spent on key moments, snapped when reduced ---------
+// Controls elsewhere carry `transition: .Snap` so they answer instantly.
+
+/// Screen / hero entrance: fade + rise on the GLIDE curve.
+pub fn rise_style(mut v: ui.View<app.Msg>, reduced: bool, dy: f32) -> ui.StyleId {
+    if reduced {
+        v.style(ui.Style { transition: .Snap })
+    } else {
+        v.style(ui.Style {
+            fade_enter: true
+            enter_dy: dy
+            transition: .Curve(motion.GLIDE.enter)
+        })
+    }
+}
+/// Palette entrance: drops in on the MORPH curve, fading out on close.
+pub fn drop_style(mut v: ui.View<app.Msg>, reduced: bool, dy: f32) -> ui.StyleId {
+    if reduced {
+        v.style(ui.Style { transition: .Snap })
+    } else {
+        v.style(ui.Style {
+            fade_enter: true
+            fade_exit: true
+            enter_dy: dy
+            transition: .Curve(motion.MORPH.enter)
+        })
+    }
+}
+/// Quiet tile entrance: fade + rise on SETTLE.
+pub fn tile_enter_style(mut v: ui.View<app.Msg>, reduced: bool) -> ui.StyleId {
+    if reduced {
+        v.style(ui.Style { transition: .Snap })
+    } else {
+        v.style(ui.Style {
+            fade_enter: true
+            enter_dy: 8.0
+            transition: .Curve(motion.SETTLE.enter)
+        })
+    }
+}
+
+// --- Surface styles: elevation declared once (border OR shadow, never both) --
 
 pub fn panel_style(mut v: ui.View<app.Msg>, light: bool, radius: f32) -> ui.StyleId {
     v.style(ui.Style {
@@ -146,7 +202,9 @@ pub fn panel_style(mut v: ui.View<app.Msg>, light: bool, radius: f32) -> ui.Styl
         border_w: 1.0
         border: .Some(border_color(light))
         radius
-        pad: ui.Insets.all(14.0),
+        corners: .Squircle
+        pad: ui.Insets.all(16.0)
+        transition: .Snap
     })
 }
 pub fn raised_style(mut v: ui.View<app.Msg>, light: bool, radius: f32) -> ui.StyleId {
@@ -154,9 +212,11 @@ pub fn raised_style(mut v: ui.View<app.Msg>, light: bool, radius: f32) -> ui.Sty
         bg: .Some(raised_color(light))
         border_w: 1.0
         border: .Some(border_color(light))
-        hover_bg: .Some(panel3_color(light))
+        hover_bg: .Some(hover_color(light))
         radius
-        pad: ui.Insets.all(14.0),
+        corners: .Squircle
+        pad: ui.Insets.all(16.0)
+        transition: .Snap
     })
 }
 pub fn recessed_style(mut v: ui.View<app.Msg>, light: bool, radius: f32) -> ui.StyleId {
@@ -165,22 +225,37 @@ pub fn recessed_style(mut v: ui.View<app.Msg>, light: bool, radius: f32) -> ui.S
         border_w: 1.0
         border: .Some(line_color(light))
         radius
-        pad: ui.Insets.all(12.0),
+        corners: .Squircle
+        pad: ui.Insets.all(14.0)
+        transition: .Snap
     })
 }
-/// Floating layers only (dock, palette card): soft shadow, no border.
+/// Floating layers only (dock, palette card, transport): shadow, no border.
 pub fn floating_style(mut v: ui.View<app.Msg>, light: bool, radius: f32) -> ui.StyleId {
     v.style(ui.Style {
-        bg: .Some(raised_color(light))
+        bg: .Some(elevated_color(light))
         radius
+        corners: .Squircle
         pad: ui.Insets.all(16.0)
-        shadow_blur: 22.0
-        shadow_dy: 8.0
-        shadow_alpha: if light { 0.16 } else { 0.5 },
+        shadow_blur: 24.0
+        shadow_dy: 10.0
+        shadow_alpha: if light { 0.16 } else { 0.55 }
+        transition: .Snap
+    })
+}
+/// Ambient-washed card: the post's hue tints the well, its ring marks the edge.
+pub fn chroma_style(mut v: ui.View<app.Msg>, light: bool, hex: u32, radius: f32) -> ui.StyleId {
+    v.style(ui.Style {
+        bg: .Some(wash_soft_color(hex, light))
+        border_w: 1.0
+        border: .Some(ambient_line_color(hex, light))
+        radius
+        corners: .Squircle
+        transition: .Snap
     })
 }
 pub fn hairline_style(mut v: ui.View<app.Msg>, light: bool) -> ui.StyleId {
-    v.style(ui.Style { bg: .Some(line_color(light)) })
+    v.style(ui.Style { bg: .Some(line_color(light)), transition: .Snap })
 }
 /// Danger-tinted row (Unreachable): soft danger wash + danger hairline.
 pub fn danger_row_style(mut v: ui.View<app.Msg>, light: bool, radius: f32) -> ui.StyleId {
@@ -189,11 +264,13 @@ pub fn danger_row_style(mut v: ui.View<app.Msg>, light: bool, radius: f32) -> ui
         border_w: 1.0
         border: .Some(ui.Color.from_rgb(0xff5468u32, 0.35))
         radius
-        pad: ui.Insets.all(12.0),
+        corners: .Squircle
+        pad: ui.Insets.all(14.0)
+        transition: .Snap
     })
 }
 
-// --- Controls: every state painted (hover / pressed / keyboard focus) ---
+// --- Controls: instant (Snap), every state painted ---------------------------
 
 /// Primary = solid signal, hover brightens, focus ring in pressed border.
 pub fn button_style(mut v: ui.View<app.Msg>, light: bool, primary: bool) -> ui.StyleId {
@@ -206,51 +283,94 @@ pub fn button_style(mut v: ui.View<app.Msg>, light: bool, primary: bool) -> ui.S
             border_w: 1.0
             border: .Some(signal_color())
             pressed_border: .Some(signal_color())
-            radius: 12.0
-            pad: ui.Insets.xy(16.0, 11.0)
-            font: title_font(13.0),
+            radius: R_SM
+            corners: .Squircle
+            pad: ui.Insets.xy(18.0, 12.0)
+            font: title_font(13.5)
+            transition: .Snap
         })
     } else {
         v.style(ui.Style {
             bg: .Some(raised_color(light))
-            hover_bg: .Some(panel3_color(light))
-            pressed_bg: .Some(panel4_color(light))
+            hover_bg: .Some(hover_color(light))
+            pressed_bg: .Some(bg1_color(light))
             color: .Some(fg_color(light))
             border_w: 1.0
             border: .Some(border_color(light))
             hover_border: .Some(border_color(light))
             pressed_border: .Some(signal_color())
-            radius: 12.0
-            pad: ui.Insets.xy(14.0, 10.0)
-            font: title_font(13.0),
+            radius: R_SM
+            corners: .Squircle
+            pad: ui.Insets.xy(16.0, 11.0)
+            font: title_font(13.5)
+            transition: .Snap
+        })
+    }
+}
+/// Transport-scale button: ≥44px touch height for the Watch bar.
+pub fn transport_style(mut v: ui.View<app.Msg>, light: bool, primary: bool) -> ui.StyleId {
+    if primary {
+        v.style(ui.Style {
+            bg: .Some(signal_color())
+            hover_bg: .Some(signal_strong_color())
+            pressed_bg: .Some(signal_strong_color())
+            color: .Some(signal_ink_color())
+            border_w: 1.0
+            border: .Some(signal_color())
+            pressed_border: .Some(signal_color())
+            radius: 999.0
+            corners: .Capsule
+            pad: ui.Insets.xy(20.0, 13.0)
+            font: title_font(14.0)
+            transition: .Snap
+        })
+    } else {
+        v.style(ui.Style {
+            bg: .Some(raised_color(light))
+            hover_bg: .Some(hover_color(light))
+            pressed_bg: .Some(bg1_color(light))
+            color: .Some(fg_color(light))
+            border_w: 1.0
+            border: .Some(border_color(light))
+            hover_border: .Some(border_color(light))
+            pressed_border: .Some(signal_color())
+            radius: 999.0
+            corners: .Capsule
+            pad: ui.Insets.xy(18.0, 13.0)
+            font: title_font(14.0)
+            transition: .Snap
         })
     }
 }
 pub fn ghost_button_style(mut v: ui.View<app.Msg>, light: bool) -> ui.StyleId {
     v.style(ui.Style {
         hover_bg: .Some(raised_color(light))
-        pressed_bg: .Some(panel3_color(light))
+        pressed_bg: .Some(hover_color(light))
         color: .Some(fg2_color(light))
         hover_color: .Some(fg_color(light))
         pressed_color: .Some(fg_color(light))
         pressed_border: .Some(signal_color())
-        radius: 12.0
-        pad: ui.Insets.xy(12.0, 10.0)
-        font: title_font(13.0),
+        radius: R_SM
+        corners: .Squircle
+        pad: ui.Insets.xy(14.0, 11.0)
+        font: title_font(13.5)
+        transition: .Snap
     })
 }
 pub fn danger_button_style(mut v: ui.View<app.Msg>, light: bool) -> ui.StyleId {
     v.style(ui.Style {
         bg: .Some(danger_soft_color(light))
         hover_bg: .Some(ui.Color.from_rgb(0xff5468u32, 0.22))
-        pressed_bg: .Some(ui.Color.from_rgb(0xff5468u32, 0.3))
+        pressed_bg: .Some(ui.Color.from_rgb(0xff5468u32, 0.30))
         color: .Some(danger_color())
         border_w: 1.0
-        border: .Some(ui.Color.from_rgb(0xff5468u32, 0.4))
+        border: .Some(ui.Color.from_rgb(0xff5468u32, 0.40))
         pressed_border: .Some(danger_color())
-        radius: 12.0
-        pad: ui.Insets.xy(14.0, 10.0)
-        font: title_font(13.0),
+        radius: R_SM
+        corners: .Squircle
+        pad: ui.Insets.xy(16.0, 11.0)
+        font: title_font(13.5)
+        transition: .Snap
     })
 }
 /// Two-state pill: on = signal wash + signal ink; off = quiet raised.
@@ -258,113 +378,98 @@ pub fn toggle_style(mut v: ui.View<app.Msg>, light: bool, on: bool) -> ui.StyleI
     if on {
         v.style(ui.Style {
             bg: .Some(signal_soft_color())
-            hover_bg: .Some(ui.Color.from_rgb(0xc8f542u32, 0.22))
-            pressed_bg: .Some(ui.Color.from_rgb(0xc8f542u32, 0.28))
+            hover_bg: .Some(signal_soft_color())
+            pressed_bg: .Some(signal_soft_color())
             color: .Some(if light { ui.Color.from_rgb(0x4d6b00u32, 1.0) } else { signal_color() })
             border_w: 1.0
-            border: .Some(ui.Color.from_rgb(0xc8f542u32, if light { 0.55 } else { 0.45 }))
+            border: .Some(signal_color())
             pressed_border: .Some(signal_color())
             radius: 999.0
             corners: .Capsule
-            pad: ui.Insets.xy(13.0, 9.0)
-            font: title_font(12.5),
+            pad: ui.Insets.xy(14.0, 10.0)
+            font: title_font(13.0)
+            transition: .Snap
         })
     } else {
         v.style(ui.Style {
             bg: .Some(raised_color(light))
-            hover_bg: .Some(panel3_color(light))
-            pressed_bg: .Some(panel4_color(light))
+            hover_bg: .Some(hover_color(light))
+            pressed_bg: .Some(bg1_color(light))
             color: .Some(fg2_color(light))
+            hover_color: .Some(fg_color(light))
+            pressed_color: .Some(fg_color(light))
             border_w: 1.0
             border: .Some(border_color(light))
+            hover_border: .Some(border_color(light))
             pressed_border: .Some(signal_color())
             radius: 999.0
             corners: .Capsule
-            pad: ui.Insets.xy(13.0, 9.0)
-            font: title_font(12.5),
+            pad: ui.Insets.xy(14.0, 10.0)
+            font: title_font(13.0)
+            transition: .Snap
         })
     }
 }
 pub fn pill_style(mut v: ui.View<app.Msg>, light: bool, active: bool) -> ui.StyleId {
-    if active {
-        v.style(ui.Style {
-            bg: .Some(signal_color())
-            hover_bg: .Some(signal_strong_color())
-            pressed_bg: .Some(signal_color())
-            color: .Some(signal_ink_color())
-            pressed_border: .Some(signal_color())
-            radius: 999.0
-            corners: .Capsule
-            pad: ui.Insets.xy(13.0, 8.0)
-            font: title_font(12.5),
-        })
-    } else {
-        v.style(ui.Style {
-            bg: .Some(raised_color(light))
-            hover_bg: .Some(panel3_color(light))
-            pressed_bg: .Some(panel4_color(light))
-            color: .Some(fg2_color(light))
-            hover_color: .Some(fg_color(light))
-            border_w: 1.0
-            border: .Some(border_color(light))
-            pressed_border: .Some(signal_color())
-            radius: 999.0
-            corners: .Capsule
-            pad: ui.Insets.xy(13.0, 8.0)
-            font: title_font(12.5),
-        })
-    }
+    toggle_style(mut v, light, active)
 }
-/// Dock destination: solid signal when current, quiet ink otherwise.
 pub fn nav_pill_style(mut v: ui.View<app.Msg>, light: bool, active: bool) -> ui.StyleId {
     if active {
         v.style(ui.Style {
             bg: .Some(signal_color())
             hover_bg: .Some(signal_strong_color())
+            pressed_bg: .Some(signal_strong_color())
             color: .Some(signal_ink_color())
             radius: 999.0
             corners: .Capsule
             pad: ui.Insets.xy(16.0, 10.0)
-            font: title_font(13.0),
+            font: title_font(13.5)
+            transition: .Snap
         })
     } else {
         v.style(ui.Style {
-            hover_bg: .Some(panel3_color(light))
-            pressed_bg: .Some(panel4_color(light))
+            hover_bg: .Some(hover_color(light))
+            pressed_bg: .Some(bg1_color(light))
             color: .Some(fg2_color(light))
             hover_color: .Some(fg_color(light))
+            pressed_color: .Some(fg_color(light))
+            pressed_border: .Some(signal_color())
             radius: 999.0
             corners: .Capsule
             pad: ui.Insets.xy(16.0, 10.0)
-            font: title_font(13.0),
+            font: title_font(13.5)
+            transition: .Snap
         })
     }
 }
-/// Quiet footer link (secondary destinations).
 pub fn link_style(mut v: ui.View<app.Msg>, light: bool, active: bool) -> ui.StyleId {
     v.style(ui.Style {
-        hover_bg: .Some(raised_color(light))
-        color: .Some(if active { fg_color(light) } else { fg3_color(light) })
+        hover_bg: .Some(hover_color(light))
+        pressed_bg: .Some(bg1_color(light))
+        color: .Some(if active { fg_color(light) } else { fg2_color(light) })
         hover_color: .Some(fg_color(light))
         pressed_color: .Some(fg_color(light))
+        pressed_border: .Some(signal_color())
         radius: 999.0
         corners: .Capsule
-        pad: ui.Insets.xy(10.0, 6.0)
-        font: title_font(12.5),
+        pad: ui.Insets.xy(12.0, 8.0)
+        font: medium_font(12.5)
+        transition: .Snap
     })
 }
 pub fn field_style(mut v: ui.View<app.Msg>, light: bool) -> ui.StyleId {
     v.style(ui.Style {
         bg: .Some(bg1_color(light))
-        hover_bg: .Some(bg1_color(light))
         color: .Some(fg_color(light))
         caret_ink: .Some(signal_color())
         border_w: 1.0
         border: .Some(border_color(light))
-        hover_border: .Some(if light { ui.Color.from_rgb(0x94b2ffu32, 0.7) } else { ui.Color.from_rgb(0x94b2ffu32, 0.4) })
-        radius: 14.0
-        pad: ui.Insets.xy(14.0, 11.0)
-        font: body_font(14.0),
+        pressed_border: .Some(signal_color())
+        radius: R_SM
+        corners: .Squircle
+        pad: ui.Insets.xy(14.0, 12.0)
+        font: body_font(14.0)
+        transition: .Snap
     })
 }
 pub fn kbd_style(mut v: ui.View<app.Msg>, light: bool) -> ui.StyleId {
@@ -372,14 +477,15 @@ pub fn kbd_style(mut v: ui.View<app.Msg>, light: bool) -> ui.StyleId {
         bg: .Some(bg1_color(light))
         border_w: 1.0
         border: .Some(border_color(light))
-        radius: 6.0
-        pad: ui.Insets.xy(6.0, 2.0),
+        radius: R_XS
+        corners: .Squircle
+        pad: ui.Insets.xy(7.0, 3.0)
+        transition: .Snap
     })
 }
 
-// --- Badges & avatar discs (plain colors; widgets add text/size) ---
+// --- Tones --------------------------------------------------------------------
 
-/// `(surface, ink)` for badge tones: 0 neutral, 1 accent, 2 ok, 3 warn, 4 danger, 5 info.
 pub fn badge_colors(light: bool, tone: u8) -> (ui.Color, ui.Color) {
     match tone {
         1u8 => (signal_color(), signal_ink_color()),
@@ -403,7 +509,7 @@ pub fn badge_colors(light: bool, tone: u8) -> (ui.Color, ui.Color) {
         } else {
             (info_soft_color(), info_color())
         },
-        _ => (panel3_color(light), fg2_color(light)),
+        _ => (hover_color(light), fg2_color(light)),
     }
 }
 
@@ -425,6 +531,6 @@ pub fn disc_tone(light: bool, seed: u64) -> (ui.Color, ui.Color) {
         } else {
             (info_soft_color(), info_color())
         },
-        _ => (panel3_color(light), fg_color(light)),
+        _ => (hover_color(light), fg_color(light)),
     }
 }

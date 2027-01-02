@@ -48,7 +48,7 @@ priv fn field_str(c: std.json.Cursor, key: str) -> str fails { std.json.Bad } {
     c.str_or(key, "")
 }
 
-fn finish_post(mut p: Post) -> Post {
+fn finish_post(move p: Post) -> Post {
     p.text = clean_text(p.text)
     p.author_username = clean_handle(p.author_username)
     p.hashtags = hashtags_in(p.text)
@@ -133,7 +133,7 @@ fn parse_x_bookmark(c: std.json.Cursor, order: u64) -> Post fails { std.json.Bad
     p.metrics.reposts = c.u64_or("retweet_count_at_capture", 0u64)
     p.metrics.replies = c.u64_or("reply_count_at_capture", 0u64)
     p.metrics.views = c.u64_or("view_count_at_capture", 0u64)
-    if url.is_empty() && !p.id.is_empty() {
+    if p.url.is_empty() && !p.id.is_empty() {
         p.url = "https://x.com/${p.author_username}/status/${p.id}"
     }
     match c.get_field("raw")? {
@@ -166,13 +166,13 @@ fn parse_x_media(c: std.json.Cursor, post_id: str, ix: u64) -> Media fails { std
     let kind: MediaKind = if typ.contains("gif") { .Gif }
         else if typ.contains("video") { .Video } else { .Photo }
     let poster = c.str_or("poster", c.str_or("url", ""))
-    let thumb = if poster.is_empty() { c.str_or("url", "") } else { poster }
+    let thumb = if poster.is_empty() { c.str_or("url", "") } else { poster.clone() }
     let width = c.u64_or("width", 0u64)
     let height = c.u64_or("height", 0u64)
     let aspect = c.f64_or("aspect", 0.0)
     let mut m = Media {
         id: "${post_id}:$ix"
-        post_id
+        post_id: post_id.to_owned()
         ix
         kind
         thumb
@@ -218,7 +218,7 @@ fn parse_reddit_post(c: std.json.Cursor, order: u64) -> Post fails { std.json.Ba
         created_at_ms: created
         saved_at_ms: if captured > 0i64 { captured } else { created }
         order
-        author_username: author
+        author_username: author.clone()
         author_name: author
         author_avatar: ""
         source: c.str_or("source", "reddit-saved")
@@ -239,10 +239,10 @@ fn parse_reddit_post(c: std.json.Cursor, order: u64) -> Post fails { std.json.Ba
             let poster = c.str_or("thumbnail", "")
             let mut m = Media {
                 id: "${p.id}:${p.media.len()}"
-                post_id: p.id
+                post_id: p.id.clone()
                 ix: p.media.len()
                 kind
-                thumb: if poster.is_empty() { u } else { poster }
+                thumb: if poster.is_empty() { u.clone() } else { poster.clone() }
                 poster
                 width: item.u64_or("width", 0u64)
                 height: item.u64_or("height", 0u64)
@@ -260,11 +260,11 @@ fn parse_reddit_post(c: std.json.Cursor, order: u64) -> Post fails { std.json.Ba
         if u.contains("i.redd.it") || u.contains("i.imgur.com") || u.contains(".jpg") || u.contains(".png") {
             let mut m = Media {
                 id: "${p.id}:0"
-                post_id: p.id
+                post_id: p.id.clone()
                 ix: 0u64
                 kind: .Photo
-                thumb: u
-                poster: u,
+                thumb: u.clone()
+                poster: u.clone(),
                 ..Media {}
             }
             m.sources.push(MediaSource { url: u, bitrate: 0u64 })
@@ -292,15 +292,15 @@ fn parse_generic_post(c: std.json.Cursor, order: u64) -> Post fails { std.json.B
     }
     let image = c.str_or("image", c.str_or("thumbnail", ""))
     let video = c.str_or("video", "")
-    let media_url = if video.is_empty() { image } else { video }
+    let media_url = if video.is_empty() { image.clone() } else { video }
     if !media_url.is_empty() {
         let kind: MediaKind = if video.is_empty() { .Photo } else { .Video }
         let mut m = Media {
             id: "${p.id}:0"
-            post_id: p.id
+            post_id: p.id.clone()
             ix: 0u64
             kind
-            thumb: if image.is_empty() { media_url } else { image }
+            thumb: if image.is_empty() { media_url.clone() } else { image.clone() }
             poster: image,
             ..Media {}
         }
@@ -311,15 +311,15 @@ fn parse_generic_post(c: std.json.Cursor, order: u64) -> Post fails { std.json.B
 }
 
 /// Merge post lists by id; the later capture wins, earlier order is preserved for new ids.
-pub fn merge_posts(mut base: Vec<Post>, extra: Vec<Post>) -> Vec<Post> {
+pub fn merge_posts(move base: Vec<Post>, extra: Vec<Post>) -> Vec<Post> {
     let mut index: Map<str, u64> = Map.new()
-    for i in 0..base.len() { index.insert(base[i].id, i) }
+    for i in 0..base.len() { index.insert(base[i].id.to_owned(), i) }
     for item in extra {
         match index.lookup(item.id) {
-            .Some(at) => base[at] = item,
+            .Some(at) => base[at] = item.to_owned(),
             .None => {
-                index.insert(item.id, base.len())
-                base.push(item)
+                index.insert(item.id.to_owned(), base.len())
+                base.push(item.to_owned())
             },
         }
     }

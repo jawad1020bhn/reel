@@ -38,6 +38,9 @@ copies the host JS + `ui.wgsl` next to it in `dist/`. This mirrors Blood's own
 - `index.html` — page shell. The host root is `#app`, **not** `#surface`
   (importing `host.js` auto-starts a preview when `#surface` exists).
 - `build.sh` — staging + Wasm build (above).
+- `sw.js` / `manifest.webmanifest` / `assets/icons/` — offline PWA shell.
+- `site.config.js` — deployment passcode configuration (template, inert by
+  default).
 
 ## Data flow & deployment differences vs the JS PWA
 
@@ -53,12 +56,29 @@ copies the host JS + `ui.wgsl` next to it in `dist/`. This mirrors Blood's own
   is a separate deployment artifact, not a drop-in replacement.
 - Videos have no native controls; Blood's transport buttons drive play/pause/
   mute/loop through `app_flags`, and `timeupdate` feeds `set_progress`.
-  HLS sources rely on native HLS support (Safari); elsewhere the poster shows.
+  HLS plays natively on Safari and via lazy-loaded hls.js (MSE) elsewhere;
+  `build.sh` copies `hls.min.js` from the repo-root `vendor/` into `dist/`.
 - Tiles show poster stills; only Watch/Viewer/Hero portals load playable media.
+- **Drag-and-drop import:** dropping export `.json` files anywhere on the page
+  ingests them (format sniffed from the payload: X bookmarks → `load_library`,
+  Reddit → `load_reddit`, anything else → `load_generic`).
+- **PWA:** `manifest.webmanifest` + `sw.js` (registered when served over
+  http(s)). The service worker stale-while-revalidates the shell (host JS,
+  `surface.wasm`, `ui.wgsl`, icons, library JSON) and caches twimg/reddit media
+  cache-first (full 200s up to 24 MB; range requests always hit the network).
+  Bump `VERSION` in `sw.js` when the shell changes.
+- **Deployment gate:** `site.config.js` (`window.XREELS_SITE`, same contract as
+  the JS PWA) is checked on every load, never cached, and skipped on `file://`.
+  Set `closed: true` to refuse boot, or a passcode via `hash` (hex
+  `sha256(salt + ":" + password)`, see the comments in that file) / `password`.
+  The JS PWA's opening-hours windows are **not** ported yet. As there, a
+  client-side gate only stops casual visitors — the static files (including
+  library JSON) stay public URLs; gate the deployment server-side for real
+  protection.
 
 ## Status
 
-UI design system (Edition 07 overhaul): see [`../DESIGN.md`](../DESIGN.md).
+UI design system (Edition 08 “Prism”): see [`../DESIGN.md`](../DESIGN.md).
 
 Sources are written against the Blood `dev` tree API and statically audited
 against it, but **not yet compiled** in the sandbox this was authored in (no

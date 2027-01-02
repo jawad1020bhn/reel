@@ -1,25 +1,26 @@
-/// Library, Collections, Creators, Insights, History, Import, Settings, Unreachable (Edition 07).
+/// Library, Collections, Creators, Insights, History, Import, Settings,
+/// Unreachable screens (Edition 08 "Prism").
 namespace saves.screens
 
 pub const KIND_OPTIONS: [str; 8] = ["all", "video", "short", "long", "photo", "carousel", "gif", "text"]
 pub const STATE_OPTIONS: [str; 7] = ["all", "unseen", "seen", "starred", "progress", "hidden", "unreachable"]
 pub const SORT_OPTIONS: [str; 10] = ["saved", "newest", "oldest", "likes", "views", "longest", "shortest", "random", "smart", "creator"]
 
-/// Open a raised card group with an optional faint caps heading. Caller closes
+/// Open a raised squircle card group with a micro caps heading. Caller closes
 /// it with `v.end(move g)` (pattern from `ui.kit.card_titled`).
 priv fn open_group(m: app.Model, mut v: ui.View<app.Msg>, key: str, title: str) -> ui.Group {
     let light = m.prefs.theme == 1u8
-    let st = theme.raised_style(mut v, light, 16.0)
-    let g = v.open_col(key, ui.Box { style: st, gap: 2.0 })
+    let st = theme.raised_style(mut v, light, theme.R_LG)
+    let g = v.open_col(key, ui.Box { style: st, gap: 6.0 })
     if !title.is_empty() {
-        let head = theme.mono_style(mut v, light, 11.0)
+        let head = theme.label_style(mut v, light, 10.5)
         v.text("$key-title", title, head)
     }
     g
 }
 
 priv fn post_grid(m: app.Model, mut v: ui.View<app.Msg>, count: u64, cols: [ui.GridTrack], thumb_h: f32) {
-    v.grid("library-grid", ui.Box { gap: 12.0 }, cols) { mut v =>
+    v.grid("library-grid", ui.Box { gap: 14.0 }, cols) { mut v =>
         for i in 0..count {
             let post_ix = m.visible[i]
             widgets.grid_tile(m, mut v, "grid-$post_ix", post_ix, thumb_h, 0u8)
@@ -29,6 +30,7 @@ priv fn post_grid(m: app.Model, mut v: ui.View<app.Msg>, count: u64, cols: [ui.G
 
 pub fn library(m: app.Model, mut v: ui.View<app.Msg>) {
     let light = m.prefs.theme == 1u8
+    let reduced = m.prefs.motion == 1u8
     let vw = v.width()
     let compact = m.prefs.density == 1u8
     let thumb_h: f32 = if compact { 150.0 } else { 182.0 }
@@ -40,22 +42,26 @@ pub fn library(m: app.Model, mut v: ui.View<app.Msg>) {
     let sel_st = v.style(ui.Style {
         font: theme.title_font(13.0)
         color: .Some(if light { ui.Color.from_rgb(0x4d6b00u32, 1.0) } else { theme.signal_color() })
+        transition: .Snap
     })
     let sel_bar = v.style(ui.Style {
         bg: .Some(theme.signal_soft_color())
-        radius: 12.0
-        pad: ui.Insets.xy(12.0, 8.0),
+        radius: theme.R_SM
+        corners: .Squircle
+        pad: ui.Insets.xy(14.0, 9.0)
+        transition: .Snap
     })
-    let bar = theme.raised_style(mut v, light, 14.0)
-    let mut col_name: str = m.active_collection
+    let bar = theme.raised_style(mut v, light, theme.R_MD)
+    let root_st = theme.rise_style(mut v, reduced, 12.0)
+    let mut col_name: str = m.active_collection.to_owned()
     if !m.active_collection.is_empty() {
         for c in m.collections {
-            if c.id == m.active_collection { col_name = c.name }
+            if c.id == m.active_collection { col_name = c.name.to_owned() }
         }
     }
     let ncols: u64 = if vw < 720.0 { 2u64 } else if vw < 1080.0 { 3u64 } else if compact { 5u64 } else { 4u64 }
 
-    v.scroll("library", ui.Box { pad: ui.Insets.xy(20.0, 14.0) }) { mut v =>
+    v.scroll("library", ui.Box { style: root_st, pad: ui.Insets.xy(22.0, 16.0) }) { mut v =>
         v.col("library-body", ui.Box { gap: 10.0 }) { mut v =>
             v.field("library-search", "Search text, @creator, #tag, is:short…", m.search_draft,
                 ui.FieldSpec { style: field_st, ..ui.FieldSpec {} }, |move text| app.Msg.Search(move text))
@@ -101,6 +107,7 @@ pub fn library(m: app.Model, mut v: ui.View<app.Msg>) {
 
 pub fn collections(m: app.Model, mut v: ui.View<app.Msg>) {
     let light = m.prefs.theme == 1u8
+    let reduced = m.prefs.motion == 1u8
     let muted = theme.caption_style(mut v, light, 13.0)
     let meta_st = theme.mono_style(mut v, light, 12.0)
     let name_st = theme.heading_style(mut v, light, 15.0)
@@ -108,9 +115,10 @@ pub fn collections(m: app.Model, mut v: ui.View<app.Msg>) {
     let create_btn = theme.button_style(mut v, light, true)
     let open_btn = theme.button_style(mut v, light, false)
     let ghost = theme.ghost_button_style(mut v, light)
-    let create_panel = theme.raised_style(mut v, light, 16.0)
+    let create_panel = theme.raised_style(mut v, light, theme.R_MD)
+    let root_st = theme.rise_style(mut v, reduced, 12.0)
 
-    v.scroll("collections", ui.Box { pad: ui.Insets.xy(20.0, 14.0) }) { mut v =>
+    v.scroll("collections", ui.Box { style: root_st, pad: ui.Insets.xy(22.0, 16.0) }) { mut v =>
         v.col("collections-body", ui.Box { gap: 12.0 }) { mut v =>
             widgets.section_header(m, mut v, "Collections", "Named shelves for saves you return to. Stored only in this browser.")
             v.row("new-collection", ui.Box { style: create_panel, align: .Center, gap: 8.0 }) { mut v =>
@@ -126,14 +134,16 @@ pub fn collections(m: app.Model, mut v: ui.View<app.Msg>) {
                     let row_st = if is_active {
                         v.style(ui.Style {
                             bg: .Some(theme.raised_color(light))
-                            hover_bg: .Some(theme.panel3_color(light))
+                            hover_bg: .Some(theme.hover_color(light))
                             border_w: 1.5
                             border: .Some(theme.signal_color())
-                            radius: 16.0
-                            pad: ui.Insets.all(12.0),
+                            radius: theme.R_MD
+                            corners: .Squircle
+                            pad: ui.Insets.all(13.0)
+                            transition: .Snap
                         })
                     } else {
-                        theme.raised_style(mut v, light, 16.0)
+                        theme.raised_style(mut v, light, theme.R_MD)
                     }
                     let (dbg, dfg) = theme.disc_tone(light, core.hash_str(c.id))
                     v.row("collection-${c.id}", ui.Box { style: row_st, align: .Center, gap: 12.0 }) { mut v =>
@@ -161,13 +171,15 @@ pub fn collections(m: app.Model, mut v: ui.View<app.Msg>) {
 
 pub fn creators(m: app.Model, mut v: ui.View<app.Msg>) {
     let light = m.prefs.theme == 1u8
+    let reduced = m.prefs.motion == 1u8
     let ctx = app.context(m)
     let stats = ranking.creator_stats(m.posts, m.visible, ctx)
-    let name_st = theme.heading_style(mut v, light, 14.0)
+    let name_st = theme.heading_style(mut v, light, 14.5)
     let meta_st = theme.mono_style(mut v, light, 12.0)
     let ghost = theme.ghost_button_style(mut v, light)
+    let root_st = theme.rise_style(mut v, reduced, 12.0)
 
-    v.scroll("creators", ui.Box { pad: ui.Insets.xy(20.0, 14.0) }) { mut v =>
+    v.scroll("creators", ui.Box { style: root_st, pad: ui.Insets.xy(22.0, 16.0) }) { mut v =>
         v.col("creators-body", ui.Box { gap: 10.0 }) { mut v =>
             widgets.section_header(m, mut v, "Creators", "${stats.len()} in this view — most-saved first")
             if stats.is_empty() {
@@ -176,20 +188,20 @@ pub fn creators(m: app.Model, mut v: ui.View<app.Msg>) {
                 for i in 0..stats.len() {
                     let c = stats[i]
                     let row_st = if i == 0u64 {
-                        theme.floating_style(mut v, light, 14.0)
+                        theme.floating_style(mut v, light, theme.R_MD)
                     } else {
-                        theme.raised_style(mut v, light, 14.0)
+                        theme.raised_style(mut v, light, theme.R_MD)
                     }
                     let rank_st = if i < 3u64 {
-                        theme.signal_style_at(mut v, 13.0)
+                        theme.numeral_style(mut v, light, 20.0, true)
                     } else {
-                        theme.mono_style(mut v, light, 13.0)
+                        theme.mono_style(mut v, light, 16.0)
                     }
                     let (dbg, dfg) = theme.disc_tone(light, core.hash_str(c.username))
                     let display_name = if c.name.is_empty() { "@${c.username}" } else { c.name }
                     v.row("creator-$i", ui.Box { style: row_st, align: .Center, gap: 12.0 }) { mut v =>
-                        v.text_box("creator-rank-$i", "${i + 1u64}", .Fixed { pt: 26.0 }, .Hug, rank_st)
-                        widgets.avatar_disc(m, mut v, "creator-disc-$i", c.name, c.username, 36.0, dbg, dfg)
+                        v.text_box("creator-rank-$i", "${i + 1u64}", .Fixed { pt: 30.0 }, .Hug, rank_st)
+                        widgets.avatar_disc(m, mut v, "creator-disc-$i", c.name, c.username, 38.0, dbg, dfg)
                         v.col("creator-id-$i", ui.Box { gap: 1.0, w: .Fill }) { mut v =>
                             v.text("creator-name-$i", display_name, name_st)
                             v.text("creator-handle-$i", "@${c.username}", meta_st)
@@ -205,6 +217,7 @@ pub fn creators(m: app.Model, mut v: ui.View<app.Msg>) {
 
 pub fn insights(m: app.Model, mut v: ui.View<app.Msg>) {
     let light = m.prefs.theme == 1u8
+    let reduced = m.prefs.motion == 1u8
     let vw = v.width()
     let ctx = app.context(m)
     let data = policy.insights(m.posts, m.visible, ctx, m.history, m.now_ms)
@@ -212,9 +225,15 @@ pub fn insights(m: app.Model, mut v: ui.View<app.Msg>) {
     let line_st = theme.caption_style(mut v, light, 13.0)
     let streak_st = theme.signal_style_at(mut v, 13.0)
     let mono_st = theme.mono_style(mut v, light, 12.0)
-    let bar_st = v.style(ui.Style { bg: .Some(theme.signal_color()), radius: 5.0, corners: .Capsule })
+    let bar_st = v.style(ui.Style {
+        bg: .Some(theme.signal_color())
+        radius: 6.0
+        corners: .Capsule
+        transition: .Curve(motion.REFLOW.enter)
+    })
+    let root_st = theme.rise_style(mut v, reduced, 12.0)
 
-    v.scroll("insights", ui.Box { pad: ui.Insets.xy(20.0, 14.0) }) { mut v =>
+    v.scroll("insights", ui.Box { style: root_st, pad: ui.Insets.xy(22.0, 16.0) }) { mut v =>
         v.col("insights-body", ui.Box { gap: 12.0 }) { mut v =>
             widgets.section_header(m, mut v, "Insights", "Your library at a glance")
             if vw < 860.0 {
@@ -237,9 +256,10 @@ pub fn insights(m: app.Model, mut v: ui.View<app.Msg>) {
                     let mut bw: f32 = 0.0
                     if max_count > 0u64 { bw = 80.0 + 220.0 * mb.count.to_f32() / max_count.to_f32() }
                     if mb.count > 0u64 && bw < 10.0 { bw = 10.0 }
+                    let shown = if reduced { bw } else { v.spring("monthbar-$i", bw, motion.REFLOW) }
                     v.row("month-$i", ui.Box { align: .Center, gap: 10.0, pad: ui.Insets.xy(2.0, 3.0) }) { mut v =>
                         v.text_box("month-key-$i", mb.key, .Fixed { pt: 64.0 }, .Hug, mono_st)
-                        v.rect("month-bar-$i", ui.Box { w: .Fixed { pt: bw }, h: .Fixed { pt: 10.0 }, style: bar_st })
+                        v.rect("month-bar-$i", ui.Box { w: .Fixed { pt: shown }, h: .Fixed { pt: 12.0 }, style: bar_st })
                         v.text("month-count-$i", "${mb.count} watches", line_st)
                     }
                 }
@@ -272,13 +292,15 @@ priv fn insight_watch_card(m: app.Model, mut v: ui.View<app.Msg>, data: policy.I
 
 pub fn history(m: app.Model, mut v: ui.View<app.Msg>) {
     let light = m.prefs.theme == 1u8
-    let name_st = theme.heading_style(mut v, light, 13.0)
+    let reduced = m.prefs.motion == 1u8
+    let name_st = theme.heading_style(mut v, light, 13.5)
     let meta_st = theme.mono_style(mut v, light, 12.0)
     let muted = theme.caption_style(mut v, light, 12.5)
     let danger_btn = theme.danger_button_style(mut v, light)
     let ghost = theme.ghost_button_style(mut v, light)
+    let root_st = theme.rise_style(mut v, reduced, 12.0)
 
-    v.scroll("history", ui.Box { pad: ui.Insets.xy(20.0, 14.0) }) { mut v =>
+    v.scroll("history", ui.Box { style: root_st, pad: ui.Insets.xy(22.0, 16.0) }) { mut v =>
         v.col("history-body", ui.Box { gap: 10.0 }) { mut v =>
             widgets.section_header(m, mut v, "History", "${m.history.len()} recent watches")
             v.row("history-actions", ui.Box { align: .Center, gap: 10.0 }) { mut v =>
@@ -288,7 +310,7 @@ pub fn history(m: app.Model, mut v: ui.View<app.Msg>) {
             if m.history.is_empty() {
                 widgets.empty_state(m, mut v, "history", "Nothing watched yet", "Posts you open in Watch will show up here with how long you stayed.")
             } else {
-                let row_st = theme.raised_style(mut v, light, 12.0)
+                let row_st = theme.raised_style(mut v, light, theme.R_MD)
                 let start = if m.history.len() > 60u64 { m.history.len() - 60u64 } else { 0u64 }
                 let mut i = m.history.len()
                 loop {
@@ -319,9 +341,10 @@ pub fn history(m: app.Model, mut v: ui.View<app.Msg>) {
 
 pub fn import_screen(m: app.Model, mut v: ui.View<app.Msg>) {
     let light = m.prefs.theme == 1u8
+    let reduced = m.prefs.motion == 1u8
     let head = theme.heading_style(mut v, light, 18.0)
     let detail_st = theme.caption_style(mut v, light, 13.5)
-    let path_st = v.style(ui.Style { font: theme.mono_font(13.0), color: .Some(theme.fg_color(light)) })
+    let path_st = v.style(ui.Style { font: theme.mono_font(13.0), color: .Some(theme.fg_color(light)), transition: .Snap })
     let desc_st = theme.caption_style(mut v, light, 12.5)
     let status_st = theme.caption_style(mut v, light, 13.0)
     let btn = theme.button_style(mut v, light, true)
@@ -329,9 +352,11 @@ pub fn import_screen(m: app.Model, mut v: ui.View<app.Msg>) {
     let dot = v.style(ui.Style {
         bg: .Some(if loaded { theme.success_color() } else { theme.fg3_color(light) })
         corners: .Circle
+        transition: .Snap
     })
+    let root_st = theme.rise_style(mut v, reduced, 12.0)
 
-    v.scroll("import", ui.Box { pad: ui.Insets.xy(20.0, 14.0) }) { mut v =>
+    v.scroll("import", ui.Box { style: root_st, pad: ui.Insets.xy(22.0, 16.0) }) { mut v =>
         v.col("import-body", ui.Box { gap: 12.0 }) { mut v =>
             widgets.section_header(m, mut v, "Import", "Local-first — nothing leaves this browser")
             let g = open_group(m, mut v, "import-card", "")
@@ -365,7 +390,7 @@ pub fn import_screen(m: app.Model, mut v: ui.View<app.Msg>) {
                 v.row("import-actions", ui.Box { align: .Center, gap: 10.0 }) { mut v =>
                     v.button_styled("reload", "Reload local files", btn, app.Msg.ReloadLibrary)
                 }
-                v.text("import-tip", "Tip: serve the repository root so ../../data resolves, or pass ?data=<url> to the page.", desc_st)
+                v.text("import-tip", "Tip: you can also drop export JSON files anywhere on the page, or serve the repository root so ../../data resolves.", desc_st)
             }
             v.end(move g)
         }
@@ -389,7 +414,7 @@ priv fn setting_name(i: u64) -> str {
 
 priv fn setting_desc(i: u64) -> str {
     match i {
-        0u64 => "Obsidian dark, or paper light"
+        0u64 => "Prism dark, or paper light"
         1u64 => "Tile size and spacing in grids"
         2u64 => "Calm transitions and fades"
         3u64 => "Play Watch media when it opens"
@@ -435,10 +460,12 @@ priv fn setting_row(m: app.Model, mut v: ui.View<app.Msg>, i: u64, first: bool) 
 
 pub fn settings(m: app.Model, mut v: ui.View<app.Msg>) {
     let light = m.prefs.theme == 1u8
+    let reduced = m.prefs.motion == 1u8
     let line_st = theme.caption_style(mut v, light, 12.5)
     let name_st = theme.heading_style(mut v, light, 13.5)
+    let root_st = theme.rise_style(mut v, reduced, 12.0)
 
-    v.scroll("settings", ui.Box { pad: ui.Insets.xy(20.0, 14.0) }) { mut v =>
+    v.scroll("settings", ui.Box { style: root_st, pad: ui.Insets.xy(22.0, 16.0) }) { mut v =>
         v.col("settings-body", ui.Box { gap: 12.0, max_w: 760.0 }) { mut v =>
             widgets.section_header(m, mut v, "Settings", "Stored locally in your browser — no account, no sync")
             let g1 = open_group(m, mut v, "set-appearance", "APPEARANCE")
@@ -468,19 +495,21 @@ pub fn settings(m: app.Model, mut v: ui.View<app.Msg>) {
                 v.button_styled("short-600", "10m", theme.toggle_style(mut v, light, m.prefs.short_max_s >= 300.0), app.Msg.SetShortMax(600u64))
             }
             v.end(move g4)
-            v.text("settings-note", "Obsidian Pulse · Blood / WebAssembly build · no account, no sync", line_st)
+            v.text("settings-note", "Prism · Edition 08 · Blood / WebAssembly build · no account, no sync", line_st)
         }
     }
 }
 
 pub fn unreachable(m: app.Model, mut v: ui.View<app.Msg>) {
     let light = m.prefs.theme == 1u8
+    let reduced = m.prefs.motion == 1u8
     let name_st = theme.heading_style(mut v, light, 13.5)
     let text_st = theme.caption_style(mut v, light, 12.5)
     let muted = theme.caption_style(mut v, light, 12.5)
     let btn = theme.button_style(mut v, light, false)
+    let root_st = theme.rise_style(mut v, reduced, 12.0)
 
-    v.scroll("unreachable", ui.Box { pad: ui.Insets.xy(20.0, 14.0) }) { mut v =>
+    v.scroll("unreachable", ui.Box { style: root_st, pad: ui.Insets.xy(22.0, 16.0) }) { mut v =>
         v.col("unreachable-body", ui.Box { gap: 10.0 }) { mut v =>
             widgets.section_header(m, mut v, "Unreachable", "${m.excluded.len()} excluded · a filter, never a deletion")
             v.row("unreachable-actions", ui.Box { align: .Center, gap: 10.0 }) { mut v =>
@@ -494,7 +523,7 @@ pub fn unreachable(m: app.Model, mut v: ui.View<app.Msg>) {
                 for i in 0..count {
                     let post_ix = m.visible[i]
                     let p = m.posts[post_ix]
-                    let row_st = theme.danger_row_style(mut v, light, 14.0)
+                    let row_st = theme.danger_row_style(mut v, light, theme.R_MD)
                     v.row("unreach-$i", ui.Box { style: row_st, align: .Center, gap: 12.0 }) { mut v =>
                         v.col("unreach-copy-$i", ui.Box { gap: 1.0, w: .Fill }) { mut v =>
                             v.text("unreach-name-$i", p.author_name, name_st)

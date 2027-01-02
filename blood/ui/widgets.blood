@@ -1,5 +1,6 @@
-/// Reusable UI pieces (Edition 07): shell chrome, filter chips, badges, avatar
-/// discs, media tiles, rails and empty states — all on `theme` tokens.
+/// Reusable UI pieces (Edition 08 "Prism"): shell chrome, filter chips,
+/// badges, squircle avatar discs, chroma-washed media tiles, rails and empty
+/// states — all on `theme` tokens. See `blood/DESIGN.md`.
 namespace saves.widgets
 
 pub const SLOT_WATCH: u32 = 1u32
@@ -49,12 +50,19 @@ pub fn initials(name: str, handle: str) -> str {
     if out.is_empty() { "?" } else { std.text.upper(out) }
 }
 
-/// Circular initials disc. `bg`/`fg` come from `theme.disc_tone`.
+/// Squircle initials disc. `bg`/`fg` come from `theme.disc_tone`.
 pub fn avatar_disc(m: app.Model, mut v: ui.View<app.Msg>, key: str, name: str, handle: str, size: f32, bg: ui.Color, fg: ui.Color) {
-    let disc = v.style(ui.Style { bg: .Some(bg), corners: .Circle, clip_children: true })
+    let disc = v.style(ui.Style {
+        bg: .Some(bg)
+        radius: size * 0.34
+        corners: .Squircle
+        clip_children: true
+        transition: .Snap
+    })
     let tx = v.style(ui.Style {
-        font: ui.Font.aligned(size * 0.38, ui.FACE_SEMIBOLD, .Center)
+        font: ui.Font.aligned(size * 0.36, ui.FACE_SEMIBOLD, .Center)
         color: .Some(fg)
+        transition: .Snap
     })
     v.row(key, ui.Box { style: disc, w: .Fixed { pt: size }, h: .Fixed { pt: size }, align: .Center, justify: .Center }) { mut v =>
         v.text_box("initials", initials(name, handle), .Fill, .Hug, tx)
@@ -66,8 +74,14 @@ pub fn avatar_disc(m: app.Model, mut v: ui.View<app.Msg>, key: str, name: str, h
 pub fn badge(m: app.Model, mut v: ui.View<app.Msg>, key: str, label: str, tone: u8) {
     let light = m.prefs.theme == 1u8
     let (bg, fg) = theme.badge_colors(light, tone)
-    let pill = v.style(ui.Style { bg: .Some(bg), radius: 999.0, corners: .Capsule, pad: ui.Insets.xy(8.0, 3.0) })
-    let tx = v.style(ui.Style { font: theme.title_font(11.0), color: .Some(fg) })
+    let pill = v.style(ui.Style {
+        bg: .Some(bg)
+        radius: 999.0
+        corners: .Capsule
+        pad: ui.Insets.xy(9.0, 3.0)
+        transition: .Snap
+    })
+    let tx = v.style(ui.Style { font: theme.title_font(11.0), color: .Some(fg), transition: .Snap })
     v.row(key, ui.Box { style: pill, w: .Hug, h: .Hug, align: .Center }) { mut v =>
         v.text("badge-label", label, tx)
     }
@@ -91,7 +105,7 @@ pub fn kind_badge(m: app.Model, mut v: ui.View<app.Msg>, key: str, p: core.Post)
 pub fn kbd_chip(m: app.Model, mut v: ui.View<app.Msg>, key: str, label: str) {
     let light = m.prefs.theme == 1u8
     let chip = theme.kbd_style(mut v, light)
-    let tx = v.style(ui.Style { font: theme.mono_font(11.0), color: .Some(theme.fg2_color(light)) })
+    let tx = v.style(ui.Style { font: theme.mono_font(11.0), color: .Some(theme.fg2_color(light)), transition: .Snap })
     v.row(key, ui.Box { style: chip, w: .Hug, h: .Hug, align: .Center }) { mut v =>
         v.text("kbd-label", label, tx)
     }
@@ -104,40 +118,50 @@ pub fn divider(m: app.Model, mut v: ui.View<app.Msg>, key: str) {
     v.rect(key, ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, style: line })
 }
 
-/// One stat: tabular value over a faint uppercase label.
+/// One stat: huge tabular numeral over a micro caps label.
 pub fn stat_block(m: app.Model, mut v: ui.View<app.Msg>, key: str, value: str, label: str, accent: bool) {
     let light = m.prefs.theme == 1u8
-    let val = v.style(ui.Style {
-        font: theme.mono_font(19.0)
-        color: .Some(if accent { theme.signal_color() } else { theme.fg_color(light) })
-    })
-    let lab = theme.mono_style(mut v, light, 10.5)
-    v.col(key, ui.Box { w: .Hug, gap: 1.0 }) { mut v =>
+    let val = theme.numeral_style(mut v, light, 26.0, accent)
+    let lab = theme.label_style(mut v, light, 10.5)
+    v.col(key, ui.Box { w: .Hug, gap: 2.0 }) { mut v =>
         v.text("stat-value", value, val)
         v.text("stat-label", label, lab)
     }
 }
 
+/// A small rotated signal diamond — the Edition 08 brand mark.
+priv fn brand_diamond(mut v: ui.View<app.Msg>, key: str, size: f32) {
+    let dia = v.style(ui.Style {
+        bg: .Some(theme.signal_color())
+        radius: 2.5
+        corners: .Squircle
+        rotation: 45.0
+        transition: .Snap
+    })
+    v.rect(key, ui.Box { w: .Fixed { pt: size }, h: .Fixed { pt: size }, style: dia })
+}
+
 pub fn top_bar(m: app.Model, mut v: ui.View<app.Msg>) {
     let light = m.prefs.theme == 1u8
     let vw = v.width()
-    let dot = v.style(ui.Style { bg: .Some(theme.signal_color()), corners: .Circle })
-    let brand = v.style(ui.Style { font: theme.tracked_display_font(16.0), color: .Some(theme.fg_color(light)) })
-    let route_st = v.style(ui.Style { font: theme.title_font(14.0), color: .Some(theme.fg2_color(light)) })
+    let brand = v.style(ui.Style { font: theme.tracked_font(17.0), color: .Some(theme.fg_color(light)), transition: .Snap })
+    let route_st = v.style(ui.Style { font: theme.title_font(14.0), color: .Some(theme.fg2_color(light)), transition: .Snap })
     let count_st = theme.mono_style(mut v, light, 12.0)
     let status_st = v.style(ui.Style {
         font: theme.title_font(12.0)
         color: .Some(if light { ui.Color.from_rgb(0x4d6b00u32, 1.0) } else { theme.signal_color() })
+        transition: .Snap
     })
     let status_pill = v.style(ui.Style {
         bg: .Some(theme.signal_soft_color())
         radius: 999.0
         corners: .Capsule
-        pad: ui.Insets.xy(10.0, 4.0)
+        pad: ui.Insets.xy(11.0, 5.0)
+        transition: .Snap
     })
     let search_btn = theme.button_style(mut v, light, false)
-    v.row("topbar", ui.Box { align: .Center, gap: 12.0, pad: ui.Insets.xy(20.0, 10.0) }) { mut v =>
-        v.rect("brand-disc", ui.Box { w: .Fixed { pt: 11.0 }, h: .Fixed { pt: 11.0 }, style: dot })
+    v.row("topbar", ui.Box { align: .Center, gap: 12.0, pad: ui.Insets.xy(22.0, 11.0) }) { mut v =>
+        brand_diamond(mut v, "brand-mark", 11.0)
         v.text("brand", "saves", brand)
         v.text("route", route_title(m.route), route_st)
         v.space()
@@ -158,13 +182,14 @@ pub fn dock(m: app.Model, mut v: ui.View<app.Msg>) {
     let light = m.prefs.theme == 1u8
     let vw = v.width()
     let bar = v.style(ui.Style {
-        bg: .Some(theme.raised_color(light))
+        bg: .Some(theme.elevated_color(light))
         radius: 999.0
         corners: .Capsule
-        pad: ui.Insets.xy(8.0, 6.0)
-        shadow_blur: 20.0
-        shadow_dy: 8.0
-        shadow_alpha: if light { 0.16 } else { 0.5 },
+        pad: ui.Insets.xy(9.0, 7.0)
+        shadow_blur: 24.0
+        shadow_dy: 10.0
+        shadow_alpha: if light { 0.16 } else { 0.55 }
+        transition: .Snap
     })
     let hint_st = theme.mono_style(mut v, light, 11.0)
     let compact = vw < 640.0
@@ -255,9 +280,9 @@ priv fn chip_label(group: str, opt: str) -> str {
 /// A labelled row of filter chips, one per option. `group` is `kind`, `state` or `sort`.
 pub fn chips(m: app.Model, mut v: ui.View<app.Msg>, group: str, options: [str]) {
     let light = m.prefs.theme == 1u8
-    let lab = theme.mono_style(mut v, light, 11.0)
+    let lab = theme.label_style(mut v, light, 10.5)
     let group_label = if group == "kind" { "KIND" } else if group == "state" { "STATE" } else { "SORT" }
-    v.row("chips-$group", ui.Box { align: .Center, gap: 6.0, pad: ui.Insets.xy(18.0, 3.0) }) { mut v =>
+    v.row("chips-$group", ui.Box { align: .Center, gap: 6.0, pad: ui.Insets.xy(2.0, 3.0) }) { mut v =>
         if group == "kind" || group == "state" || group == "sort" {
             v.text("chips-label-$group", group_label, lab)
         }
@@ -280,12 +305,22 @@ pub fn chips(m: app.Model, mut v: ui.View<app.Msg>, group: str, options: [str]) 
     }
 }
 
+/// Kinetic section heading: signal tick + tracked display title + subtitle.
 pub fn section_header(m: app.Model, mut v: ui.View<app.Msg>, title: str, subtitle: str) {
     let light = m.prefs.theme == 1u8
-    let head = theme.heading_style(mut v, light, 19.0)
+    let head = theme.display_style(mut v, light, 26.0)
     let sub = theme.caption_style(mut v, light, 13.0)
-    v.col("head-$title", ui.Box { gap: 2.0, pad: ui.Insets.xy(18.0, 4.0) }) { mut v =>
-        v.text("title-$title", title, head)
+    let tick = v.style(ui.Style {
+        bg: .Some(theme.signal_color())
+        radius: 2.0
+        corners: .Squircle
+        transition: .Snap
+    })
+    v.col("head-$title", ui.Box { gap: 4.0, pad: ui.Insets.xy(2.0, 4.0) }) { mut v =>
+        v.row("head-row-$title", ui.Box { align: .Center, gap: 10.0 }) { mut v =>
+            v.rect("head-tick-$title", ui.Box { w: .Fixed { pt: 9.0 }, h: .Fixed { pt: 9.0 }, style: tick })
+            v.text("title-$title", title, head)
+        }
         if !subtitle.is_empty() { v.text("sub-$title", subtitle, sub) }
     }
 }
@@ -293,34 +328,48 @@ pub fn section_header(m: app.Model, mut v: ui.View<app.Msg>, title: str, subtitl
 pub fn empty_state(m: app.Model, mut v: ui.View<app.Msg>, key: str, title: str, detail: str) {
     let light = m.prefs.theme == 1u8
     let card = theme.raised_style(mut v, light, theme.R_LG)
-    let dot = v.style(ui.Style { bg: .Some(theme.signal_color()), corners: .Circle })
     let head = theme.heading_style(mut v, light, 16.0)
     let sub = theme.caption_style(mut v, light, 13.0)
-    v.col("empty-$key", ui.Box { style: card, gap: 8.0, align: .Center, w: .Fill, pad: ui.Insets.all(26.0) }) { mut v =>
-        v.rect("empty-dot-$key", ui.Box { w: .Fixed { pt: 10.0 }, h: .Fixed { pt: 10.0 }, style: dot })
+    v.col("empty-$key", ui.Box { style: card, gap: 9.0, align: .Center, w: .Fill, pad: ui.Insets.all(28.0) }) { mut v =>
+        brand_diamond(mut v, "empty-mark-$key", 12.0)
         v.text("empty-title-$key", title, head)
         v.text("empty-detail-$key", detail, sub)
     }
 }
 
-/// Artwork portal: Blood draws the ambient card, the browser host places the real
-/// `<img>`/`<video>` into `slot_id` using the frame's surface placements.
+/// Artwork portal: Blood draws the chroma-washed well, the browser host places
+/// the real `<img>`/`<video>` into `slot_id` using the frame's surface placements.
 pub fn portal(m: app.Model, mut v: ui.View<app.Msg>, key: str, slot: u32, height: f32, post_ix: u64) {
     let light = m.prefs.theme == 1u8
-    let ambient = if m.prefs.ambient && post_ix < m.posts.len() {
-        ui.Color.from_rgb(ranking.ambient_hex(m.posts[post_ix]), 0.9)
+    let hex = if post_ix < m.posts.len() { ranking.ambient_hex(m.posts[post_ix]) } else { 0x151c28u32 }
+    let well = if m.prefs.ambient {
+        ui.Color.from_rgb(hex, 0.9)
     } else {
         theme.raised_color(light)
     }
     let bg = v.style(ui.Style {
-        bg: .Some(ambient)
+        bg: .Some(well)
         radius: m.prefs.card_radius
-        clip_children: true,
+        corners: .Squircle
+        clip_children: true
+        transition: .Snap
     })
+    let ring = if m.prefs.ambient {
+        v.style(ui.Style {
+            border_w: 1.0
+            border: .Some(theme.ambient_line_color(hex, light))
+            radius: m.prefs.card_radius
+            corners: .Squircle
+            transition: .Snap
+        })
+    } else {
+        theme.hairline_style(mut v, light)
+    }
     let card = ui.Box { w: .Fill, h: .Fixed { pt: height }, style: bg }
     v.stack("art-$key", card) { mut v =>
         v.rect("art-bg-$key", ui.Box { w: .Fill, h: .Fill })
         v.surface("art-portal-$key", slot, .Fill, .Fill)
+        v.rect("art-ring-$key", ui.Box { w: .Fill, h: .Fill, style: ring })
     }
 }
 
@@ -328,31 +377,37 @@ priv fn tile_box(m: app.Model, mut v: ui.View<app.Msg>, key: str, post_ix: u64, 
     if post_ix >= m.posts.len() { return }
     let p = m.posts[post_ix]
     let light = m.prefs.theme == 1u8
+    let reduced = m.prefs.motion == 1u8
     let selected = m.selected.contains(p.id)
+    let hex = ranking.ambient_hex(p)
     let card = if selected {
         v.style(ui.Style {
-            bg: .Some(theme.raised_color(light))
-            hover_bg: .Some(theme.panel3_color(light))
+            bg: .Some(theme.wash_color(hex, light))
+            hover_bg: .Some(theme.hover_color(light))
             border_w: 2.0
             border: .Some(theme.signal_color())
             radius: m.prefs.card_radius
-            pad: ui.Insets.all(10.0),
+            corners: .Squircle
+            pad: ui.Insets.all(10.0)
+            transition: .Snap
         })
     } else {
         v.style(ui.Style {
             bg: .Some(theme.raised_color(light))
-            hover_bg: .Some(theme.panel3_color(light))
+            hover_bg: .Some(theme.hover_color(light))
             border_w: 1.0
             border: .Some(theme.border_color(light))
             radius: m.prefs.card_radius
-            pad: ui.Insets.all(10.0),
+            corners: .Squircle
+            pad: ui.Insets.all(10.0)
+            transition: .Snap
         })
     }
+    let enter = theme.tile_enter_style(mut v, reduced)
     let name_st = theme.heading_style(mut v, light, 13.0)
     let handle_st = theme.mono_style(mut v, light, 11.0)
     let cap_st = theme.body_style(mut v, light, 13.0)
     let meta_st = theme.mono_style(mut v, light, 11.0)
-    let star_st = theme.signal_style_at(mut v, 14.0)
     let (dbg, dfg) = theme.disc_tone(light, core.hash_str(p.author_username))
     let display_name = if p.author_name.is_empty() { "@${p.author_username}" } else { p.author_name }
     let handle_text = if p.author_username.is_empty() { core.platform_label(p.platform) } else { "@${p.author_username}" }
@@ -364,23 +419,25 @@ priv fn tile_box(m: app.Model, mut v: ui.View<app.Msg>, key: str, post_ix: u64, 
     }
     v.col("tile-$key", ui.Box { style: card, gap: 8.0, w }) { mut v =>
         v.on_click(move msg)
-        portal(m, mut v, key, tile_slot(post_ix), height, post_ix)
-        v.row("tile-author-$key", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
-            avatar_disc(m, mut v, "tile-disc-$key", p.author_name, p.author_username, 28.0, dbg, dfg)
-            v.col("tile-id-$key", ui.Box { gap: 0.0 }) { mut v =>
-                v.text("tile-name-$key", display_name, name_st)
-                v.text("tile-handle-$key", handle_text, handle_st)
+        v.col("tile-enter-$key", ui.Box { style: enter, gap: 8.0, w: .Fill }) { mut v =>
+            portal(m, mut v, key, tile_slot(post_ix), height, post_ix)
+            v.row("tile-author-$key", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
+                avatar_disc(m, mut v, "tile-disc-$key", p.author_name, p.author_username, 28.0, dbg, dfg)
+                v.col("tile-id-$key", ui.Box { gap: 0.0 }) { mut v =>
+                    v.text("tile-name-$key", display_name, name_st)
+                    v.text("tile-handle-$key", handle_text, handle_st)
+                }
+                v.space()
+                if m.stars.contains(p.id) { brand_diamond(mut v, "tile-star-$key", 7.0) }
+                if selected { badge(m, mut v, "tile-sel-$key", "Selected", 1u8) }
             }
-            v.space()
-            if m.stars.contains(p.id) { v.text("tile-star-$key", "★", star_st) }
-            if selected { badge(m, mut v, "tile-sel-$key", "Selected", 1u8) }
-        }
-        v.text("tile-caption-$key", p.text, cap_st)
-        v.row("tile-meta-$key", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
-            kind_badge(m, mut v, "tile-kind-$key", p)
-            if dur_s > 0.0 { v.text("tile-dur-$key", core.duration_label(dur_s), meta_st) }
-            v.space()
-            v.text("tile-likes-$key", "${core.compact_count(p.metrics.likes)} likes", meta_st)
+            v.text("tile-caption-$key", p.text, cap_st)
+            v.row("tile-meta-$key", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
+                kind_badge(m, mut v, "tile-kind-$key", p)
+                if dur_s > 0.0 { v.text("tile-dur-$key", core.duration_label(dur_s), meta_st) }
+                v.space()
+                v.text("tile-likes-$key", "${core.compact_count(p.metrics.likes)} likes", meta_st)
+            }
         }
     }
 }
@@ -399,7 +456,7 @@ pub fn grid_tile(m: app.Model, mut v: ui.View<app.Msg>, key: str, post_ix: u64, 
 pub fn rail(m: app.Model, mut v: ui.View<app.Msg>, title: str, subtitle: str, indices: Vec<u64>, max_items: u64) {
     if indices.is_empty() { return }
     section_header(m, mut v, title, subtitle)
-    v.scroll("rail-scroll-$title", ui.Box { pad: ui.Insets.xy(18.0, 4.0) }) { mut v =>
+    v.scroll("rail-scroll-$title", ui.Box { pad: ui.Insets.xy(2.0, 4.0) }) { mut v =>
         v.row("rail-row-$title", ui.Box { gap: 12.0 }) { mut v =>
             let count = if indices.len() < max_items { indices.len() } else { max_items }
             for i in 0..count {
