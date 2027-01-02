@@ -246,7 +246,7 @@ pub fn smart_order(move items: Vec<saves.core.Post>, seed: u64, ctx: QueryContex
 
 /// Filter and sort a catalog. Returns matching post indices into `posts`.
 pub fn run(posts: Vec<saves.core.Post>, raw: saves.core.QuerySpec, ctx: QueryContext) -> Vec<u64> {
-    let spec = normalize(raw.clone())
+    let spec = normalize(move raw.clone())
     let hits: Vec<u64> = []
     for i in 0..posts.len() {
         if matches(posts[i], spec, ctx) { hits.push(i) }
@@ -268,7 +268,7 @@ pub fn run(posts: Vec<saves.core.Post>, raw: saves.core.QuerySpec, ctx: QueryCon
             for i in 0..posts.len() { if posts[i].id == p.id { found = i } }
             out.push(found)
         }
-        return if spec.limit > 0u64 && out.len() > spec.limit.to_u64() { out.slice(0u64, spec.limit) } else { out }
+        return if spec.limit > 0u64 && out.len() > spec.limit { out.slice(0u64, spec.limit) } else { out }
     } else {
         hits.sort_by(|a: u64, b: u64| -> Ordering {
             cmp_posts(posts[a], posts[b], sort, ctx)
@@ -327,7 +327,7 @@ pub fn palette_rank(p: saves.core.Post, q: str, ctx: QueryContext) -> i64 {
 
 /// Human title for a query, used in the Watch bar and page headers.
 pub fn describe(spec: saves.core.QuerySpec) -> str {
-    let s = normalize(spec)
+    let s = normalize(move spec.clone())
     let parts: Vec<str> = []
     let kind_name = match s.kind {
         "video" => "Videos", "short" => "Shorts", "long" => "Long videos",
