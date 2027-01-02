@@ -40,7 +40,7 @@ pub fn initials(name: str, handle: str) -> str {
     let trimmed = name.trim()
     let src = if trimmed.is_empty() { handle.trim() } else { trimmed }
     if src.is_empty() { return "?" }
-    let mut out: str = ""
+    let out: str = ""
     for word in src.split(" ") {
         let w = word.trim()
         if w.is_empty() { continue }

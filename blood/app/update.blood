@@ -3,7 +3,7 @@ namespace saves.app
 
 priv fn mark_watched(mut m: Model, post_id: str) {
     m.seen.insert(post_id.clone(), m.now_ms.to_u64())
-    let mut entry = core.HistoryEntry { post_id: post_id.clone(), at_ms: m.now_ms, dwell_s: 0.0 }
+    let entry = core.HistoryEntry { post_id: post_id.clone(), at_ms: m.now_ms, dwell_s: 0.0 }
     if !m.history.is_empty() && m.history[m.history.len() - 1u64].post_id == post_id {
         entry.dwell_s = m.history[m.history.len() - 1u64].dwell_s
         m.history = m.history.slice(0u64, m.history.len() - 1u64)
@@ -58,7 +58,7 @@ pub fn on(mut m: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
             m.palette_open = false
             if rank < m.palette_hits.len() {
                 let target = m.palette_hits[rank]
-                let mut at: u64 = 0
+                let at: u64 = 0
                 for i in 0..m.visible.len() {
                     if m.visible[i] == target { at = i }
                 }
@@ -82,7 +82,7 @@ pub fn on(mut m: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
         },
         .OpenPost(post_ix) => {
             m.route = .Watch
-            let mut at: u64 = 0
+            let at: u64 = 0
             for i in 0..m.visible.len() { if m.visible[i] == post_ix { at = i } }
             set_watch_at(mut m, at)
         },
@@ -183,7 +183,7 @@ pub fn on(mut m: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
             let title = name.trim()
             if !title.is_empty() {
                 let id = "c-${m.collections.len()}-${core.hash_str(title)}"
-                let mut exists: bool = false
+                let exists: bool = false
                 for c in m.collections { if core.lower(c.name) == core.lower(title) { exists = true } }
                 if !exists {
                     m.collections.push(core.Collection { id: id.clone(), name: title.to_owned(), ..core.Collection {} })
@@ -206,9 +206,9 @@ pub fn on(mut m: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
                 let id = m.posts[post_ix].id.clone()
                 for i in 0..m.collections.len() {
                     if m.collections[i].id == m.active_collection {
-                        let mut c = m.collections[i].to_owned()
+                        let c = m.collections[i].to_owned()
                         if c.posts.contains(id) {
-                            let mut next: Vec<str> = []
+                            let next: Vec<str> = []
                             for p in c.posts { if p != id { next.push(p.to_owned()) } }
                             c.posts = next
                         } else {

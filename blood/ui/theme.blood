@@ -107,25 +107,25 @@ pub fn mono_font(size: f32) -> ui.Font { ui.Font.sized(size, ui.FACE_TABULAR_MON
 
 /// Display face tightened (-0.03em ≈ -0.84pt at 28pt).
 pub fn tracked_font(size: f32) -> ui.Font {
-    let mut f = ui.Font.sized(size, ui.FACE_BOLD)
+    let f = ui.Font.sized(size, ui.FACE_BOLD)
     f.letter_spacing = size * -0.03
     f
 }
 /// Body text with a comfortable reading pitch.
 pub fn body_text_font(size: f32) -> ui.Font {
-    let mut f = ui.Font.sized(size, ui.FACE_REGULAR)
+    let f = ui.Font.sized(size, ui.FACE_REGULAR)
     f.line_height = size * 1.45
     f
 }
 /// Huge tabular numerals for stats (Edition 08's loudest voice).
 pub fn numeral_font(size: f32) -> ui.Font {
-    let mut f = ui.Font.sized(size, ui.FACE_TABULAR_MONO)
+    let f = ui.Font.sized(size, ui.FACE_TABULAR_MONO)
     f.letter_spacing = size * -0.02
     f
 }
 /// Micro caps for data labels only (+0.06em).
 pub fn label_font(size: f32) -> ui.Font {
-    let mut f = ui.Font.sized(size, ui.FACE_TABULAR_MONO)
+    let f = ui.Font.sized(size, ui.FACE_TABULAR_MONO)
     f.letter_spacing = size * 0.06
     f
 }

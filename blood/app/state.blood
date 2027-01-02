@@ -77,7 +77,7 @@ pub struct Snapshot {
 }
 
 pub fn snapshot(m: Model) -> Snapshot {
-    let mut s = Snapshot { collections: m.collections.clone(), history: m.history.clone(), prefs: m.prefs }
+    let s = Snapshot { collections: m.collections.clone(), history: m.history.clone(), prefs: m.prefs }
     for id in m.stars.items_view() { s.stars.push(id.to_owned()) }
     for id in m.hidden.items_view() { s.hidden.push(id.to_owned()) }
     for id in m.excluded.items_view() { s.excluded.push(id.to_owned()) }

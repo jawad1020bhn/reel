@@ -53,7 +53,7 @@ pub fn library(m: app.Model, mut v: ui.View<app.Msg>) {
     })
     let bar = theme.raised_style(mut v, light, theme.R_MD)
     let root_st = theme.rise_style(mut v, reduced, 12.0)
-    let mut col_name: str = m.active_collection.to_owned()
+    let col_name: str = m.active_collection.to_owned()
     if !m.active_collection.is_empty() {
         for c in m.collections {
             if c.id == m.active_collection { col_name = c.name.to_owned() }
@@ -248,12 +248,12 @@ pub fn insights(m: app.Model, mut v: ui.View<app.Msg>) {
                 }
             }
             if !months.is_empty() {
-                let mut max_count: u64 = 0
+                let max_count: u64 = 0
                 for mb in months { if mb.count > max_count { max_count = mb.count } }
                 let g = open_group(m, mut v, "months-card", "WATCHES BY MONTH")
                 for i in 0..months.len() {
                     let mb = months[i]
-                    let mut bw: f32 = 0.0
+                    let bw: f32 = 0.0
                     if max_count > 0u64 { bw = 80.0 + 220.0 * mb.count.to_f32() / max_count.to_f32() }
                     if mb.count > 0u64 && bw < 10.0 { bw = 10.0 }
                     let shown = if reduced { bw } else { v.spring("monthbar-$i", bw, motion.REFLOW) }
@@ -312,13 +312,13 @@ pub fn history(m: app.Model, mut v: ui.View<app.Msg>) {
             } else {
                 let row_st = theme.raised_style(mut v, light, theme.R_MD)
                 let start = if m.history.len() > 60u64 { m.history.len() - 60u64 } else { 0u64 }
-                let mut i = m.history.len()
+                let i = m.history.len()
                 loop {
                     if i == start { break }
                     i -= 1u64
                     let entry = m.history[i]
-                    let mut post_ix: u64 = 0
-                    let mut found: bool = false
+                    let post_ix: u64 = 0
+                    let found: bool = false
                     for j in 0..m.posts.len() {
                         if m.posts[j].id == entry.post_id { post_ix = j; found = true }
                     }

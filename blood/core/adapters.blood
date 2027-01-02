@@ -29,7 +29,7 @@ pub fn parse_x_date_ms(s: str) -> i64 {
     let year = std.num.parse_i64(parts[5u64]) catch { _ => 0i64 }
     if year < 1970i64 || year > 2200i64 || day < 1u64 || day > 31u64 { return 0i64 }
     let time_parts = parts[3u64].split(":")
-    let mut secs: i64 = 0i64
+    let secs: i64 = 0i64
     if time_parts.len() >= 3u64 {
         let h = std.num.parse_i64(time_parts[0u64]) catch { _ => 0i64 }
         let m = std.num.parse_i64(time_parts[1u64]) catch { _ => 0i64 }
@@ -56,7 +56,7 @@ fn finish_post(move p: Post) -> Post {
 pub fn parse_x_export(text: str) -> Vec<Post> fails { std.json.Bad } {
     let root = std.json.Cursor.new(text)
     let list = root.field("bookmarks")?
-    let mut posts: Vec<Post> = []
+    let posts: Vec<Post> = []
     loop {
         let .Some(item) = list.next_elem()? else { break }
         posts.push(finish_post(parse_x_bookmark(item, posts.len())?))
@@ -68,7 +68,7 @@ pub fn parse_x_export(text: str) -> Vec<Post> fails { std.json.Bad } {
 pub fn parse_reddit_export(text: str) -> Vec<Post> fails { std.json.Bad } {
     let root = std.json.Cursor.new(text)
     let list = root.field("posts")?
-    let mut posts: Vec<Post> = []
+    let posts: Vec<Post> = []
     loop {
         let .Some(item) = list.next_elem()? else { break }
         posts.push(finish_post(parse_reddit_post(item, posts.len())?))
@@ -90,7 +90,7 @@ pub fn parse_generic_export(text: str) -> Vec<Post> fails { std.json.Bad } {
         }
     }
     if !(list.kind()? is .Array) { return [] }
-    let mut posts: Vec<Post> = []
+    let posts: Vec<Post> = []
     loop {
         let .Some(item) = list.next_elem()? else { break }
         if !(item.kind()? is .Object) { continue }
@@ -104,7 +104,7 @@ fn parse_x_bookmark(c: std.json.Cursor, order: u64) -> Post fails { std.json.Bad
     let url = c.str_or("canonical_url", c.str_or("tweet_url", ""))
     let created = parse_date_ms(field_str(c, "tweet_created_at"))
     let captured = parse_date_ms(field_str(c, "captured_at"))
-    let mut p = Post {
+    let p = Post {
         id
         url
         text: field_str(c, "text")
@@ -166,7 +166,7 @@ fn parse_x_media(c: std.json.Cursor, post_id: str, ix: u64) -> Media fails { std
     let width = c.u64_or("width", 0u64)
     let height = c.u64_or("height", 0u64)
     let aspect = c.f64_or("aspect", 0.0)
-    let mut m = Media {
+    let m = Media {
         id: "${post_id}:$ix"
         post_id: post_id.to_owned()
         ix
@@ -207,7 +207,7 @@ fn parse_reddit_post(c: std.json.Cursor, order: u64) -> Post fails { std.json.Ba
     let text = if body.is_empty() { title } else { "$title\n\n$body" }
     let created = parse_date_ms(field_str(c, "created_at"))
     let captured = parse_date_ms(field_str(c, "captured_at"))
-    let mut p = Post {
+    let p = Post {
         id
         url: c.str_or("permalink", field_str(c, "url"))
         text
@@ -233,7 +233,7 @@ fn parse_reddit_post(c: std.json.Cursor, order: u64) -> Post fails { std.json.Ba
             let kind: MediaKind = if kind_name.contains("video") { .Video }
                 else if kind_name.contains("gif") { .Gif } else { .Photo }
             let poster = c.str_or("thumbnail", "")
-            let mut m = Media {
+            let m = Media {
                 id: "${p.id}:${p.media.len()}"
                 post_id: p.id.clone()
                 ix: p.media.len()
@@ -254,7 +254,7 @@ fn parse_reddit_post(c: std.json.Cursor, order: u64) -> Post fails { std.json.Ba
     if p.media.is_empty() {
         let u = field_str(c, "url")
         if u.contains("i.redd.it") || u.contains("i.imgur.com") || u.contains(".jpg") || u.contains(".png") {
-            let mut m = Media {
+            let m = Media {
                 id: "${p.id}:0"
                 post_id: p.id.clone()
                 ix: 0u64
@@ -274,7 +274,7 @@ fn parse_generic_post(c: std.json.Cursor, order: u64) -> Post fails { std.json.B
     let id = c.str_or("id", c.str_or("post_id", "generic-$order"))
     let created = parse_date_ms(c.str_or("created_at", c.str_or("createdAt", "")))
     let saved = parse_date_ms(c.str_or("saved_at", c.str_or("savedAt", "")))
-    let mut p = Post {
+    let p = Post {
         id
         url: c.str_or("url", "")
         text: c.str_or("text", c.str_or("title", ""))
@@ -291,7 +291,7 @@ fn parse_generic_post(c: std.json.Cursor, order: u64) -> Post fails { std.json.B
     let media_url = if video.is_empty() { image.clone() } else { video }
     if !media_url.is_empty() {
         let kind: MediaKind = if video.is_empty() { .Photo } else { .Video }
-        let mut m = Media {
+        let m = Media {
             id: "${p.id}:0"
             post_id: p.id.clone()
             ix: 0u64
@@ -308,7 +308,7 @@ fn parse_generic_post(c: std.json.Cursor, order: u64) -> Post fails { std.json.B
 
 /// Merge post lists by id; the later capture wins, earlier order is preserved for new ids.
 pub fn merge_posts(move base: Vec<Post>, extra: Vec<Post>) -> Vec<Post> {
-    let mut index: Map<str, u64> = Map.new()
+    let index: Map<str, u64> = Map.new()
     for i in 0..base.len() { index.insert(base[i].id.to_owned(), i) }
     for item in extra {
         match index.lookup(item.id) {
