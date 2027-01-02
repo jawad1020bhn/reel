@@ -58,6 +58,8 @@ copies the host JS + `ui.wgsl` next to it in `dist/`. This mirrors Blood's own
 
 ## Status
 
+UI design system (Edition 07 overhaul): see [`../DESIGN.md`](../DESIGN.md).
+
 Sources are written against the Blood `dev` tree API and statically audited
 against it, but **not yet compiled** in the sandbox this was authored in (no
 `blood`/Clang available). First `blood check`/`build` on a developer machine

@@ -1,6 +1,21 @@
-/// Obsidian Pulse design tokens translated into `ui.Color` / `ui.Style` values.
-/// Flat ambient tints only: no live blur over media, one chartreuse signal.
+/// Edition 07 design tokens: the Obsidian Pulse system from `styles/tokens.css`,
+/// rebuilt as Blood `ui.Color` / `ui.Style` factories.
+///
+/// Law carried over from Edition 05/06 (see README §1 + .design-edition06):
+/// one chartreuse signal, spent on play / primary / active / progress / focus only;
+/// depth is declared once — hairline border on cards, soft shadow only on floating
+/// layers (dock, palette, viewer chrome); ambient artwork tints stay flat (never
+/// live blur over media); radii 12–20 for surfaces, pills for small controls;
+/// mono faces carry data only (counts, dates, durations).
 namespace saves.theme
+
+pub const R_XS: f32 = 8.0
+pub const R_SM: f32 = 10.0
+pub const R_MD: f32 = 14.0
+pub const R_LG: f32 = 18.0
+pub const R_XL: f32 = 24.0
+
+// --- Surface ramp: void -> bg -> bg1 (recessed) -> panel -> panel2 (raised) -> panel3 -> panel4 ---
 
 pub fn void_color(light: bool) -> ui.Color {
     if light { ui.Color.from_rgb(0xf6f6f7u32, 1.0) } else { ui.Color.from_rgb(0x05070au32, 1.0) }
@@ -8,31 +23,122 @@ pub fn void_color(light: bool) -> ui.Color {
 pub fn bg_color(light: bool) -> ui.Color {
     if light { ui.Color.from_rgb(0xffffffu32, 1.0) } else { ui.Color.from_rgb(0x090c11u32, 1.0) }
 }
+pub fn bg1_color(light: bool) -> ui.Color {
+    if light { ui.Color.from_rgb(0xf0f1f4u32, 1.0) } else { ui.Color.from_rgb(0x0d1117u32, 1.0) }
+}
 pub fn panel_color(light: bool) -> ui.Color {
-    if light { ui.Color.from_rgb(0xeeeff2u32, 1.0) } else { ui.Color.from_rgb(0x12161fu32, 1.0) }
+    if light { ui.Color.from_rgb(0xeef0f3u32, 1.0) } else { ui.Color.from_rgb(0x12161fu32, 1.0) }
 }
-pub fn elevated_color(light: bool) -> ui.Color {
-    if light { ui.Color.from_rgb(0xe4e7ecu32, 1.0) } else { ui.Color.from_rgb(0x1a202cu32, 1.0) }
+pub fn raised_color(light: bool) -> ui.Color {
+    if light { ui.Color.from_rgb(0xffffffu32, 1.0) } else { ui.Color.from_rgb(0x181e29u32, 1.0) }
 }
+pub fn elevated_color(light: bool) -> ui.Color { raised_color(light) }
+pub fn panel3_color(light: bool) -> ui.Color {
+    if light { ui.Color.from_rgb(0xe6eaf0u32, 1.0) } else { ui.Color.from_rgb(0x212a39u32, 1.0) }
+}
+pub fn panel4_color(light: bool) -> ui.Color {
+    if light { ui.Color.from_rgb(0xd8dfe9u32, 1.0) } else { ui.Color.from_rgb(0x2c3648u32, 1.0) }
+}
+
+// --- Ink ramp ---
+
 pub fn fg_color(light: bool) -> ui.Color {
     if light { ui.Color.from_rgb(0x11151cu32, 1.0) } else { ui.Color.from_rgb(0xf4f7fbu32, 1.0) }
 }
-pub fn muted_color(light: bool) -> ui.Color {
-    if light { ui.Color.from_rgb(0x5a6473u32, 1.0) } else { ui.Color.from_rgb(0x9aa8bbu32, 1.0) }
+pub fn fg1_color(light: bool) -> ui.Color {
+    if light { ui.Color.from_rgb(0x11151cu32, 0.88) } else { ui.Color.from_rgb(0xf4f7fbu32, 0.88) }
+}
+pub fn fg2_color(light: bool) -> ui.Color {
+    if light { ui.Color.from_rgb(0x4a5568u32, 1.0) } else { ui.Color.from_rgb(0xa7b3c4u32, 1.0) }
+}
+pub fn fg3_color(light: bool) -> ui.Color {
+    if light { ui.Color.from_rgb(0x7d8a9cu32, 1.0) } else { ui.Color.from_rgb(0x6e7c90u32, 1.0) }
+}
+pub fn muted_color(light: bool) -> ui.Color { fg2_color(light) }
+
+// --- Lines (mist-tinted hairlines) ---
+
+pub fn mist_color(_light: bool) -> ui.Color { ui.Color.from_rgb(0x94b2ffu32, 1.0) }
+pub fn line_color(light: bool) -> ui.Color {
+    if light { ui.Color.from_rgb(0x94b2ffu32, 0.28) } else { ui.Color.from_rgb(0x94b2ffu32, 0.10) }
 }
 pub fn border_color(light: bool) -> ui.Color {
-    if light { ui.Color.from_rgb(0xd5dae2u32, 1.0) } else { ui.Color.from_rgb(0x242c3au32, 1.0) }
+    if light { ui.Color.from_rgb(0xd5dae2u32, 1.0) } else { ui.Color.from_rgb(0x94b2ffu32, 0.18) }
 }
+
+// --- The one signal, its rare secondary, and semantics ---
+
 pub fn signal_color() -> ui.Color { ui.Color.from_rgb(0xc8f542u32, 1.0) }
+pub fn signal_strong_color() -> ui.Color { ui.Color.from_rgb(0xdcff6au32, 1.0) }
+pub fn signal_soft_color() -> ui.Color { ui.Color.from_rgb(0xc8f542u32, 0.14) }
+pub fn signal_ink_color() -> ui.Color { ui.Color.from_rgb(0x131a05u32, 1.0) }
 pub fn pulse_color() -> ui.Color { ui.Color.from_rgb(0x7c5cffu32, 1.0) }
+pub fn pulse_soft_color() -> ui.Color { ui.Color.from_rgb(0x7c5cffu32, 0.16) }
 pub fn danger_color() -> ui.Color { ui.Color.from_rgb(0xff5468u32, 1.0) }
+pub fn danger_soft_color(light: bool) -> ui.Color {
+    if light { ui.Color.from_rgb(0xff5468u32, 0.10) } else { ui.Color.from_rgb(0xff5468u32, 0.12) }
+}
 pub fn warning_color() -> ui.Color { ui.Color.from_rgb(0xffb547u32, 1.0) }
 pub fn success_color() -> ui.Color { ui.Color.from_rgb(0x3ddc97u32, 1.0) }
+pub fn info_color() -> ui.Color { ui.Color.from_rgb(0x4cc3ffu32, 1.0) }
+pub fn info_soft_color() -> ui.Color { ui.Color.from_rgb(0x4cc3ffu32, 0.14) }
+
+// --- Typography (Geist faces map onto the host slots) ---
 
 pub fn display_font(size: f32) -> ui.Font { ui.Font.sized(size, ui.FACE_BOLD) }
 pub fn title_font(size: f32) -> ui.Font { ui.Font.sized(size, ui.FACE_SEMIBOLD) }
+pub fn medium_font(size: f32) -> ui.Font { ui.Font.sized(size, ui.FACE_MEDIUM) }
 pub fn body_font(size: f32) -> ui.Font { ui.Font.sized(size, ui.FACE_REGULAR) }
 pub fn mono_font(size: f32) -> ui.Font { ui.Font.sized(size, ui.FACE_TABULAR_MONO) }
+
+/// Display face at Edition 05 tracking (-0.03em ≈ -0.84pt at 28pt).
+pub fn tracked_display_font(size: f32) -> ui.Font {
+    let mut f = ui.Font.sized(size, ui.FACE_BOLD)
+    f.letter_spacing = size * -0.03
+    f
+}
+
+/// Body text with a comfortable reading pitch.
+pub fn body_text_font(size: f32) -> ui.Font {
+    let mut f = ui.Font.sized(size, ui.FACE_REGULAR)
+    f.line_height = size * 1.45
+    f
+}
+
+// --- Text styles ---
+
+pub fn display_style(mut v: ui.View<app.Msg>, light: bool, size: f32) -> ui.StyleId {
+    v.style(ui.Style { font: tracked_display_font(size), color: .Some(fg_color(light)) })
+}
+pub fn heading_style(mut v: ui.View<app.Msg>, light: bool, size: f32) -> ui.StyleId {
+    v.style(ui.Style { font: title_font(size), color: .Some(fg_color(light)) })
+}
+pub fn body_style(mut v: ui.View<app.Msg>, light: bool, size: f32) -> ui.StyleId {
+    v.style(ui.Style { font: body_text_font(size), color: .Some(fg1_color(light)) })
+}
+pub fn caption_style(mut v: ui.View<app.Msg>, light: bool, size: f32) -> ui.StyleId {
+    v.style(ui.Style { font: body_font(size), color: .Some(fg2_color(light)) })
+}
+pub fn faint_style(mut v: ui.View<app.Msg>, light: bool, size: f32) -> ui.StyleId {
+    v.style(ui.Style { font: body_font(size), color: .Some(fg3_color(light)) })
+}
+pub fn mono_style(mut v: ui.View<app.Msg>, light: bool, size: f32) -> ui.StyleId {
+    v.style(ui.Style { font: mono_font(size), color: .Some(fg3_color(light)) })
+}
+pub fn muted_style(mut v: ui.View<app.Msg>, light: bool) -> ui.StyleId {
+    v.style(ui.Style { color: .Some(fg2_color(light)), font: body_font(12.5) })
+}
+pub fn small_style(mut v: ui.View<app.Msg>, light: bool) -> ui.StyleId {
+    v.style(ui.Style { color: .Some(fg3_color(light)), font: mono_font(11.0) })
+}
+pub fn signal_style(mut v: ui.View<app.Msg>) -> ui.StyleId {
+    v.style(ui.Style { color: .Some(signal_color()), font: title_font(13.0) })
+}
+pub fn signal_style_at(mut v: ui.View<app.Msg>, size: f32) -> ui.StyleId {
+    v.style(ui.Style { color: .Some(signal_color()), font: title_font(size) })
+}
+
+// --- Surface styles: elevation declared once (border OR shadow, never both) ---
 
 pub fn panel_style(mut v: ui.View<app.Msg>, light: bool, radius: f32) -> ui.StyleId {
     v.style(ui.Style {
@@ -43,48 +149,282 @@ pub fn panel_style(mut v: ui.View<app.Msg>, light: bool, radius: f32) -> ui.Styl
         pad: ui.Insets.all(14.0),
     })
 }
-
-pub fn pill_style(mut v: ui.View<app.Msg>, light: bool, active: bool) -> ui.StyleId {
+pub fn raised_style(mut v: ui.View<app.Msg>, light: bool, radius: f32) -> ui.StyleId {
     v.style(ui.Style {
-        bg: .Some(if active { signal_color() } else { panel_color(light) })
-        color: .Some(if active { ui.Color.from_rgb(0x090c11u32, 1.0) } else { muted_color(light) })
-        border_w: if active { 0.0 } else { 1.0 }
+        bg: .Some(raised_color(light))
+        border_w: 1.0
         border: .Some(border_color(light))
-        radius: 999.0
-        corners: .Capsule
-        pad: ui.Insets.xy(12.0, 6.0),
+        hover_bg: .Some(panel3_color(light))
+        radius
+        pad: ui.Insets.all(14.0),
+    })
+}
+pub fn recessed_style(mut v: ui.View<app.Msg>, light: bool, radius: f32) -> ui.StyleId {
+    v.style(ui.Style {
+        bg: .Some(bg1_color(light))
+        border_w: 1.0
+        border: .Some(line_color(light))
+        radius
+        pad: ui.Insets.all(12.0),
+    })
+}
+/// Floating layers only (dock, palette card): soft shadow, no border.
+pub fn floating_style(mut v: ui.View<app.Msg>, light: bool, radius: f32) -> ui.StyleId {
+    v.style(ui.Style {
+        bg: .Some(raised_color(light))
+        radius
+        pad: ui.Insets.all(16.0)
+        shadow_blur: 22.0
+        shadow_dy: 8.0
+        shadow_alpha: if light { 0.16 } else { 0.5 },
+    })
+}
+pub fn hairline_style(mut v: ui.View<app.Msg>, light: bool) -> ui.StyleId {
+    v.style(ui.Style { bg: .Some(line_color(light)) })
+}
+/// Danger-tinted row (Unreachable): soft danger wash + danger hairline.
+pub fn danger_row_style(mut v: ui.View<app.Msg>, light: bool, radius: f32) -> ui.StyleId {
+    v.style(ui.Style {
+        bg: .Some(danger_soft_color(light))
+        border_w: 1.0
+        border: .Some(ui.Color.from_rgb(0xff5468u32, 0.35))
+        radius
+        pad: ui.Insets.all(12.0),
     })
 }
 
+// --- Controls: every state painted (hover / pressed / keyboard focus) ---
+
+/// Primary = solid signal, hover brightens, focus ring in pressed border.
 pub fn button_style(mut v: ui.View<app.Msg>, light: bool, primary: bool) -> ui.StyleId {
+    if primary {
+        v.style(ui.Style {
+            bg: .Some(signal_color())
+            hover_bg: .Some(signal_strong_color())
+            pressed_bg: .Some(signal_strong_color())
+            color: .Some(signal_ink_color())
+            border_w: 1.0
+            border: .Some(signal_color())
+            pressed_border: .Some(signal_color())
+            radius: 12.0
+            pad: ui.Insets.xy(16.0, 11.0)
+            font: title_font(13.0),
+        })
+    } else {
+        v.style(ui.Style {
+            bg: .Some(raised_color(light))
+            hover_bg: .Some(panel3_color(light))
+            pressed_bg: .Some(panel4_color(light))
+            color: .Some(fg_color(light))
+            border_w: 1.0
+            border: .Some(border_color(light))
+            hover_border: .Some(border_color(light))
+            pressed_border: .Some(signal_color())
+            radius: 12.0
+            pad: ui.Insets.xy(14.0, 10.0)
+            font: title_font(13.0),
+        })
+    }
+}
+pub fn ghost_button_style(mut v: ui.View<app.Msg>, light: bool) -> ui.StyleId {
     v.style(ui.Style {
-        bg: .Some(if primary { signal_color() } else { elevated_color(light) })
-        color: .Some(if primary { ui.Color.from_rgb(0x090c11u32, 1.0) } else { fg_color(light) })
-        radius: 10.0
-        pad: ui.Insets.xy(14.0, 9.0)
+        hover_bg: .Some(raised_color(light))
+        pressed_bg: .Some(panel3_color(light))
+        color: .Some(fg2_color(light))
+        hover_color: .Some(fg_color(light))
+        pressed_color: .Some(fg_color(light))
+        pressed_border: .Some(signal_color())
+        radius: 12.0
+        pad: ui.Insets.xy(12.0, 10.0)
         font: title_font(13.0),
     })
 }
-
-pub fn muted_style(mut v: ui.View<app.Msg>, light: bool) -> ui.StyleId {
-    v.style(ui.Style { color: .Some(muted_color(light)), font: body_font(12.0) })
+pub fn danger_button_style(mut v: ui.View<app.Msg>, light: bool) -> ui.StyleId {
+    v.style(ui.Style {
+        bg: .Some(danger_soft_color(light))
+        hover_bg: .Some(ui.Color.from_rgb(0xff5468u32, 0.22))
+        pressed_bg: .Some(ui.Color.from_rgb(0xff5468u32, 0.3))
+        color: .Some(danger_color())
+        border_w: 1.0
+        border: .Some(ui.Color.from_rgb(0xff5468u32, 0.4))
+        pressed_border: .Some(danger_color())
+        radius: 12.0
+        pad: ui.Insets.xy(14.0, 10.0)
+        font: title_font(13.0),
+    })
 }
-
-pub fn small_style(mut v: ui.View<app.Msg>, light: bool) -> ui.StyleId {
-    v.style(ui.Style { color: .Some(muted_color(light)), font: mono_font(11.0) })
+/// Two-state pill: on = signal wash + signal ink; off = quiet raised.
+pub fn toggle_style(mut v: ui.View<app.Msg>, light: bool, on: bool) -> ui.StyleId {
+    if on {
+        v.style(ui.Style {
+            bg: .Some(signal_soft_color())
+            hover_bg: .Some(ui.Color.from_rgb(0xc8f542u32, 0.22))
+            pressed_bg: .Some(ui.Color.from_rgb(0xc8f542u32, 0.28))
+            color: .Some(if light { ui.Color.from_rgb(0x4d6b00u32, 1.0) } else { signal_color() })
+            border_w: 1.0
+            border: .Some(ui.Color.from_rgb(0xc8f542u32, if light { 0.55 } else { 0.45 }))
+            pressed_border: .Some(signal_color())
+            radius: 999.0
+            corners: .Capsule
+            pad: ui.Insets.xy(13.0, 9.0)
+            font: title_font(12.5),
+        })
+    } else {
+        v.style(ui.Style {
+            bg: .Some(raised_color(light))
+            hover_bg: .Some(panel3_color(light))
+            pressed_bg: .Some(panel4_color(light))
+            color: .Some(fg2_color(light))
+            border_w: 1.0
+            border: .Some(border_color(light))
+            pressed_border: .Some(signal_color())
+            radius: 999.0
+            corners: .Capsule
+            pad: ui.Insets.xy(13.0, 9.0)
+            font: title_font(12.5),
+        })
+    }
 }
-
-pub fn signal_style(mut v: ui.View<app.Msg>) -> ui.StyleId {
-    v.style(ui.Style { color: .Some(signal_color()), font: title_font(13.0) })
+pub fn pill_style(mut v: ui.View<app.Msg>, light: bool, active: bool) -> ui.StyleId {
+    if active {
+        v.style(ui.Style {
+            bg: .Some(signal_color())
+            hover_bg: .Some(signal_strong_color())
+            pressed_bg: .Some(signal_color())
+            color: .Some(signal_ink_color())
+            pressed_border: .Some(signal_color())
+            radius: 999.0
+            corners: .Capsule
+            pad: ui.Insets.xy(13.0, 8.0)
+            font: title_font(12.5),
+        })
+    } else {
+        v.style(ui.Style {
+            bg: .Some(raised_color(light))
+            hover_bg: .Some(panel3_color(light))
+            pressed_bg: .Some(panel4_color(light))
+            color: .Some(fg2_color(light))
+            hover_color: .Some(fg_color(light))
+            border_w: 1.0
+            border: .Some(border_color(light))
+            pressed_border: .Some(signal_color())
+            radius: 999.0
+            corners: .Capsule
+            pad: ui.Insets.xy(13.0, 8.0)
+            font: title_font(12.5),
+        })
+    }
 }
-
+/// Dock destination: solid signal when current, quiet ink otherwise.
+pub fn nav_pill_style(mut v: ui.View<app.Msg>, light: bool, active: bool) -> ui.StyleId {
+    if active {
+        v.style(ui.Style {
+            bg: .Some(signal_color())
+            hover_bg: .Some(signal_strong_color())
+            color: .Some(signal_ink_color())
+            radius: 999.0
+            corners: .Capsule
+            pad: ui.Insets.xy(16.0, 10.0)
+            font: title_font(13.0),
+        })
+    } else {
+        v.style(ui.Style {
+            hover_bg: .Some(panel3_color(light))
+            pressed_bg: .Some(panel4_color(light))
+            color: .Some(fg2_color(light))
+            hover_color: .Some(fg_color(light))
+            radius: 999.0
+            corners: .Capsule
+            pad: ui.Insets.xy(16.0, 10.0)
+            font: title_font(13.0),
+        })
+    }
+}
+/// Quiet footer link (secondary destinations).
+pub fn link_style(mut v: ui.View<app.Msg>, light: bool, active: bool) -> ui.StyleId {
+    v.style(ui.Style {
+        hover_bg: .Some(raised_color(light))
+        color: .Some(if active { fg_color(light) } else { fg3_color(light) })
+        hover_color: .Some(fg_color(light))
+        pressed_color: .Some(fg_color(light))
+        radius: 999.0
+        corners: .Capsule
+        pad: ui.Insets.xy(10.0, 6.0)
+        font: title_font(12.5),
+    })
+}
 pub fn field_style(mut v: ui.View<app.Msg>, light: bool) -> ui.StyleId {
     v.style(ui.Style {
-        bg: .Some(panel_color(light))
+        bg: .Some(bg1_color(light))
+        hover_bg: .Some(bg1_color(light))
+        color: .Some(fg_color(light))
+        caret_ink: .Some(signal_color())
         border_w: 1.0
         border: .Some(border_color(light))
-        radius: 10.0
-        pad: ui.Insets.xy(10.0, 6.0)
+        hover_border: .Some(if light { ui.Color.from_rgb(0x94b2ffu32, 0.7) } else { ui.Color.from_rgb(0x94b2ffu32, 0.4) })
+        radius: 14.0
+        pad: ui.Insets.xy(14.0, 11.0)
         font: body_font(14.0),
     })
+}
+pub fn kbd_style(mut v: ui.View<app.Msg>, light: bool) -> ui.StyleId {
+    v.style(ui.Style {
+        bg: .Some(bg1_color(light))
+        border_w: 1.0
+        border: .Some(border_color(light))
+        radius: 6.0
+        pad: ui.Insets.xy(6.0, 2.0),
+    })
+}
+
+// --- Badges & avatar discs (plain colors; widgets add text/size) ---
+
+/// `(surface, ink)` for badge tones: 0 neutral, 1 accent, 2 ok, 3 warn, 4 danger, 5 info.
+pub fn badge_colors(light: bool, tone: u8) -> (ui.Color, ui.Color) {
+    match tone {
+        1u8 => (signal_color(), signal_ink_color()),
+        2u8 => if light {
+            (ui.Color.from_rgb(0x3ddc97u32, 0.16), ui.Color.from_rgb(0x178a5cu32, 1.0))
+        } else {
+            (ui.Color.from_rgb(0x3ddc97u32, 0.14), success_color())
+        },
+        3u8 => if light {
+            (ui.Color.from_rgb(0xffb547u32, 0.18), ui.Color.from_rgb(0xa8720au32, 1.0))
+        } else {
+            (ui.Color.from_rgb(0xffb547u32, 0.14), warning_color())
+        },
+        4u8 => if light {
+            (ui.Color.from_rgb(0xff5468u32, 0.12), ui.Color.from_rgb(0xd92c44u32, 1.0))
+        } else {
+            (ui.Color.from_rgb(0xff5468u32, 0.14), danger_color())
+        },
+        5u8 => if light {
+            (ui.Color.from_rgb(0x4cc3ffu32, 0.16), ui.Color.from_rgb(0x1673b8u32, 1.0))
+        } else {
+            (info_soft_color(), info_color())
+        },
+        _ => (panel3_color(light), fg2_color(light)),
+    }
+}
+
+/// `(surface, ink)` for an initials disc, picked deterministically by `seed`.
+pub fn disc_tone(light: bool, seed: u64) -> (ui.Color, ui.Color) {
+    match seed % 4u64 {
+        1u64 => if light {
+            (pulse_soft_color(), ui.Color.from_rgb(0x6543e0u32, 1.0))
+        } else {
+            (pulse_soft_color(), ui.Color.from_rgb(0xa78bffu32, 1.0))
+        },
+        2u64 => if light {
+            (signal_soft_color(), ui.Color.from_rgb(0x4d6b00u32, 1.0))
+        } else {
+            (signal_soft_color(), signal_color())
+        },
+        3u64 => if light {
+            (info_soft_color(), ui.Color.from_rgb(0x1673b8u32, 1.0))
+        } else {
+            (info_soft_color(), info_color())
+        },
+        _ => (panel3_color(light), fg_color(light)),
+    }
 }
