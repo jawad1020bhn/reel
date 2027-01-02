@@ -1,0 +1,272 @@
+/// Pure state transitions. Every user event is a `Msg`; `on` never does I/O.
+namespace saves.app
+
+priv fn mark_watched(mut m: Model, post_id: str) {
+    m.seen.insert(post_id.clone(), m.now_ms.to_u64())
+    let mut entry = core.HistoryEntry { post_id: post_id.clone(), at_ms: m.now_ms, dwell_s: 0.0 }
+    if !m.history.is_empty() && m.history[m.history.len() - 1u64].post_id == post_id {
+        entry.dwell_s = m.history[m.history.len() - 1u64].dwell_s
+        m.history = m.history.slice(0u64, m.history.len() - 1u64)
+    }
+    m.history.push(entry)
+    if m.history.len() > 500u64 {
+        let extra = m.history.len() - 500u64
+        m.history = m.history.slice(extra, m.history.len())
+    }
+}
+
+priv fn set_watch_at(mut m: Model, ix: u64) {
+    if m.visible.is_empty() { return }
+    let at = if ix >= m.visible.len() { 0u64 } else { ix }
+    m.watch_ix = at
+    m.media_ix = 0u64
+    let post_ix = m.visible[at]
+    mark_watched(m, m.posts[post_ix].id.clone())
+    m.playing = m.prefs.autoplay
+}
+
+priv fn toggle_in_set(move s: Set<str>, move id: str) -> Set<str> {
+    if s.contains(id) { s.remove(id) } else { s.insert(move id) }
+    s
+}
+
+pub fn on(mut m: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match msg {
+        .Nav(dest) => {
+            if dest is .Watch && m.needs_recompute { recompute(m) }
+            if dest is .Palette {
+                m.palette_open = true
+                m.palette_query = ""
+                m.palette_hits = ranking.palette_results(m.posts, "", context(m), 12u64)
+            } else {
+                m.palette_open = false
+            }
+            if dest is .Library && m.needs_recompute { recompute(m) }
+            if !(dest is .Viewer || dest is .Palette) { m.back_route = m.route }
+            m.route = dest
+        },
+        .Back => {
+            m.palette_open = false
+            if m.route is .Viewer && m.back_route is .Viewer { m.route = .Discover }
+            else { m.route = m.back_route }
+        },
+        .PaletteOpen => {
+            m.palette_open = true
+            m.palette_query = ""
+            m.palette_hits = ranking.palette_results(m.posts, "", context(m), 12u64)
+        },
+        .PaletteClose => m.palette_open = false,
+        .PaletteInput(text) => {
+            m.palette_query = text
+            m.palette_hits = ranking.palette_results(m.posts, m.palette_query, context(m), 12u64)
+        },
+        .PalettePick(rank) => {
+            m.palette_open = false
+            if rank < m.palette_hits.len() {
+                let target = m.palette_hits[rank]
+                let mut at: u64 = 0
+                for i in 0..m.visible.len() {
+                    if m.visible[i] == target { at = i }
+                }
+                m.route = .Watch
+                set_watch_at(m, at)
+            }
+        },
+        .Search(text) => apply_search(m, text),
+        .SetKind(kind) => { m.spec.kind = kind; m.needs_recompute = true },
+        .SetState(state) => { m.spec.state = state; m.needs_recompute = true },
+        .SetSort(sort) => { m.spec.sort = sort; m.needs_recompute = true },
+        .FilterCreator(creator) => {
+            m.spec.creator = core.clean_handle(creator)
+            m.route = .Library
+            m.needs_recompute = true
+        },
+        .ClearFilters => {
+            m.spec = core.QuerySpec { q: m.search_draft, ..core.QuerySpec {} }
+            m.active_collection = ""
+            m.needs_recompute = true
+        },
+        .OpenPost(post_ix) => {
+            m.route = .Watch
+            let mut at: u64 = 0
+            for i in 0..m.visible.len() { if m.visible[i] == post_ix { at = i } }
+            set_watch_at(m, at)
+        },
+        .OpenViewer(post_ix) => {
+            m.back_route = m.route
+            m.viewer_post = post_ix
+            m.viewer_media = 0u64
+            m.route = .Viewer
+        },
+        .CloseViewer => m.route = m.back_route,
+        .ViewerMedia(ix) => m.viewer_media = ix,
+        .WatchNext => {
+            if !m.visible.is_empty() {
+                let next = if m.watch_ix + 1u64 < m.visible.len() { m.watch_ix + 1u64 } else { 0u64 }
+                set_watch_at(m, next)
+            }
+        },
+        .WatchPrev => {
+            if !m.visible.is_empty() {
+                let prev = if m.watch_ix > 0u64 { m.watch_ix - 1u64 } else { m.visible.len() - 1u64 }
+                set_watch_at(m, prev)
+            }
+        },
+        .WatchSelect(ix) => set_watch_at(m, ix),
+        .WatchMedia(ix) => {
+            match current_post(m) {
+                .Some(post_ix) => {
+                if ix < m.posts[post_ix].media.len() { m.media_ix = ix }
+                },
+                .None => (),
+            }
+        },
+        .TogglePlay => m.playing = !m.playing,
+        .ToggleMute => m.muted = !m.muted,
+        .ToggleLoop => m.prefs.loop_clip = !m.prefs.loop_clip,
+        .ToggleInfo => m.info_open = !m.info_open,
+        .SetProgress(v) => {
+            match current_post(m) {
+                .Some(post_ix) => {
+                m.progress.insert(m.posts[post_ix].id.clone(), core.clamp01(v.to_f64()))
+                },
+                .None => (),
+            }
+        },
+        .ToggleStar => {
+            match current_post(m) {
+                .Some(post_ix) => {
+                let id = m.posts[post_ix].id.clone()
+                m.stars = toggle_in_set(move m.stars, move id)
+                if m.spec.state == "starred" { m.needs_recompute = true }
+                },
+                .None => (),
+            }
+        },
+        .ToggleSeen => {
+            match current_post(m) {
+                .Some(post_ix) => {
+                let id = m.posts[post_ix].id.clone()
+                if m.seen.contains(id) { m.seen.remove(id) } else { m.seen.insert(move id, m.now_ms.to_u64()) }
+                m.needs_recompute = true
+                },
+                .None => (),
+            }
+        },
+        .ToggleHidden => {
+            match current_post(m) {
+                .Some(post_ix) => {
+                let id = m.posts[post_ix].id.clone()
+                m.hidden = toggle_in_set(move m.hidden, move id)
+                m.needs_recompute = true
+                },
+                .None => (),
+            }
+        },
+        .TogglePref(which) => {
+            match which {
+                0u64 => m.prefs.theme = if m.prefs.theme == 0u8 { 1u8 } else { 0u8 },
+                1u64 => m.prefs.density = if m.prefs.density == 0u8 { 1u8 } else { 0u8 },
+                2u64 => m.prefs.motion = if m.prefs.motion == 0u8 { 1u8 } else { 0u8 },
+                3u64 => m.prefs.autoplay = !m.prefs.autoplay,
+                4u64 => m.prefs.loop_clip = !m.prefs.loop_clip,
+                5u64 => m.prefs.mute_default = !m.prefs.mute_default,
+                6u64 => { m.prefs.hide_sensitive = !m.prefs.hide_sensitive; m.needs_recompute = true },
+                7u64 => { m.prefs.unreachable_filter = !m.prefs.unreachable_filter; m.needs_recompute = true },
+                8u64 => { m.prefs.show_text_posts = !m.prefs.show_text_posts; m.needs_recompute = true },
+                9u64 => m.prefs.ambient = !m.prefs.ambient,
+                _ => (),
+            }
+        },
+        .SetTheme(t) => m.prefs.theme = t.to_u8(),
+        .SetDensity(d) => m.prefs.density = d.to_u8(),
+        .SetShortMax(seconds) => {
+            m.prefs.short_max_s = seconds.to_f64()
+            m.needs_recompute = true
+        },
+        .SetCollectionDraft(text) => m.collection_draft = text,
+        .NewCollection(name) => {
+            let title = name.trim()
+            if !title.is_empty() {
+                let id = "c-${m.collections.len()}-${core.hash_str(title)}"
+                let mut exists: bool = false
+                for c in m.collections { if core.lower(c.name) == core.lower(title) { exists = true } }
+                if !exists {
+                    m.collections.push(core.Collection { id: id.clone(), name: title, ..core.Collection {} })
+                    m.active_collection = id
+                    m.collection_draft = ""
+                    m.status = "Created collection"
+                }
+            }
+        },
+        .OpenCollection(name) => {
+            m.active_collection = name
+            m.spec.collection = name
+            m.spec.state = "all"
+            m.needs_recompute = true
+            m.route = .Library
+        },
+        .CloseCollection => set_collection_filter(m, ""),
+        .ToggleCollection(post_ix) => {
+            if post_ix < m.posts.len() && !m.active_collection.is_empty() {
+                let id = m.posts[post_ix].id.clone()
+                for i in 0..m.collections.len() {
+                    if m.collections[i].id == m.active_collection {
+                        let mut c = m.collections[i]
+                        if c.posts.contains(id) {
+                            let mut next: Vec<str> = []
+                            for p in c.posts { if p != id { next.push(p) } }
+                            c.posts = next
+                        } else {
+                            c.posts.push(move id)
+                        }
+                        m.collections[i] = c
+                        m.needs_recompute = true
+                    }
+                }
+            }
+        },
+        .RescanUnreachable => {
+            m.excluded = Set.new()
+            m.verdicts = Map.new()
+            m.needs_recompute = true
+            m.status = "Scheduled media recheck"
+        },
+        .ToggleExcluded(post_ix) => {
+            if post_ix < m.posts.len() {
+                let id = m.posts[post_ix].id.clone()
+                let v = if m.excluded.contains(id) { policy.Verdict.Alive } else { policy.Verdict.Dead }
+                m.verdicts.insert(id.clone(), policy.verdict_code(v))
+                if v is .Dead {
+                    m.excluded.insert(move id)
+                } else {
+                    m.excluded.remove(id)
+                }
+                m.needs_recompute = true
+            }
+        },
+        .SelectPost(post_ix) => {
+            if post_ix < m.posts.len() {
+                let id = m.posts[post_ix].id.clone()
+                m.selected = toggle_in_set(move m.selected, move id)
+            }
+        },
+        .SelectVisible => {
+            m.selected = Set.new()
+            for ix in m.visible { m.selected.insert(m.posts[ix].id.clone()) }
+        },
+        .ClearSelection => m.selected = Set.new(),
+        .ClearHistory => {
+            m.history = []
+            m.progress = Map.new()
+        },
+        .ReloadLibrary => {
+            m.status = "Reload requested"
+        },
+        .Noop => (),
+    }
+    if m.needs_recompute && !(m.route is .Watch && m.palette_open) {
+        recompute(m)
+    }
+    move cmds
+}

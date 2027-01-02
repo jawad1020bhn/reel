@@ -1,0 +1,90 @@
+/// Obsidian Pulse design tokens translated into `ui.Color` / `ui.Style` values.
+/// Flat ambient tints only: no live blur over media, one chartreuse signal.
+namespace saves.theme
+
+pub fn void_color(light: bool) -> ui.Color {
+    if light { ui.Color.from_rgb(0xf6f6f7u32, 1.0) } else { ui.Color.from_rgb(0x05070au32, 1.0) }
+}
+pub fn bg_color(light: bool) -> ui.Color {
+    if light { ui.Color.from_rgb(0xffffffu32, 1.0) } else { ui.Color.from_rgb(0x090c11u32, 1.0) }
+}
+pub fn panel_color(light: bool) -> ui.Color {
+    if light { ui.Color.from_rgb(0xeeeff2u32, 1.0) } else { ui.Color.from_rgb(0x12161fu32, 1.0) }
+}
+pub fn elevated_color(light: bool) -> ui.Color {
+    if light { ui.Color.from_rgb(0xe4e7ecu32, 1.0) } else { ui.Color.from_rgb(0x1a202cu32, 1.0) }
+}
+pub fn fg_color(light: bool) -> ui.Color {
+    if light { ui.Color.from_rgb(0x11151cu32, 1.0) } else { ui.Color.from_rgb(0xf4f7fbu32, 1.0) }
+}
+pub fn muted_color(light: bool) -> ui.Color {
+    if light { ui.Color.from_rgb(0x5a6473u32, 1.0) } else { ui.Color.from_rgb(0x9aa8bbu32, 1.0) }
+}
+pub fn border_color(light: bool) -> ui.Color {
+    if light { ui.Color.from_rgb(0xd5dae2u32, 1.0) } else { ui.Color.from_rgb(0x242c3au32, 1.0) }
+}
+pub fn signal_color() -> ui.Color { ui.Color.from_rgb(0xc8f542u32, 1.0) }
+pub fn pulse_color() -> ui.Color { ui.Color.from_rgb(0x7c5cffu32, 1.0) }
+pub fn danger_color() -> ui.Color { ui.Color.from_rgb(0xff5468u32, 1.0) }
+pub fn warning_color() -> ui.Color { ui.Color.from_rgb(0xffb547u32, 1.0) }
+pub fn success_color() -> ui.Color { ui.Color.from_rgb(0x3ddc97u32, 1.0) }
+
+pub fn display_font(size: f32) -> ui.Font { ui.Font.sized(size, ui.FACE_BOLD) }
+pub fn title_font(size: f32) -> ui.Font { ui.Font.sized(size, ui.FACE_SEMIBOLD) }
+pub fn body_font(size: f32) -> ui.Font { ui.Font.sized(size, ui.FACE_REGULAR) }
+pub fn mono_font(size: f32) -> ui.Font { ui.Font.sized(size, ui.FACE_TABULAR_MONO) }
+
+pub fn panel_style(mut v: ui.View<app.Msg>, light: bool, radius: f32) -> ui.StyleId {
+    v.style(ui.Style {
+        bg: .Some(panel_color(light))
+        border_w: 1.0
+        border: .Some(border_color(light))
+        radius
+        pad: ui.Insets.all(14.0),
+    })
+}
+
+pub fn pill_style(mut v: ui.View<app.Msg>, light: bool, active: bool) -> ui.StyleId {
+    v.style(ui.Style {
+        bg: .Some(if active { signal_color() } else { panel_color(light) })
+        color: .Some(if active { ui.Color.from_rgb(0x090c11u32, 1.0) } else { muted_color(light) })
+        border_w: if active { 0.0 } else { 1.0 }
+        border: .Some(border_color(light))
+        radius: 999.0
+        corners: .Capsule
+        pad: ui.Insets.xy(12.0, 6.0),
+    })
+}
+
+pub fn button_style(mut v: ui.View<app.Msg>, light: bool, primary: bool) -> ui.StyleId {
+    v.style(ui.Style {
+        bg: .Some(if primary { signal_color() } else { elevated_color(light) })
+        color: .Some(if primary { ui.Color.from_rgb(0x090c11u32, 1.0) } else { fg_color(light) })
+        radius: 10.0
+        pad: ui.Insets.xy(14.0, 9.0)
+        font: title_font(13.0),
+    })
+}
+
+pub fn muted_style(mut v: ui.View<app.Msg>, light: bool) -> ui.StyleId {
+    v.style(ui.Style { color: .Some(muted_color(light)), font: body_font(12.0) })
+}
+
+pub fn small_style(mut v: ui.View<app.Msg>, light: bool) -> ui.StyleId {
+    v.style(ui.Style { color: .Some(muted_color(light)), font: mono_font(11.0) })
+}
+
+pub fn signal_style(mut v: ui.View<app.Msg>) -> ui.StyleId {
+    v.style(ui.Style { color: .Some(signal_color()), font: title_font(13.0) })
+}
+
+pub fn field_style(mut v: ui.View<app.Msg>, light: bool) -> ui.StyleId {
+    v.style(ui.Style {
+        bg: .Some(panel_color(light))
+        border_w: 1.0
+        border: .Some(border_color(light))
+        radius: 10.0
+        pad: ui.Insets.xy(10.0, 6.0)
+        font: body_font(14.0),
+    })
+}

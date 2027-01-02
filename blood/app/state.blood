@@ -1,0 +1,170 @@
+/// The single application model, message vocabulary and pure query-context projection.
+/// `draw` never mutates this; `on` is the only writer.
+namespace saves.app
+
+@derive(Copy, Eq, Show)
+pub enum Route {
+    Discover, Watch, Library, Collections, Creators, Insights,
+    History, Import, Settings, Unreachable, Viewer,
+}
+
+@derive(Eq, Show)
+pub enum Msg {
+    Nav(Route), Back,
+    PaletteOpen, PaletteClose, PaletteInput(str), PalettePick(u64),
+    Search(str), SetKind(str), SetState(str), SetSort(str), FilterCreator(str), ClearFilters,
+    OpenPost(u64), OpenViewer(u64), CloseViewer, ViewerMedia(u64),
+    WatchNext, WatchPrev, WatchSelect(u64), WatchMedia(u64),
+    TogglePlay, ToggleMute, ToggleLoop, ToggleInfo, SetProgress(f32),
+    ToggleStar, ToggleSeen, ToggleHidden,
+    TogglePref(u64), SetTheme(u64), SetDensity(u64), SetShortMax(u64),
+    NewCollection(str), SetCollectionDraft(str), OpenCollection(str), CloseCollection, ToggleCollection(u64),
+    RescanUnreachable, ToggleExcluded(u64),
+    SelectPost(u64), SelectVisible, ClearSelection,
+    ClearHistory, ReloadLibrary,
+    Noop,
+}
+
+pub struct Model {
+    pub posts: Vec<core.Post> = []
+    pub route: Route = .Discover
+    pub back_route: Route = .Discover
+    pub spec: core.QuerySpec = core.QuerySpec {}
+    pub visible: Vec<u64> = []
+    pub watch_ix: u64 = 0
+    pub media_ix: u64 = 0
+    pub viewer_post: u64 = 0
+    pub viewer_media: u64 = 0
+    pub palette_open: bool = false
+    pub palette_query: str = ""
+    pub palette_hits: Vec<u64> = []
+    pub search_draft: str = ""
+    pub selected: Set<str> = Set.new()
+    pub seen: Map<str, u64> = Map.new()
+    pub stars: Set<str> = Set.new()
+    pub hidden: Set<str> = Set.new()
+    pub progress: Map<str, f64> = Map.new()
+    pub excluded: Set<str> = Set.new()
+    pub verdicts: Map<str, u8> = Map.new()
+    pub collections: Vec<core.Collection> = []
+    pub active_collection: str = ""
+    pub collection_draft: str = ""
+    pub history: Vec<core.HistoryEntry> = []
+    pub prefs: core.Prefs = core.Prefs {}
+    pub playing: bool = true
+    pub muted: bool = true
+    pub info_open: bool = true
+    pub status: str = ""
+    pub now_ms: i64 = 0
+    pub imported_files: u64 = 0
+    pub needs_recompute: bool = true
+}
+
+/// Serializable slice of `Model` for the browser's localStorage. The library JSON
+/// stays on disk / in the page's fetched files; only local state is persisted.
+@derive(std.Json)
+pub struct Snapshot {
+    pub stars: Vec<str> = []
+    pub hidden: Vec<str> = []
+    pub seen_ids: Vec<str> = []
+    pub seen_at: Vec<u64> = []
+    pub progress_ids: Vec<str> = []
+    pub progress_vals: Vec<f64> = []
+    pub excluded: Vec<str> = []
+    pub collections: Vec<core.Collection> = []
+    pub history: Vec<core.HistoryEntry> = []
+    pub prefs: core.Prefs = core.Prefs {}
+}
+
+pub fn snapshot(m: Model) -> Snapshot {
+    let mut s = Snapshot { collections: m.collections, history: m.history, prefs: m.prefs }
+    for id in m.stars.items_view() { s.stars.push(id.to_owned()) }
+    for id in m.hidden.items_view() { s.hidden.push(id.to_owned()) }
+    for id in m.excluded.items_view() { s.excluded.push(id.to_owned()) }
+    for id in m.seen.items_view() {
+        s.seen_ids.push(id.to_owned())
+        match m.seen.lookup(id.to_owned()) {
+            .Some(t) => s.seen_at.push(t),
+            .None => s.seen_at.push(0u64),
+        }
+    }
+    for id in m.progress.items_view() {
+        s.progress_ids.push(id.to_owned())
+        match m.progress.lookup(id.to_owned()) {
+            .Some(v) => s.progress_vals.push(v),
+            .None => s.progress_vals.push(0.0),
+        }
+    }
+    s
+}
+
+pub fn restore(mut model: Model, text: str) -> bool {
+    let snap = std.json.decode<Snapshot>(text) catch { _ => return false }
+    model.stars = Set.new()
+    model.hidden = Set.new()
+    model.excluded = Set.new()
+    model.seen = Map.new()
+    model.progress = Map.new()
+    for id in snap.stars { model.stars.insert(move id) }
+    for id in snap.hidden { model.hidden.insert(move id) }
+    for id in snap.excluded { model.excluded.insert(move id) }
+    for i in 0..snap.seen_ids.len() {
+        let at: u64 = if i < snap.seen_at.len() { snap.seen_at[i] } else { 0u64 }
+        model.seen.insert(snap.seen_ids[i], at)
+    }
+    for i in 0..snap.progress_ids.len() {
+        let v: f64 = if i < snap.progress_vals.len() { snap.progress_vals[i] } else { 0.0 }
+        model.progress.insert(snap.progress_ids[i], v)
+    }
+    model.collections = snap.collections
+    model.history = snap.history
+    model.prefs = snap.prefs
+    model.needs_recompute = true
+    true
+}
+
+/// Build a borrowed-free query context for `query.run` / `ranking.*`.
+pub fn context(m: Model) -> query.QueryContext {
+    query.QueryContext {
+        short_max: m.prefs.short_max_s
+        seen: m.seen.clone()
+        stars: m.stars.clone()
+        hidden: m.hidden.clone()
+        progress: m.progress.clone()
+        excluded: m.excluded.clone()
+        collections: m.collections.clone()
+        hide_sensitive: m.prefs.hide_sensitive
+        show_text_posts: m.prefs.show_text_posts
+        unreachable_filter: m.prefs.unreachable_filter,
+    }
+}
+
+/// Recompute the visible index list from the current spec and local state.
+pub fn recompute(mut model: Model) {
+    let ctx = context(model)
+    model.visible = query.run(model.posts, model.spec, ctx)
+    if model.watch_ix >= model.visible.len() {
+        model.watch_ix = if model.visible.is_empty() { 0u64 } else { model.visible.len() - 1u64 }
+        model.media_ix = 0u64
+    }
+    model.needs_recompute = false
+}
+
+/// Current post in the Watch deck, if any.
+pub fn current_post(m: Model) -> Option<u64> {
+    if m.watch_ix >= m.visible.len() { .None } else { .Some(m.visible[m.watch_ix]) }
+}
+
+/// Sync the search draft into the query spec, preserving other facets.
+pub fn apply_search(mut model: Model, move text: str) {
+    model.search_draft = text
+    model.spec.q = text.trim()
+    model.needs_recompute = true
+}
+
+/// Set a collection name for `query.matches` (the active collection filter).
+pub fn set_collection_filter(mut model: Model, move name: str) {
+    model.active_collection = name
+    model.spec.collection = name
+    model.needs_recompute = true
+}

@@ -1,0 +1,193 @@
+/// Reusable UI pieces: shell chrome, filter chips, media tiles, rails and empty states.
+namespace saves.widgets
+
+pub const SLOT_WATCH: u32 = 1u32
+pub const SLOT_VIEWER: u32 = 2u32
+pub const SLOT_HERO: u32 = 3u32
+
+pub fn tile_slot(ix: u64) -> u32 {
+    1000u32 + ix.to_u32()
+}
+
+pub fn route_title(r: app.Route) -> str {
+    match r {
+        .Discover => "Discover"
+        .Watch => "Watch"
+        .Library => "Library"
+        .Collections => "Collections"
+        .Creators => "Creators"
+        .Insights => "Insights"
+        .History => "History"
+        .Import => "Import"
+        .Settings => "Settings"
+        .Unreachable => "Unreachable"
+        .Viewer => "Viewer"
+    }
+}
+
+pub fn top_bar(m: app.Model, mut v: ui.View<app.Msg>) {
+    let light = m.prefs.theme == 1u8
+    let brand = theme.signal_style(mut v)
+    let heading = v.style(ui.Style { font: theme.title_font(19.0), color: .Some(theme.fg_color(light)) })
+    let sub = theme.small_style(mut v, light)
+    let search = theme.button_style(mut v, light, false)
+    v.row("topbar", ui.Box { align: .Center, gap: 12.0, pad: ui.Insets.xy(18.0, 12.0) }) { mut v =>
+        v.text("brand", "saves", brand)
+        v.text("route", route_title(m.route), heading)
+        v.space()
+        if !m.status.is_empty() { v.text("status", m.status, sub) }
+        v.text("count", "${m.posts.len()} items", sub)
+        v.button_styled("search", "Search  /", search, app.Msg.PaletteOpen)
+    }
+}
+
+pub fn dock(m: app.Model, mut v: ui.View<app.Msg>) {
+    let light = m.prefs.theme == 1u8
+    let bar = v.style(ui.Style {
+        bg: .Some(theme.panel_color(light))
+        border_w: 1.0
+        border: .Some(theme.border_color(light))
+        radius: 22.0
+        corners: .Capsule
+        pad: ui.Insets.xy(10.0, 6.0),
+    })
+    let on = theme.signal_style(mut v)
+    let off = theme.muted_style(mut v, light)
+    let active_signal = v.style(ui.Style {
+        bg: .Some(theme.signal_color())
+        color: .Some(theme.bg_color(false))
+        radius: 16.0
+        corners: .Capsule
+        pad: ui.Insets.xy(14.0, 7.0)
+        font: theme.title_font(13.0),
+    })
+    let passive = v.style(ui.Style {
+        radius: 16.0
+        corners: .Capsule
+        pad: ui.Insets.xy(14.0, 7.0)
+        font: theme.body_font(13.0),
+    })
+    v.col("shell", ui.Box { gap: 8.0, pad: ui.Insets.xy(18.0, 6.0) }) { mut v =>
+        v.row("dock", ui.Box { style: bar, align: .Center, justify: .Center, gap: 6.0 }) { mut v =>
+            v.button_styled("nav-discover", "Discover", if m.route is .Discover { active_signal } else { passive }, app.Msg.Nav(app.Route.Discover))
+            v.button_styled("nav-watch", "Watch", if m.route is .Watch { active_signal } else { passive }, app.Msg.Nav(app.Route.Watch))
+            v.button_styled("nav-library", "Library", if m.route is .Library { active_signal } else { passive }, app.Msg.Nav(app.Route.Library))
+            v.button_styled("nav-collections", "Collections", if m.route is .Collections { active_signal } else { passive }, app.Msg.Nav(app.Route.Collections))
+            v.button_styled("nav-settings", "Settings", if m.route is .Settings { active_signal } else { passive }, app.Msg.Nav(app.Route.Settings))
+        }
+        v.row("more-links", ui.Box { align: .Center, justify: .Center, gap: 10.0 }) { mut v =>
+            v.button_styled("nav-creators", "Creators", off, app.Msg.Nav(app.Route.Creators))
+            v.button_styled("nav-insights", "Insights", off, app.Msg.Nav(app.Route.Insights))
+            v.button_styled("nav-history", "History", off, app.Msg.Nav(app.Route.History))
+            v.button_styled("nav-import", "Import", off, app.Msg.Nav(app.Route.Import))
+            v.button_styled("nav-unreachable", "Unreachable", off, app.Msg.Nav(app.Route.Unreachable))
+            if m.palette_open { v.text("palette-on", "Palette open", on) }
+        }
+    }
+}
+
+/// A row of filter chips, one per option. `group` is `kind`, `state` or `sort`.
+pub fn chips(m: app.Model, mut v: ui.View<app.Msg>, group: str, options: [str]) {
+    let light = m.prefs.theme == 1u8
+    v.row("chips-$group", ui.Box { gap: 6.0, pad: ui.Insets.xy(18.0, 4.0) }) { mut v =>
+        for opt in options {
+            let active = match group {
+                "kind" => m.spec.kind == opt,
+                "state" => m.spec.state == opt,
+                "sort" => m.spec.sort == opt,
+                _ => false,
+            }
+            let st = theme.pill_style(mut v, light, active)
+            let msg = match group {
+                "kind" => app.Msg.SetKind(opt.to_owned())
+                "state" => app.Msg.SetState(opt.to_owned())
+                "sort" => app.Msg.SetSort(opt.to_owned())
+                _ => app.Msg.Noop,
+            }
+            v.button_styled("chip-$group-$opt", opt, st, msg)
+        }
+    }
+}
+
+pub fn section_header(m: app.Model, mut v: ui.View<app.Msg>, title: str, subtitle: str) {
+    let light = m.prefs.theme == 1u8
+    let head = v.style(ui.Style { font: theme.title_font(16.0), color: .Some(theme.fg_color(light)) })
+    let sub = theme.muted_style(mut v, light)
+    v.row("head-$title", ui.Box { align: .Center, gap: 10.0, pad: ui.Insets.xy(18.0, 4.0) }) { mut v =>
+        v.text("title-$title", title, head)
+        if !subtitle.is_empty() { v.text("sub-$title", subtitle, sub) }
+    }
+}
+
+pub fn empty_state(m: app.Model, mut v: ui.View<app.Msg>, key: str, title: str, detail: str) {
+    let light = m.prefs.theme == 1u8
+    let card = theme.panel_style(mut v, light, 16.0)
+    let head = v.style(ui.Style { font: theme.title_font(16.0), color: .Some(theme.fg_color(light)) })
+    let sub = theme.muted_style(mut v, light)
+    v.col("empty-$key", ui.Box { style: card, gap: 6.0, align: .Center }) { mut v =>
+        v.text("empty-title-$key", title, head)
+        v.text("empty-detail-$key", detail, sub)
+    }
+}
+
+/// Artwork portal: Blood draws the ambient card, the browser host places the real
+/// `<img>`/`<video>` into `slot_id` using the frame's surface placements.
+pub fn portal(m: app.Model, mut v: ui.View<app.Msg>, key: str, slot: u32, height: f32, post_ix: u64) {
+    let light = m.prefs.theme == 1u8
+    let ambient = if m.prefs.ambient && post_ix < m.posts.len() {
+        ui.Color.from_rgb(ranking.ambient_hex(m.posts[post_ix]), 0.55)
+    } else {
+        theme.elevated_color(light)
+    }
+    let bg = v.style(ui.Style {
+        bg: .Some(ambient)
+        radius: m.prefs.card_radius
+        clip_children: true,
+    })
+    let card = ui.Box { w: .Fill, h: .Fixed { pt: height }, style: bg }
+    v.stack("art-$key", card) { mut v =>
+        v.rect("art-bg-$key", ui.Box { w: .Fill, h: .Fill })
+        v.surface("art-portal-$key", slot, .Fill, .Fill)
+    }
+}
+
+/// One post tile with artwork, creator strip, caption and status marks.
+/// `mode`: 0 = open in Watch, 1 = open in Viewer, 2 = toggle selection.
+pub fn tile(m: app.Model, mut v: ui.View<app.Msg>, key: str, post_ix: u64, height: f32, mode: u8) {
+    if post_ix >= m.posts.len() { return }
+    let p = m.posts[post_ix]
+    let light = m.prefs.theme == 1u8
+    let card = theme.panel_style(mut v, light, m.prefs.card_radius)
+    let name_st = v.style(ui.Style { font: theme.title_font(12.0), color: .Some(theme.fg_color(light)) })
+    let meta_st = theme.small_style(mut v, light)
+    let star_st = theme.signal_style(mut v)
+    let msg = match mode {
+        0u8 => app.Msg.OpenPost(post_ix)
+        1u8 => app.Msg.OpenViewer(post_ix)
+        _ => app.Msg.SelectPost(post_ix),
+    }
+    v.col("tile-$key", ui.Box { style: card, gap: 6.0, w: .Fixed { pt: 220.0 } }) { mut v =>
+        v.on_click(move msg)
+        portal(m, mut v, key, tile_slot(post_ix), height, post_ix)
+        v.row("tile-author-$key", ui.Box { align: .Center, gap: 6.0 }) { mut v =>
+            v.text("tile-name-$key", p.author_name, name_st)
+            v.space()
+            if m.stars.contains(p.id) { v.text("tile-star-$key", "★", star_st) }
+        }
+        v.text("tile-caption-$key", p.text, meta_st)
+        v.text("tile-metrics-$key", "${core.compact_count(p.metrics.likes)} likes · ${core.duration_label(core.duration(p))}", meta_st)
+    }
+}
+
+pub fn rail(m: app.Model, mut v: ui.View<app.Msg>, title: str, subtitle: str, indices: Vec<u64>, max_items: u64) {
+    if indices.is_empty() { return }
+    section_header(m, mut v, title, subtitle)
+    v.scroll("rail-scroll-$title", ui.Box { pad: ui.Insets.xy(18.0, 2.0) }) { mut v =>
+        v.row("rail-row-$title", ui.Box { gap: 12.0 }) { mut v =>
+            let count = if indices.len() < max_items { indices.len() } else { max_items }
+            for i in 0..count {
+                tile(m, mut v, "$title-$i", indices[i], 210.0, 0u8)
+            }
+        }
+    }
+}

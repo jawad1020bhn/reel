@@ -1,0 +1,115 @@
+/// Pure decision rules: unreachable verdicts, history statistics and insight histograms.
+namespace saves.policy
+
+@derive(Copy, Eq, Show)
+pub enum Verdict { Unknown, Alive, Dead }
+
+/// A stored 404 is never undone by a later timeout; an absent answer is `Unknown`, never `Dead`.
+pub fn merge_verdict(old: Verdict, incoming: Verdict) -> Verdict {
+    if old is .Dead || incoming is .Dead { .Dead }
+    else if old is .Alive || incoming is .Alive { .Alive }
+    else { .Unknown }
+}
+
+pub fn verdict_code(v: Verdict) -> u8 {
+    match v {
+        .Unknown => 0u8
+        .Alive => 1u8
+        .Dead => 2u8
+    }
+}
+
+pub fn verdict_from_code(c: u8) -> Verdict {
+    if c == 2u8 { .Dead } else if c == 1u8 { .Alive } else { .Unknown }
+}
+
+pub struct Insights {
+    pub posts: u64 = 0
+    pub videos: u64 = 0
+    pub shorts: u64 = 0
+    pub longs: u64 = 0
+    pub photos: u64 = 0
+    pub carousels: u64 = 0
+    pub gifs: u64 = 0
+    pub starred: u64 = 0
+    pub seen: u64 = 0
+    pub watch_count: u64 = 0
+    pub watch_seconds: f64 = 0.0
+    pub streak_days: u64 = 0
+    pub creators: u64 = 0
+    pub total_likes: u64 = 0
+    pub total_views: u64 = 0
+}
+
+pub fn insights(posts: Vec<Post>, indices: Vec<u64>, ctx: query.QueryContext, history: Vec<HistoryEntry>, now_ms: i64) -> Insights {
+    let mut out = Insights {}
+    let mut creators: Set<str> = Set.new()
+    for ix in indices {
+        let p = posts[ix]
+        if ctx.hidden.contains(p.id) { continue }
+        out.posts += 1
+        creators.insert(p.author_username.clone())
+        out.total_likes += p.metrics.likes
+        out.total_views += p.metrics.views
+        if ctx.stars.contains(p.id) { out.starred += 1 }
+        if ctx.seen.contains(p.id) { out.seen += 1 }
+        match kind_of(p, ctx.short_max) {
+            .Short => { out.videos += 1; out.shorts += 1 },
+            .Long => { out.videos += 1; out.longs += 1 },
+            .Gif => { out.videos += 1; out.gifs += 1 },
+            .Photo => out.photos += 1,
+            .Carousel => out.carousels += 1,
+            .Text => (),
+        }
+        if is_carousel(p) { out.carousels += 1 }
+    }
+    out.creators = creators.len()
+    out.watch_count = history.len()
+    for h in history { out.watch_seconds += h.dwell_s }
+    out.streak_days = streak_days(history, now_ms)
+    out
+}
+
+/// Consecutive calendar days with at least one watch, counting back from today or yesterday.
+pub fn streak_days(history: Vec<HistoryEntry>, now_ms: i64) -> u64 {
+    if history.is_empty() || now_ms <= 0i64 { return 0u64 }
+    let today = now_ms / 86400000i64
+    let mut days: Set<i64> = Set.new()
+    for h in history {
+        if h.at_ms > 0i64 { days.insert(h.at_ms / 86400000i64) }
+    }
+    let mut cursor = today
+    if !days.contains(cursor) {
+        cursor -= 1i64
+        if !days.contains(cursor) { return 0u64 }
+    }
+    let mut count: u64 = 0
+    while days.contains(cursor) {
+        count += 1
+        cursor -= 1i64
+    }
+    count
+}
+
+/// Bucket history by month (`YYYY-MM` -> count), newest first.
+pub struct MonthBucket {
+    pub key: str = ""
+    pub count: u64 = 0
+}
+
+pub fn month_buckets(history: Vec<HistoryEntry>) -> Vec<MonthBucket> {
+    let mut out: Vec<MonthBucket> = []
+    for h in history {
+        let key = month_key(h.at_ms)
+        if key.is_empty() { continue }
+        let mut found: u64 = 0
+        for i in 0..out.len() { if out[i].key == key { found = i } }
+        if found > 0u64 || (out.len() > 0u64 && found == 0u64 && out[0u64].key == key) {
+            out[found].count += 1
+        } else {
+            out.push(MonthBucket { key, count: 1u64 })
+        }
+    }
+    out.sort_by(|a: MonthBucket, b: MonthBucket| -> Ordering { b.key.cmp(a.key) })
+    out
+}

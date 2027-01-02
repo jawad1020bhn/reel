@@ -1,0 +1,99 @@
+/// Top-level view dispatch, portal bindings and the native entry point.
+namespace saves
+
+pub struct PortalRef {
+    pub post_ix: u64 = 0
+    pub media_ix: u64 = 0
+    pub valid: bool = false
+    pub is_video: bool = false
+}
+
+/// Map a `v.surface` slot id to the post and media index it displays.
+pub fn portal_for(m: app.Model, slot: u32) -> PortalRef {
+    if slot == widgets.SLOT_WATCH {
+        match app.current_post(m) {
+            .Some(post_ix) => {
+                let p = m.posts[post_ix]
+                let at = if m.media_ix < p.media.len() { m.media_ix } else { 0u64 }
+                return PortalRef { post_ix, media_ix: at, valid: true, is_video: m.route is .Watch }
+            },
+            .None => return PortalRef {},
+        }
+    }
+    if slot == widgets.SLOT_VIEWER {
+        if m.route is .Viewer && m.viewer_post < m.posts.len() {
+            let p = m.posts[m.viewer_post]
+            let at = if m.viewer_media < p.media.len() { m.viewer_media } else { 0u64 }
+            return PortalRef { post_ix: m.viewer_post, media_ix: at, valid: true, is_video: true }
+        }
+        return PortalRef {}
+    }
+    if slot == widgets.SLOT_HERO && m.route is .Discover {
+        for i in 0..m.visible.len() {
+            let post_ix = m.visible[i]
+            let p = m.posts[post_ix]
+            if !core.has_media(p) { continue }
+            if !m.seen.contains(p.id) {
+                return PortalRef { post_ix, media_ix: 0u64, valid: true, is_video: core.has_video(p) }
+            }
+        }
+        if !m.visible.is_empty() {
+            return PortalRef { post_ix: m.visible[0u64], media_ix: 0u64, valid: true, is_video: false }
+        }
+        return PortalRef {}
+    }
+    if slot >= 1000u32 {
+        let post_ix = (slot - 1000u32).to_u64()
+        if post_ix < m.posts.len() {
+            let p = m.posts[post_ix]
+            return PortalRef { post_ix, media_ix: 0u64, valid: core.has_media(p), is_video: false }
+        }
+    }
+    PortalRef {}
+}
+
+/// Root view: chrome + routed screen + floating dock + optional palette overlay.
+pub fn draw(s: app.Model, mut v: ui.View<app.Msg>) {
+    let light = s.prefs.theme == 1u8
+    let back = v.style(ui.Style {
+        bg: .Some(theme.void_color(light))
+        color: .Some(theme.fg_color(light)),
+    })
+    let bar = v.style(ui.Style { bg: .Some(theme.bg_color(light)) })
+    v.stack("root-stack", ui.Box { w: .Fill, h: .Fill, style: back }) { mut v =>
+        v.key(.Char { ch: '/' }, ui.Mods {}, app.Msg.PaletteOpen)
+        v.key(.Escape, ui.Mods {}, app.Msg.Back)
+        v.col("shell", ui.Box { w: .Fill, h: .Fill, gap: 0.0 }) { mut v =>
+            v.row("top-bar", ui.Box { style: bar }) { mut v => widgets.top_bar(s, mut v) }
+            v.col("outlet", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+                match s.route {
+                    .Discover => screens.discover(s, mut v)
+                    .Watch => screens.watch(s, mut v)
+                    .Library => screens.library(s, mut v)
+                    .Collections => screens.collections(s, mut v)
+                    .Creators => screens.creators(s, mut v)
+                    .Insights => screens.insights(s, mut v)
+                    .History => screens.history(s, mut v)
+                    .Import => screens.import_screen(s, mut v)
+                    .Settings => screens.settings(s, mut v)
+                    .Unreachable => screens.unreachable(s, mut v)
+                    .Viewer => screens.viewer(s, mut v)
+                }
+            }
+            if !(s.route is .Viewer) && !s.palette_open { widgets.dock(s, mut v) }
+        }
+        if s.palette_open { screens.palette(s, mut v) }
+    }
+}
+
+pub fn on(mut s: app.Model, move msg: app.Msg, move cmds: ui.Cmds<app.Msg>) -> ui.Cmds<app.Msg> {
+    app.on(mut s, move msg, move cmds)
+}
+
+/// Native desktop entry (`blood run saves.main`), useful for checking the view
+/// without a browser. The shipped target is the WebAssembly `saves.frame` build.
+pub fn main() -> u8 {
+    provide { ui.WindowHost } {
+        ui.run("saves", 1100.0, 760.0, app.Model {}, draw, on)
+    }
+}

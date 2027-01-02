@@ -1,0 +1,191 @@
+/// Discover, Watch, Viewer and the command palette screens.
+namespace saves.screens
+
+/// Discover: pulse header, bento hero, then ranked shelves.
+pub fn discover(m: app.Model, mut v: ui.View<app.Msg>) {
+    let light = m.prefs.theme == 1u8
+    let ctx = app.context(m)
+    let stats = policy.insights(m.posts, m.visible, ctx, m.history, m.now_ms)
+    let headline = v.style(ui.Style { font: theme.display_font(26.0), color: .Some(theme.fg_color(light)) })
+    let signal = theme.signal_style(mut v)
+    let muted = theme.muted_style(mut v, light)
+    let panel = theme.panel_style(mut v, light, 18.0)
+    let hero_name = v.style(ui.Style { font: theme.title_font(18.0), color: .Some(theme.fg_color(light)) })
+    let watch_btn = theme.button_style(mut v, light, true)
+
+    v.scroll("discover", ui.Box { pad: ui.Insets.xy(18.0, 12.0) }) { mut v =>
+        v.col("discover-body", ui.Box { gap: 16.0 }) { mut v =>
+            v.col("pulse-header", ui.Box { gap: 4.0 }) { mut v =>
+                v.text("eyebrow", "LOCAL FIRST · YOUR BOOKMARKS", signal)
+                v.text("greeting", "Your library, in motion", headline)
+                v.text("stats", "${stats.posts} saves · ${stats.videos} clips · ${stats.unseen} unseen · ${stats.starred} starred", muted)
+            }
+            let hero_rank = hero_rank(m, ctx)
+            if !m.visible.is_empty() {
+                let post_ix = m.visible[hero_rank]
+                let p = m.posts[post_ix]
+                v.row("bento-hero", ui.Box { style: panel, gap: 18.0 }) { mut v =>
+                    widgets.portal(m, mut v, "hero", widgets.SLOT_HERO, 250.0, post_ix)
+                    v.col("hero-copy", ui.Box { gap: 10.0, w: .Fill }) { mut v =>
+                        v.text("hero-kicker", "TOP UNSEEN PICK", signal)
+                        v.text("hero-author", p.author_name, hero_name)
+                        v.text("hero-handle", "@${p.author_username} · ${core.short_date(p.created_at_ms)}", muted)
+                        v.text("hero-text", p.text, muted)
+                        v.button_styled("hero-watch", "Watch now", watch_btn, app.Msg.OpenPost(post_ix))
+                    }
+                }
+            }
+            for rail in ranking.rails() {
+                let indices = query.run(m.posts, rail.spec, ctx)
+                widgets.rail(m, mut v, rail.title, rail.subtitle, indices, 12u64)
+            }
+        }
+    }
+}
+
+/// First unseen visual post in the visible deck, or zero.
+priv fn hero_rank(m: app.Model, ctx: query.QueryContext) -> u64 {
+    for i in 0..m.visible.len() {
+        let p = m.posts[m.visible[i]]
+        if !ctx.seen.contains(p.id) && core.has_media(p) { return i }
+    }
+    0u64
+}
+
+/// Watch: full-stage media with transport controls and caption strip.
+pub fn watch(m: app.Model, mut v: ui.View<app.Msg>) {
+    let light = m.prefs.theme == 1u8
+    let ctx = app.context(m)
+    let muted = theme.muted_style(mut v, light)
+    let signal = theme.signal_style(mut v)
+    let name_st = v.style(ui.Style { font: theme.title_font(16.0), color: .Some(theme.fg_color(light)) })
+    let panel = theme.panel_style(mut v, light, 14.0)
+    let ctrl = theme.button_style(mut v, light, false)
+    let active = theme.button_style(mut v, light, true)
+
+    v.key(.Char { ch: 'j' }, ui.Mods {}, app.Msg.WatchNext)
+    v.key(.Right, ui.Mods {}, app.Msg.WatchNext)
+    v.key(.Char { ch: 'k' }, ui.Mods {}, app.Msg.WatchPrev)
+    v.key(.Left, ui.Mods {}, app.Msg.WatchPrev)
+    v.key(.Char { ch: ' ' }, ui.Mods {}, app.Msg.TogglePlay)
+    v.key(.Char { ch: 'l' }, ui.Mods {}, app.Msg.ToggleStar)
+    v.key(.Char { ch: 'z' }, ui.Mods {}, app.Msg.ToggleMute)
+
+    if m.visible.is_empty() {
+        widgets.empty_state(m, mut v, "watch", "Nothing in this queue", "Adjust your filters in Library to bring posts into Watch.")
+    } else {
+        let post_ix = m.visible[m.watch_ix]
+        let p = m.posts[post_ix]
+        let media_count = p.media.len()
+        let media_ix = if m.media_ix < media_count { m.media_ix } else { 0u64 }
+        let progress: f32 = match ctx.progress.lookup(p.id) {
+            .Some(v) => v.to_f32(),
+            .None => 0.0,
+        }
+        v.col("watch-screen", ui.Box { gap: 10.0, pad: ui.Insets.xy(18.0, 8.0) }) { mut v =>
+            v.row("watch-meta", ui.Box { align: .Center, gap: 10.0 }) { mut v =>
+                v.text("watch-title", query.describe(m.spec), signal)
+                v.space()
+                v.text("watch-position", "${m.watch_ix + 1u64} / ${m.visible.len()}", muted)
+            }
+            widgets.portal(m, mut v, "watch", widgets.SLOT_WATCH, 430.0, post_ix)
+            ui.kit.progress_bar(mut v, "watch-progress", progress, 0.0, .Dark)
+            v.row("transport", ui.Box { style: panel, align: .Center, gap: 8.0 }) { mut v =>
+                v.button_styled("prev", "‹ Prev", ctrl, app.Msg.WatchPrev)
+                v.button_styled("play", if m.playing { "Pause" } else { "Play" }, active, app.Msg.TogglePlay)
+                v.button_styled("next", "Next ›", ctrl, app.Msg.WatchNext)
+                v.button_styled("mute", if m.muted { "Unmute" } else { "Mute" }, ctrl, app.Msg.ToggleMute)
+                v.button_styled("loop", if m.prefs.loop_clip { "Loop: on" } else { "Loop: off" }, ctrl, app.Msg.ToggleLoop)
+                v.button_styled("star", if ctx.stars.contains(p.id) { "★ Saved" } else { "☆ Star" }, ctrl, app.Msg.ToggleStar)
+                v.button_styled("viewer", "Open", ctrl, app.Msg.OpenViewer(post_ix))
+            }
+            if media_count > 1u64 {
+                v.row("media-dots", ui.Box { align: .Center, gap: 6.0 }) { mut v =>
+                    for i in 0..media_count {
+                        v.button_styled("media-$i", "${i + 1u64}", if i == media_ix { active } else { ctrl }, app.Msg.WatchMedia(i))
+                    }
+                }
+            }
+            if m.info_open {
+                v.col("watch-info", ui.Box { style: panel, gap: 6.0 }) { mut v =>
+                    v.row("watch-author-row", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
+                        v.text("watch-author", p.author_name, name_st)
+                        v.text("watch-handle", "@${p.author_username} · ${core.platform_label(p.platform)} · ${core.short_date(p.created_at_ms)}", muted)
+                    }
+                    v.text("watch-text", p.text, muted)
+                }
+            }
+            v.row("watch-actions", ui.Box { gap: 8.0 }) { mut v =>
+                v.button_styled("seen", if ctx.seen.contains(p.id) { "Mark unseen" } else { "Mark seen" }, ctrl, app.Msg.ToggleSeen)
+                v.button_styled("hide", "Hide post", ctrl, app.Msg.ToggleHidden)
+                v.button_styled("info", if m.info_open { "Hide details" } else { "Show details" }, ctrl, app.Msg.ToggleInfo)
+                v.button_styled("filters", "Filters", ctrl, app.Msg.Nav(app.Route.Library))
+            }
+        }
+    }
+}
+
+/// Viewer: zoomed still / carousel with a media picker.
+pub fn viewer(m: app.Model, mut v: ui.View<app.Msg>) {
+    let light = m.prefs.theme == 1u8
+    let muted = theme.muted_style(mut v, light)
+    let ctrl = theme.button_style(mut v, light, false)
+    let active = theme.button_style(mut v, light, true)
+    v.key(.Escape, ui.Mods {}, app.Msg.CloseViewer)
+    if m.viewer_post >= m.posts.len() {
+        widgets.empty_state(m, mut v, "viewer", "Nothing to view", "Open a post from Library or Watch first.")
+    } else {
+        let p = m.posts[m.viewer_post]
+        let count = p.media.len()
+        let at = if m.viewer_media < count { m.viewer_media } else { 0u64 }
+        v.col("viewer-screen", ui.Box { gap: 10.0, pad: ui.Insets.xy(18.0, 8.0) }) { mut v =>
+            v.row("viewer-head", ui.Box { align: .Center, gap: 10.0 }) { mut v =>
+                v.text("viewer-label", "@${p.author_username} · ${p.media.len()} media", muted)
+                v.space()
+                v.button_styled("viewer-close", "Close  Esc", ctrl, app.Msg.CloseViewer)
+            }
+            widgets.portal(m, mut v, "viewer", widgets.SLOT_VIEWER, 480.0, m.viewer_post)
+            if count > 1u64 {
+                v.row("viewer-picker", ui.Box { align: .Center, justify: .Center, gap: 6.0 }) { mut v =>
+                    for i in 0..count {
+                        v.button_styled("viewer-media-$i", "${i + 1u64}", if i == at { active } else { ctrl }, app.Msg.ViewerMedia(i))
+                    }
+                }
+            }
+            v.text("viewer-caption", p.text, muted)
+        }
+    }
+}
+
+/// Command palette (Cmd+K / `/`): weighted matches, Enter picks the top result.
+pub fn palette(m: app.Model, mut v: ui.View<app.Msg>) {
+    let light = m.prefs.theme == 1u8
+    let panel = theme.panel_style(mut v, light, 16.0)
+    let muted = theme.muted_style(mut v, light)
+    let title = v.style(ui.Style { font: theme.title_font(13.0), color: .Some(theme.fg_color(light)) })
+    let field_st = theme.field_style(mut v, light)
+    v.key(.Escape, ui.Mods {}, app.Msg.PaletteClose)
+    v.col("palette-overlay", ui.Box { align: .Center, pad: ui.Insets.all(40.0) }) { mut v =>
+        v.col("palette-card", ui.Box { style: panel, w: .Fill, max_w: 560.0, gap: 10.0 }) { mut v =>
+            v.row("palette-head", ui.Box { align: .Center }) { mut v =>
+                v.text("palette-title", "Search your library", title)
+                v.space()
+                v.button_styled("palette-close", "Esc", muted, app.Msg.PaletteClose)
+            }
+            v.field("palette-input", "Search posts, @creators, #tags, is:short…", m.palette_query,
+                ui.FieldSpec { style: field_st, ..ui.FieldSpec {} }, |move text| app.Msg.PaletteInput(move text))
+            if m.palette_hits.is_empty() {
+                v.text("palette-empty", "No matches", muted)
+            } else {
+                let count = if m.palette_hits.len() < 10u64 { m.palette_hits.len() } else { 10u64 }
+                for rank in 0..count {
+                    let post_ix = m.palette_hits[rank]
+                    let p = m.posts[post_ix]
+                    v.row("palette-item-$rank", ui.Box { align: .Center, gap: 10.0 }) { mut v =>
+                        v.button_styled("palette-pick-$rank", "${p.author_name} — ${p.text}", muted, app.Msg.PalettePick(rank))
+                    }
+                }
+            }
+        }
+    }
+}
