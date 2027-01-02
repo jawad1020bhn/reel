@@ -28,12 +28,13 @@ const bodyHash = () => {
   return createHash("sha256").update(stripped).digest("hex").slice(0, 12);
 };
 
-/* Recorded when v9 shipped: Edition 04 phase 2 — eager styles 130K -> 69K (watch.css,
-   the tile wall, the rails, the player chrome and the viewer wall moved into the chunks
-   that use them). The handler body is unchanged from v8 — the version bump alone is what
-   moves installed devices off the old shell.
+/* Recorded when v11 shipped: Edition 07 Floating Chrome — the overhaul changed the
+   entire shell stylesheet set while VERSION stayed v10, so installed PWAs kept serving
+   the Edition 05 shell from xreels-shell-v10 and the redesign appeared not to exist.
+   The handler body itself is unchanged from v10 (hash cb7313e579ad) — the version bump
+   alone is what moves installed devices onto the new shell.
    Update BOTH the VERSION above and this pin in the same commit — that is the point. */
-const PINNED = { version: "v9", hash: "497c65aa2ef1" };
+const PINNED = { version: "v11", hash: "cb7313e579ad" };
 
 test("sw.js: the cache generation is bumped whenever the handler changes", () => {
   const m = VERSION_LINE.exec(src);
