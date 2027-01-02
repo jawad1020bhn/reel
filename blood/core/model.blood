@@ -181,21 +181,21 @@ pub fn orientation(p: Post) -> str {
 /// Lowercase search blob: text, author, handle, hashtags, quoted text, links.
 pub fn haystack(p: Post) -> str {
     let s: str = ""
-    s.push(lower(p.text))
+    s.push(saves.core.lower(p.text))
     s.push(" ")
-    s.push(lower(p.author_name))
+    s.push(saves.core.lower(p.author_name))
     s.push(" @")
-    s.push(lower(p.author_username))
+    s.push(saves.core.lower(p.author_username))
     for t in p.hashtags {
         s.push(" #")
-        s.push(lower(t))
+        s.push(saves.core.lower(t))
     }
     if !p.quoted_text.is_empty() {
         s.push(" ")
-        s.push(lower(p.quoted_text))
+        s.push(saves.core.lower(p.quoted_text))
     }
     s.push(" ")
-    s.push(lower(p.url))
+    s.push(saves.core.lower(p.url))
     s
 }
 
