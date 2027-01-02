@@ -16,7 +16,7 @@
  * first load after a deploy serves the previous shell, so a fix can look
  * like it did nothing on an installed PWA until the cache name changes. */
 
-const VERSION = 'blood-v2';
+const VERSION = 'blood-v3';
 const SHELL_CACHE = `saves-blood-shell-${VERSION}`;
 const MEDIA_CACHE = `saves-blood-media-${VERSION}`;
 const CURRENT = new Set([SHELL_CACHE, MEDIA_CACHE]);

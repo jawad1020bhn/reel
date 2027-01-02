@@ -24,7 +24,7 @@ pub fn discover(m: saves.app.Model, mut v: ui.View<saves.app.Msg>) {
             }
             if m.posts.is_empty() {
                 saves.widgets.empty_state(m, mut v, "discover-empty", "Your library is empty", "Serve data/x-posts.json next to this page, or open Import to check the files.")
-            } else if m.visible.is_empty() {
+            } else if m.visible.is_empty() || !m.posts.is_empty() { // BISECT: hero/rails disabled
                 saves.widgets.empty_state(m, mut v, "discover-none", "Nothing here", "No posts match the current filters — reset them in Library.")
             } else {
                 v.row("stats-strip", ui.Box { style: strip, align: .Center, gap: 30.0 }) { mut v =>
