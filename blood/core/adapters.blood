@@ -1,4 +1,4 @@
-/// Export adapters. Every format becomes the canonical `saves.core.Post`/`saves.core.Media` shape; downstream
+/// Export saves.adapters. Every format becomes the canonical `saves.core.Post`/`saves.core.Media` shape; downstream
 /// code never sees a vendor field. Parsing is zero-copy over `std.json.Cursor`.
 namespace saves.adapters
 

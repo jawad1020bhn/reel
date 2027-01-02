@@ -153,12 +153,12 @@ pub fn read_surface_surfaces(handle: u64, mut out: [ui.web.SurfaceWire]) -> u32 
 /// Returns the number of posts in the merged library, or 0 when parsing failed.
 priv fn ingest(mut model: saves.app.Model, text: [u8], format: u8) -> u64 {
     let src = std.text.from_utf8(text.to_vec()) catch { _ => return 0u64 }
-    let parsed: Vec<core.Post> = match format {
-        0u8 => adapters.parse_x_export(src) catch { _ => return 0u64 }
-        1u8 => adapters.parse_reddit_export(src) catch { _ => return 0u64 }
-        _ => adapters.parse_generic_export(src) catch { _ => return 0u64 },
+    let parsed: Vec<saves.core.Post> = match format {
+        0u8 => saves.adapters.parse_x_export(src) catch { _ => return 0u64 }
+        1u8 => saves.adapters.parse_reddit_export(src) catch { _ => return 0u64 }
+        _ => saves.adapters.parse_generic_export(src) catch { _ => return 0u64 },
     }
-    model.posts = adapters.merge_posts(move model.posts, parsed)
+    model.posts = saves.adapters.merge_posts(move model.posts, parsed)
     model.imported_files += 1u64
     model.needs_recompute = true
     saves.app.recompute(mut model)
@@ -236,7 +236,7 @@ pub fn portal_binding(handle: u64, slot: u32, mut out: [u32]) -> bool {
         .Video => 2u32
         .Gif => 3u32,
     }
-    let ms: u64 = core.clamp_u64((media.duration_s * 1000.0).round().to_u64(), 0u64, 86400000u64)
+    let ms: u64 = saves.core.clamp_u64((media.duration_s * 1000.0).round().to_u64(), 0u64, 86400000u64)
     out[0u64] = kind
     out[1u64] = binding.post_ix.to_u32()
     out[2u64] = binding.media_ix.to_u32()
@@ -257,7 +257,7 @@ pub fn media_url(handle: u64, post_ix: u32, media_ix: u32, which: u32, mut out: 
     let media = p.media[mix]
     let url = match which {
         0u32 => media.poster
-        1u32 => core.best_source(media)
+        1u32 => saves.core.best_source(media)
         2u32 => media.hls
         3u32 => media.audio
         _ => "",
