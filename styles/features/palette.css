@@ -19,6 +19,7 @@
 .palette-head { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--line); color: var(--fg-2); }
 .palette-head > .icon { flex: none; color: var(--fg-3); }
 .palette-input { flex: 1; background: none; border: 0; outline: none; font-size: 17px; color: var(--fg); min-width: 0; font-weight: 450; }
+.palette-head:focus-within { box-shadow: inset 0 -2px 0 var(--signal); }
 .palette-input::placeholder { color: var(--fg-3); }
 .palette-head .kbd, .palette-head kbd { flex: none; }
 .palette-close {

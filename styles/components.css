@@ -390,7 +390,7 @@ body:has(.menu.in) .toast-host { z-index: calc(var(--z-menu) - 2); }
 
 [data-touch="on"] .menu-sheet .menu-item { min-height: 44px; }
 
-[data-touch="on"] .cal { --cal-cell: 22px; --cal-gap: 4px; }
+[data-touch="on"] .cal { --cal-cell: 26px; --cal-gap: 4px; }
 
 [data-touch="on"] .cal-gutter { width: 15px; }
 
