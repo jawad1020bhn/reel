@@ -1,4 +1,4 @@
-/// Query engine: turn a `QuerySpec` + `QueryContext` into an ordered list of posts.
+/// Query engine: turn a `saves.core.QuerySpec` + `QueryContext` into an ordered list of posts.
 /// Pure logic with no DOM or storage, so every rule is directly testable.
 namespace saves.query
 
@@ -7,13 +7,13 @@ pub const STATES: [str; 7] = ["all", "unseen", "seen", "starred", "hidden", "pro
 pub const SORTS: [str; 10] = ["saved", "newest", "oldest", "likes", "views", "longest", "shortest", "random", "smart", "creator"]
 
 pub struct QueryContext {
-    pub short_max: f64 = SHORT_MAX_SECONDS
+    pub short_max: f64 = saves.core.SHORT_MAX_SECONDS
     pub seen: Map<str, u64> = Map.new<str, u64>()
     pub stars: Set<str> = Set.new<str>()
     pub hidden: Set<str> = Set.new<str>()
     pub progress: Map<str, f64> = Map.new<str, f64>()
     pub excluded: Set<str> = Set.new<str>()
-    pub collections: Vec<Collection> = []
+    pub collections: Vec<saves.core.Collection> = []
     pub hide_sensitive: bool = false
     pub show_text_posts: bool = false
     pub unreachable_filter: bool = true
@@ -36,13 +36,13 @@ pub struct Facets {
     pub unavailable: u64 = 0
 }
 
-pub fn normalize(move spec: QuerySpec) -> QuerySpec {
-    let mut out = spec
-    out.q = out.q.trim().to_owned()
-    out.creator = clean_handle(out.creator)
-    out.collection = out.collection.trim().to_owned()
-    out.month = out.month.trim().to_owned()
-    out.saved_month = out.saved_month.trim().to_owned()
+pub fn normalize(move spec: saves.core.QuerySpec) -> saves.core.QuerySpec {
+    let out = spec
+    out.q = out.q.trim().clone()
+    out.creator = saves.core.clean_handle(out.creator)
+    out.collection = out.collection.trim().clone()
+    out.month = out.month.trim().clone()
+    out.saved_month = out.saved_month.trim().clone()
     if !one_of(KINDS, out.kind) { out.kind = "all" }
     if !one_of(STATES, out.state) { out.state = "all" }
     if !one_of(SORTS, out.sort) { out.sort = "saved" }
@@ -55,33 +55,33 @@ pub fn one_of(list: [str], value: str) -> bool {
 }
 
 pub fn parse_tokens(q: str) -> Vec<str> {
-    let mut out: Vec<str> = []
-    for raw in lower(q).split(" ") {
+    let out: Vec<str> = []
+    for raw in saves.core.lower(q).split(" ") {
         let t = raw.trim()
-        if !t.is_empty() { out.push(t.to_owned()) }
+        if !t.is_empty() { out.push(t.clone()) }
     }
     out
 }
 
-pub fn tokens_match(p: Post, tokens: Vec<str>) -> bool {
-    let blob = if p.haystack.is_empty() { haystack(p) } else { p.haystack }
+pub fn tokens_match(p: saves.core.Post, tokens: Vec<str>) -> bool {
+    let blob = if p.haystack.is_empty() { saves.core.haystack(p) } else { p.haystack }
     for t in tokens {
         if t == "is:text" {
-            if has_media(p) { return false }
+            if saves.core.has_media(p) { return false }
         } else if t.starts_with("is:") {
             // is:short, is:long, is:video, is:photo, is:carousel, is:gif
             let want = t[3..t.len()]
-            let k = kind_label(kind_of(p, SHORT_MAX_SECONDS))
-            if lower(k) != want && !(want == "video" && (k == "Short" || k == "Long" || k == "GIF")) {
+            let k = saves.core.kind_label(saves.core.kind_of(p, saves.core.SHORT_MAX_SECONDS))
+            if saves.core.lower(k) != want && !(want == "video" && (k == "Short" || k == "Long" || k == "GIF")) {
                 return false
             }
         } else if t.starts_with("from:") || t.starts_with("@") {
             let who = if t.starts_with("from:") { t[5..t.len()] } else { t[1..t.len()] }
-            if !lower(p.author_username).contains(who) { return false }
+            if !saves.core.lower(p.author_username).contains(who) { return false }
         } else if t.starts_with("#") {
             let tag = t[1..t.len()]
-            let mut found: bool = false
-            for h in p.hashtags { if lower(h) == tag { found = true } }
+            let found: bool = false
+            for h in p.hashtags { if saves.core.lower(h) == tag { found = true } }
             if !found && !blob.contains(t) { return false }
         } else if !blob.contains(t) {
             return false
@@ -90,16 +90,16 @@ pub fn tokens_match(p: Post, tokens: Vec<str>) -> bool {
     true
 }
 
-pub fn in_collection(collections: Vec<Collection>, name: str, post_id: str) -> bool {
+pub fn in_collection(collections: Vec<saves.core.Collection>, name: str, post_id: str) -> bool {
     for c in collections {
-        if c.id == name || lower(c.name) == lower(name) {
+        if c.id == name || saves.core.lower(c.name) == saves.core.lower(name) {
             if c.posts.contains(post_id) { return true }
         }
     }
     false
 }
 
-pub fn matches(p: Post, spec: QuerySpec, ctx: QueryContext) -> bool {
+pub fn matches(p: saves.core.Post, spec: saves.core.QuerySpec, ctx: QueryContext) -> bool {
     if ctx.hide_sensitive && p.sensitive { return false }
     let hidden = ctx.hidden.contains(p.id)
     if spec.state != "hidden" && hidden { return false }
@@ -110,19 +110,19 @@ pub fn matches(p: Post, spec: QuerySpec, ctx: QueryContext) -> bool {
     if !tokens.is_empty() && !tokens_match(p, tokens) { return false }
 
     if spec.kind != "all" {
-        let k = kind_of(p, ctx.short_max)
+        let k = saves.core.kind_of(p, ctx.short_max)
         let ok = match spec.kind {
-            "video" => has_video(p) || has_gif(p),
+            "video" => saves.core.has_video(p) || saves.core.has_gif(p),
             "short" => k is .Short,
             "long" => k is .Long,
-            "photo" => has_media(p) && !has_video(p) && !has_gif(p),
-            "carousel" => is_carousel(p),
-            "gif" => has_gif(p),
-            "text" => !has_media(p),
+            "photo" => saves.core.has_media(p) && !saves.core.has_video(p) && !saves.core.has_gif(p),
+            "carousel" => saves.core.is_carousel(p),
+            "gif" => saves.core.has_gif(p),
+            "text" => !saves.core.has_media(p),
             _ => true,
         }
         if !ok { return false }
-    } else if !ctx.show_text_posts && !has_is_text && !has_media(p) {
+    } else if !ctx.show_text_posts && !has_is_text && !saves.core.has_media(p) {
         return false
     }
 
@@ -142,15 +142,15 @@ pub fn matches(p: Post, spec: QuerySpec, ctx: QueryContext) -> bool {
         _ => (),
     }
 
-    if !spec.creator.is_empty() && clean_handle(p.author_username) != spec.creator { return false }
+    if !spec.creator.is_empty() && saves.core.clean_handle(p.author_username) != spec.creator { return false }
     if !spec.collection.is_empty() && !in_collection(ctx.collections, spec.collection, p.id) { return false }
-    if !spec.month.is_empty() && month_key(p.created_at_ms) != spec.month { return false }
-    if !spec.saved_month.is_empty() && month_key(p.saved_at_ms) != spec.saved_month { return false }
+    if !spec.month.is_empty() && saves.core.month_key(p.created_at_ms) != spec.month { return false }
+    if !spec.saved_month.is_empty() && saves.core.month_key(p.saved_at_ms) != spec.saved_month { return false }
     true
 }
 
 /// Strict weak order for every non-random sort.
-pub fn cmp_posts(a: Post, b: Post, sort: str, ctx: QueryContext) -> Ordering {
+pub fn cmp_posts(a: saves.core.Post, b: saves.core.Post, sort: str, ctx: QueryContext) -> Ordering {
     if sort == "newest" {
         if a.created_at_ms != b.created_at_ms { return b.created_at_ms.cmp(a.created_at_ms) }
         return a.order.cmp(b.order)
@@ -167,11 +167,11 @@ pub fn cmp_posts(a: Post, b: Post, sort: str, ctx: QueryContext) -> Ordering {
         if a.metrics.views != b.metrics.views { return b.metrics.views.cmp(a.metrics.views) }
         return b.metrics.likes.cmp(a.metrics.likes)
     }
-    if sort == "longest" { return cmp_f64(duration(b), duration(a)) }
-    if sort == "shortest" { return cmp_f64(duration(a), duration(b)) }
+    if sort == "longest" { return cmp_f64(saves.core.duration(b), saves.core.duration(a)) }
+    if sort == "shortest" { return cmp_f64(saves.core.duration(a), saves.core.duration(b)) }
     if sort == "creator" {
-        let ua = lower(a.author_username)
-        let ub = lower(b.author_username)
+        let ua = saves.core.lower(a.author_username)
+        let ub = saves.core.lower(b.author_username)
         if ua != ub { return ua.cmp(ub) }
         return b.created_at_ms.cmp(a.created_at_ms)
     }
@@ -186,32 +186,32 @@ priv fn cmp_f64(a: f64, b: f64) -> Ordering {
 }
 
 /// Deterministic pseudo-random key: no mutable RNG state, stable for a given seed.
-pub fn shuffle_key(p: Post, seed: u64) -> u64 {
-    let h = hash_str(p.id)
+pub fn shuffle_key(p: saves.core.Post, seed: u64) -> u64 {
+    let h = saves.core.hash_str(p.id)
     (h ^ (seed * 1099511628211u64)) * 6364136223846793005u64 + 1442695040888963407u64
 }
 
 /// Smart shuffle: start from the requested order, then spread repeated creators and
 /// hashtags and avoid long runs of the same media kind.
-pub fn smart_order(move items: Vec<Post>, seed: u64, ctx: QueryContext) -> Vec<Post> {
+pub fn smart_order(move items: Vec<saves.core.Post>, seed: u64, ctx: QueryContext) -> Vec<saves.core.Post> {
     if items.len() < 3u64 { return items }
-    items.sort_by(|a: Post, b: Post| -> Ordering {
+    items.sort_by(|a: saves.core.Post, b: saves.core.Post| -> Ordering {
         cmp_posts(a, b, "smart-base", ctx)
     })
-    let mut rest = items
-    let mut out: Vec<Post> = []
-    let mut last_creator: Map<str, u64> = Map.new()
-    let mut last_tag: Map<str, u64> = Map.new()
-    let mut tail_kind: str = ""
-    let mut tail_run: u64 = 0
+    let rest = items
+    let out: Vec<saves.core.Post> = []
+    let last_creator: Map<str, u64> = Map.new()
+    let last_tag: Map<str, u64> = Map.new()
+    let tail_kind: str = ""
+    let tail_run: u64 = 0
     let limit = if rest.len() < 40u64 { rest.len() } else { 40u64 }
     while !rest.is_empty() {
-        let mut pick: u64 = 0
-        let mut best: i64 = -1000000000000i64
+        let pick: u64 = 0
+        let best: i64 = -1000000000000i64
         let window = if rest.len() < limit { rest.len() } else { limit }
         for i in 0..window {
             let c = rest[i]
-            let mut cost: i64 = (shuffle_key(c, seed) % 100u64).to_i64()
+            let cost: i64 = (shuffle_key(c, seed) % 100u64).to_i64()
             match last_creator.lookup(c.author_username) {
                 .Some(at) => {
                     let gap = out.len() - at
@@ -219,7 +219,7 @@ pub fn smart_order(move items: Vec<Post>, seed: u64, ctx: QueryContext) -> Vec<P
                 },
                 .None => (),
             }
-            let tag = first_hashtag(c.hashtags)
+            let tag = saves.core.first_hashtag(c.hashtags)
             if !tag.is_empty() {
                 match last_tag.lookup(tag) {
                     .Some(at) => {
@@ -229,15 +229,15 @@ pub fn smart_order(move items: Vec<Post>, seed: u64, ctx: QueryContext) -> Vec<P
                     .None => (),
                 }
             }
-            let k = kind_label(kind_of(c, ctx.short_max))
+            let k = saves.core.kind_label(saves.core.kind_of(c, ctx.short_max))
             if k == tail_kind { cost += (tail_run * 2u64).to_i64() }
             if cost > best { best = cost; pick = i }
         }
         let .Some(chosen) = rest.try_remove(pick) else { break }
         last_creator.insert(chosen.author_username.clone(), out.len())
-        let tag = first_hashtag(chosen.hashtags)
+        let tag = saves.core.first_hashtag(chosen.hashtags)
         if !tag.is_empty() { last_tag.insert(tag, out.len()) }
-        let k = kind_label(kind_of(chosen, ctx.short_max))
+        let k = saves.core.kind_label(saves.core.kind_of(chosen, ctx.short_max))
         if k == tail_kind { tail_run += 1 } else { tail_kind = k; tail_run = 1 }
         out.push(chosen)
     }
@@ -245,9 +245,9 @@ pub fn smart_order(move items: Vec<Post>, seed: u64, ctx: QueryContext) -> Vec<P
 }
 
 /// Filter and sort a catalog. Returns matching post indices into `posts`.
-pub fn run(posts: Vec<Post>, raw: QuerySpec, ctx: QueryContext) -> Vec<u64> {
-    let spec = normalize(raw.to_owned())
-    let mut hits: Vec<u64> = []
+pub fn run(posts: Vec<saves.core.Post>, raw: saves.core.QuerySpec, ctx: QueryContext) -> Vec<u64> {
+    let spec = normalize(move raw.clone())
+    let hits: Vec<u64> = []
     for i in 0..posts.len() {
         if matches(posts[i], spec, ctx) { hits.push(i) }
     }
@@ -259,16 +259,16 @@ pub fn run(posts: Vec<Post>, raw: QuerySpec, ctx: QueryContext) -> Vec<u64> {
             ka.cmp(kb)
         })
     } else if sort == "smart" {
-        let mut chosen: Vec<Post> = []
-        for ix in hits { chosen.push(posts[ix].to_owned()) }
+        let chosen: Vec<saves.core.Post> = []
+        for ix in hits { chosen.push(posts[ix].clone()) }
         let ordered = smart_order(move chosen, spec.seed, ctx)
-        let mut out: Vec<u64> = []
+        let out: Vec<u64> = []
         for p in ordered {
-            let mut found: u64 = 0
+            let found: u64 = 0
             for i in 0..posts.len() { if posts[i].id == p.id { found = i } }
             out.push(found)
         }
-        return if spec.limit > 0u64 && out.len() > spec.limit.to_u64() { out.slice(0u64, spec.limit) } else { out }
+        return if spec.limit > 0u64 && out.len() > spec.limit { out.slice(0u64, spec.limit) } else { out }
     } else {
         hits.sort_by(|a: u64, b: u64| -> Ordering {
             cmp_posts(posts[a], posts[b], sort, ctx)
@@ -277,13 +277,13 @@ pub fn run(posts: Vec<Post>, raw: QuerySpec, ctx: QueryContext) -> Vec<u64> {
     if spec.limit > 0u64 && hits.len() > spec.limit { hits.slice(0u64, spec.limit) } else { hits }
 }
 
-pub fn facets(posts: Vec<Post>, ctx: QueryContext) -> Facets {
-    let mut f = Facets {}
+pub fn facets(posts: Vec<saves.core.Post>, ctx: QueryContext) -> Facets {
+    let f = Facets {}
     for p in posts {
         if ctx.hidden.contains(p.id) { f.hidden += 1; continue }
-        if !has_media(p) { f.text += 1; continue }
+        if !saves.core.has_media(p) { f.text += 1; continue }
         f.all += 1
-        let k = kind_of(p, ctx.short_max)
+        let k = saves.core.kind_of(p, ctx.short_max)
         match k {
             .Short => { f.video += 1; f.short += 1 },
             .Long => { f.video += 1; f.long += 1 },
@@ -292,7 +292,7 @@ pub fn facets(posts: Vec<Post>, ctx: QueryContext) -> Facets {
             .Carousel => f.carousel += 1,
             .Text => f.text += 1,
         }
-        if is_carousel(p) { f.carousel += 1 }
+        if saves.core.is_carousel(p) { f.carousel += 1 }
         if ctx.seen.contains(p.id) { f.seen += 1 } else { f.unseen += 1 }
         if ctx.stars.contains(p.id) { f.starred += 1 }
         if ctx.excluded.contains(p.id) { f.unavailable += 1 }
@@ -305,15 +305,15 @@ pub fn facets(posts: Vec<Post>, ctx: QueryContext) -> Facets {
 }
 
 /// Weighted command-palette rank: title/text hits first, then recency and saves.
-pub fn palette_rank(p: Post, q: str, ctx: QueryContext) -> i64 {
-    let mut score: i64 = 0
+pub fn palette_rank(p: saves.core.Post, q: str, ctx: QueryContext) -> i64 {
+    let score: i64 = 0
     let tokens = parse_tokens(q)
     if !tokens.is_empty() {
-        let blob = if p.haystack.is_empty() { haystack(p) } else { p.haystack }
-        let handle = lower(p.author_username)
+        let blob = if p.haystack.is_empty() { saves.core.haystack(p) } else { p.haystack }
+        let handle = saves.core.lower(p.author_username)
         for t in tokens {
             if handle == t || handle.contains(t) { score += 600 }
-            else if lower(p.text).contains(t) { score += 400 }
+            else if saves.core.lower(p.text).contains(t) { score += 400 }
             else if blob.contains(t) { score += 120 }
             else { return -1 }
         }
@@ -326,9 +326,9 @@ pub fn palette_rank(p: Post, q: str, ctx: QueryContext) -> i64 {
 }
 
 /// Human title for a query, used in the Watch bar and page headers.
-pub fn describe(spec: QuerySpec) -> str {
-    let s = normalize(spec)
-    let mut parts: Vec<str> = []
+pub fn describe(spec: saves.core.QuerySpec) -> str {
+    let s = normalize(move spec.clone())
+    let parts: Vec<str> = []
     let kind_name = match s.kind {
         "video" => "Videos", "short" => "Shorts", "long" => "Long videos",
         "photo" => "Photos", "carousel" => "Carousels", "gif" => "GIFs",

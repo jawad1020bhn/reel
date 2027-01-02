@@ -16,7 +16,7 @@ pub fn contains_ci(haystack: str, needle: str) -> bool {
 
 /// Remove surrounding whitespace and collapse runs of spaces/tabs/newlines into one space.
 pub fn clean_text(s: str) -> str {
-    let mut out: str = ""
+    let out: str = ""
     for line in s.lines() {
         for word in line.split(" ") {
             let w = word.trim()
@@ -31,7 +31,7 @@ pub fn clean_text(s: str) -> str {
 /// Trim leading `@` from a handle and lowercase it for comparisons.
 pub fn clean_handle(s: str) -> str {
     let t = s.trim()
-    let body = if t.starts_with("@") { t[1..t.len()] } else { t }
+    let body = if t.starts_with("@") { t[1..t.len()].clone() } else { t.clone() }
     lower(body)
 }
 
@@ -70,7 +70,7 @@ pub fn short_date(ms: i64) -> str {
         else if m == 4u64 { "Apr" } else if m == 5u64 { "May" } else if m == 6u64 { "Jun" }
         else if m == 7u64 { "Jul" } else if m == 8u64 { "Aug" } else if m == 9u64 { "Sep" }
         else if m == 10u64 { "Oct" } else if m == 11u64 { "Nov" } else { "Dec" }
-    "${d.day} $mon ${d.year}"
+    "${d.day.to_u64()} $mon ${d.year}"
 }
 
 /// Compact count (1.2K, 3.4M) for metric chips.
@@ -102,7 +102,7 @@ pub fn first_hashtag(tags: Vec<str>) -> str {
 
 /// Stable additive hash for seeded shuffling and palette ordering.
 pub fn hash_str(s: str) -> u64 {
-    let mut h: u64 = 14695981039346656037u64
+    let h: u64 = 14695981039346656037u64
     for i in 0..s.len() {
         h = (h ^ s.byte(i).to_u64()) * 1099511628211u64
     }
@@ -111,18 +111,18 @@ pub fn hash_str(s: str) -> u64 {
 
 /// Extract `#tag` tokens from raw text (lowercase, no `#`).
 pub fn hashtags_in(text: str) -> Vec<str> {
-    let mut out: Vec<str> = []
+    let out: Vec<str> = []
     let low = lower(text)
     for word in low.split(" ") {
         let clean = word.trim()
         if clean.starts_with("#") && clean.len() > 1u64 {
             let tag = clean[1..clean.len()]
-            let mut ok: bool = true
+            let ok: bool = true
             for i in 0..tag.len() {
                 let c = tag.byte(i)
                 if !((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_') { ok = false }
             }
-            if ok && !out.contains(tag) { out.push(tag.to_owned()) }
+            if ok && !out.contains(tag) { out.push(tag.clone()) }
         }
     }
     out

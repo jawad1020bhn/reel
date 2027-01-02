@@ -26,10 +26,10 @@ pub enum Msg {
 }
 
 pub struct Model {
-    pub posts: Vec<core.Post> = []
+    pub posts: Vec<saves.core.Post> = []
     pub route: Route = .Discover
     pub back_route: Route = .Discover
-    pub spec: core.QuerySpec = core.QuerySpec {}
+    pub spec: saves.core.QuerySpec = saves.core.QuerySpec {}
     pub visible: Vec<u64> = []
     pub watch_ix: u64 = 0
     pub media_ix: u64 = 0
@@ -46,11 +46,11 @@ pub struct Model {
     pub progress: Map<str, f64> = Map.new()
     pub excluded: Set<str> = Set.new()
     pub verdicts: Map<str, u8> = Map.new()
-    pub collections: Vec<core.Collection> = []
+    pub collections: Vec<saves.core.Collection> = []
     pub active_collection: str = ""
     pub collection_draft: str = ""
-    pub history: Vec<core.HistoryEntry> = []
-    pub prefs: core.Prefs = core.Prefs {}
+    pub history: Vec<saves.core.HistoryEntry> = []
+    pub prefs: saves.core.Prefs = saves.core.Prefs {}
     pub playing: bool = true
     pub muted: bool = true
     pub info_open: bool = true
@@ -71,26 +71,26 @@ pub struct Snapshot {
     pub progress_ids: Vec<str> = []
     pub progress_vals: Vec<f64> = []
     pub excluded: Vec<str> = []
-    pub collections: Vec<core.Collection> = []
-    pub history: Vec<core.HistoryEntry> = []
-    pub prefs: core.Prefs = core.Prefs {}
+    pub collections: Vec<saves.core.Collection> = []
+    pub history: Vec<saves.core.HistoryEntry> = []
+    pub prefs: saves.core.Prefs = saves.core.Prefs {}
 }
 
 pub fn snapshot(m: Model) -> Snapshot {
-    let mut s = Snapshot { collections: m.collections.clone(), history: m.history.clone(), prefs: m.prefs }
-    for id in m.stars.items_view() { s.stars.push(id.to_owned()) }
-    for id in m.hidden.items_view() { s.hidden.push(id.to_owned()) }
-    for id in m.excluded.items_view() { s.excluded.push(id.to_owned()) }
+    let s = Snapshot { collections: m.collections.clone(), history: m.history.clone(), prefs: m.prefs }
+    for id in m.stars.items_view() { s.stars.push(id.clone()) }
+    for id in m.hidden.items_view() { s.hidden.push(id.clone()) }
+    for id in m.excluded.items_view() { s.excluded.push(id.clone()) }
     let seen_keys = m.seen.keys_view()
     let seen_vals = m.seen.values_view()
     for i in 0..seen_keys.len() {
-        s.seen_ids.push(seen_keys[i].to_owned())
+        s.seen_ids.push(seen_keys[i].clone())
         s.seen_at.push(seen_vals[i])
     }
     let prog_keys = m.progress.keys_view()
     let prog_vals = m.progress.values_view()
     for i in 0..prog_keys.len() {
-        s.progress_ids.push(prog_keys[i].to_owned())
+        s.progress_ids.push(prog_keys[i].clone())
         s.progress_vals.push(prog_vals[i])
     }
     s
@@ -103,16 +103,16 @@ pub fn restore(mut model: Model, text: str) -> bool {
     model.excluded = Set.new()
     model.seen = Map.new()
     model.progress = Map.new()
-    for id in snap.stars { model.stars.insert(id.to_owned()) }
-    for id in snap.hidden { model.hidden.insert(id.to_owned()) }
-    for id in snap.excluded { model.excluded.insert(id.to_owned()) }
+    for id in snap.stars { model.stars.insert(id.clone()) }
+    for id in snap.hidden { model.hidden.insert(id.clone()) }
+    for id in snap.excluded { model.excluded.insert(id.clone()) }
     for i in 0..snap.seen_ids.len() {
         let at: u64 = if i < snap.seen_at.len() { snap.seen_at[i] } else { 0u64 }
-        model.seen.insert(snap.seen_ids[i].to_owned(), at)
+        model.seen.insert(snap.seen_ids[i].clone(), at)
     }
     for i in 0..snap.progress_ids.len() {
         let v: f64 = if i < snap.progress_vals.len() { snap.progress_vals[i] } else { 0.0 }
-        model.progress.insert(snap.progress_ids[i].to_owned(), v)
+        model.progress.insert(snap.progress_ids[i].clone(), v)
     }
     model.collections = snap.collections
     model.history = snap.history
@@ -121,9 +121,9 @@ pub fn restore(mut model: Model, text: str) -> bool {
     true
 }
 
-/// Build a borrowed-free query context for `query.run` / `ranking.*`.
-pub fn context(m: Model) -> query.QueryContext {
-    query.QueryContext {
+/// Build a borrowed-free query context for `saves.query.run` / `saves.ranking.*`.
+pub fn context(m: Model) -> saves.query.QueryContext {
+    saves.query.QueryContext {
         short_max: m.prefs.short_max_s
         seen: m.seen.clone()
         stars: m.stars.clone()
@@ -140,7 +140,7 @@ pub fn context(m: Model) -> query.QueryContext {
 /// Recompute the visible index list from the current spec and local state.
 pub fn recompute(mut model: Model) {
     let ctx = context(model)
-    model.visible = query.run(model.posts, model.spec, ctx)
+    model.visible = saves.query.run(model.posts, model.spec, ctx)
     if model.watch_ix >= model.visible.len() {
         model.watch_ix = if model.visible.is_empty() { 0u64 } else { model.visible.len() - 1u64 }
         model.media_ix = 0u64
@@ -155,12 +155,12 @@ pub fn current_post(m: Model) -> Option<u64> {
 
 /// Sync the search draft into the query spec, preserving other facets.
 pub fn apply_search(mut model: Model, move text: str) {
-    model.spec.q = text.trim().to_owned()
+    model.spec.q = text.trim().clone()
     model.search_draft = text
     model.needs_recompute = true
 }
 
-/// Set a collection name for `query.matches` (the active collection filter).
+/// Set a collection name for `saves.query.matches` (the active collection filter).
 pub fn set_collection_filter(mut model: Model, move name: str) {
     model.spec.collection = name.clone()
     model.active_collection = name

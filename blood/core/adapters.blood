@@ -1,19 +1,15 @@
-/// Export adapters. Every format becomes the canonical `Post`/`Media` shape; downstream
+/// Export saves.adapters. Every format becomes the canonical `saves.core.Post`/`saves.core.Media` shape; downstream
 /// code never sees a vendor field. Parsing is zero-copy over `std.json.Cursor`.
 namespace saves.adapters
 
 /// Parse an RFC 3339 timestamp or X's `Sat Oct 17 19:30:39 +0000 2026` form to epoch ms.
 pub fn parse_date_ms(s: str) -> i64 {
     if s.is_empty() { return 0i64 }
-    let ts = try std.time.parse_rfc3339(s)
-    match ts {
-        .Ok(t) => t.ns / 1000000i64,
-        .Err(_) => parse_x_date_ms(s),
-    }
+    try { std.time.parse_rfc3339(s)?.ns / 1000000i64 } catch { std.Malformed { .. } => parse_x_date_ms(s) }
 }
 
 priv fn month_number(name: str) -> u64 {
-    let n = lower(name)
+    let n = saves.core.lower(name)
     if n.starts_with("jan") { 1u64 } else if n.starts_with("feb") { 2u64 }
     else if n.starts_with("mar") { 3u64 } else if n.starts_with("apr") { 4u64 }
     else if n.starts_with("may") { 5u64 } else if n.starts_with("jun") { 6u64 }
@@ -33,34 +29,36 @@ pub fn parse_x_date_ms(s: str) -> i64 {
     let year = std.num.parse_i64(parts[5u64]) catch { _ => 0i64 }
     if year < 1970i64 || year > 2200i64 || day < 1u64 || day > 31u64 { return 0i64 }
     let time_parts = parts[3u64].split(":")
-    let mut secs: i64 = 0i64
+    let secs: i64 = 0i64
     if time_parts.len() >= 3u64 {
         let h = std.num.parse_i64(time_parts[0u64]) catch { _ => 0i64 }
         let m = std.num.parse_i64(time_parts[1u64]) catch { _ => 0i64 }
         let sec = std.num.parse_i64(time_parts[2u64]) catch { _ => 0i64 }
         secs = h * 3600i64 + m * 60i64 + sec
     }
-    let d = std.time.date(year.to_i32(), mon.to_u8(), day.to_u8()) catch { std.Malformed { .. } => return 0i64 }
+    let month = match std.time.Month.check(mon.to_u8()) { .Some(m) => m, .None => return 0i64 }
+    let dayv = match std.time.Day.check(day.to_u8()) { .Some(dv) => dv, .None => return 0i64 }
+    let d = std.time.date(year.to_i32(), month, dayv) catch { std.Malformed { .. } => return 0i64 }
     (std.time.days_from_civil(d) * 86400i64 + secs) * 1000i64
 }
 
 priv fn field_str(c: std.json.Cursor, key: str) -> str fails { std.json.Bad } {
-    c.str_or(key, "")
+    c.str_or(key, "")?
 }
 
-fn finish_post(move p: Post) -> Post {
-    p.text = clean_text(p.text)
-    p.author_username = clean_handle(p.author_username)
-    p.hashtags = hashtags_in(p.text)
-    p.haystack = haystack(p)
+fn finish_post(move p: saves.core.Post) -> saves.core.Post {
+    p.text = saves.core.clean_text(p.text)
+    p.author_username = saves.core.clean_handle(p.author_username)
+    p.hashtags = saves.core.hashtags_in(p.text)
+    p.haystack = saves.core.haystack(p)
     p
 }
 
 /// X / XDash bookmarks export (`{ bookmarks: [...] }`) and its continuation files.
-pub fn parse_x_export(text: str) -> Vec<Post> fails { std.json.Bad } {
+pub fn parse_x_export(text: str) -> Vec<saves.core.Post> fails { std.json.Bad } {
     let root = std.json.Cursor.new(text)
     let list = root.field("bookmarks")?
-    let mut posts: Vec<Post> = []
+    let posts: Vec<saves.core.Post> = []
     loop {
         let .Some(item) = list.next_elem()? else { break }
         posts.push(finish_post(parse_x_bookmark(item, posts.len())?))
@@ -69,10 +67,10 @@ pub fn parse_x_export(text: str) -> Vec<Post> fails { std.json.Bad } {
 }
 
 /// Reddit saved-posts export (`{ posts: [...] }`).
-pub fn parse_reddit_export(text: str) -> Vec<Post> fails { std.json.Bad } {
+pub fn parse_reddit_export(text: str) -> Vec<saves.core.Post> fails { std.json.Bad } {
     let root = std.json.Cursor.new(text)
     let list = root.field("posts")?
-    let mut posts: Vec<Post> = []
+    let posts: Vec<saves.core.Post> = []
     loop {
         let .Some(item) = list.next_elem()? else { break }
         posts.push(finish_post(parse_reddit_post(item, posts.len())?))
@@ -81,7 +79,7 @@ pub fn parse_reddit_export(text: str) -> Vec<Post> fails { std.json.Bad } {
 }
 
 /// Generic JSON export: `{ posts: [...] }` or a bare array of post objects.
-pub fn parse_generic_export(text: str) -> Vec<Post> fails { std.json.Bad } {
+pub fn parse_generic_export(text: str) -> Vec<saves.core.Post> fails { std.json.Bad } {
     let root = std.json.Cursor.new(text)
     let kind = root.kind()?
     let list = if kind is .Array { root } else {
@@ -94,7 +92,7 @@ pub fn parse_generic_export(text: str) -> Vec<Post> fails { std.json.Bad } {
         }
     }
     if !(list.kind()? is .Array) { return [] }
-    let mut posts: Vec<Post> = []
+    let posts: Vec<saves.core.Post> = []
     loop {
         let .Some(item) = list.next_elem()? else { break }
         if !(item.kind()? is .Object) { continue }
@@ -103,117 +101,121 @@ pub fn parse_generic_export(text: str) -> Vec<Post> fails { std.json.Bad } {
     posts
 }
 
-fn parse_x_bookmark(c: std.json.Cursor, order: u64) -> Post fails { std.json.Bad } {
-    let id = field_str(c, "tweet_id")
-    let url = c.str_or("canonical_url", c.str_or("tweet_url", ""))
-    let created = parse_date_ms(field_str(c, "tweet_created_at"))
-    let captured = parse_date_ms(field_str(c, "captured_at"))
-    let mut p = Post {
+fn parse_x_bookmark(c: std.json.Cursor, order: u64) -> saves.core.Post fails { std.json.Bad } {
+    let id = field_str(c, "tweet_id")?
+    let url = c.str_or("canonical_url", c.str_or("tweet_url", "")?)?
+    let created = parse_date_ms(field_str(c, "tweet_created_at")?)
+    let captured = parse_date_ms(field_str(c, "captured_at")?)
+    let p = saves.core.Post {
         id
         url
-        text: field_str(c, "text")
-        lang: field_str(c, "lang")
+        text: field_str(c, "text")?
+        lang: field_str(c, "lang")?
         created_at_ms: if created > 0i64 { created } else { captured }
         saved_at_ms: if captured > 0i64 { captured } else { created }
-        order: c.u64_or("capture_order", order)
-        author_id: field_str(c, "author_id")
-        author_username: field_str(c, "author_username")
-        author_name: c.str_or("author_name", field_str(c, "author_name_at_capture"))
-        author_avatar: field_str(c, "author_profile_image_url")
-        source: c.str_or("source_type", "x-bookmarks")
+        order: c.u64_or("capture_order", order)?
+        author_id: field_str(c, "author_id")?
+        author_username: field_str(c, "author_username")?
+        author_name: c.str_or("author_name", field_str(c, "author_name_at_capture")?)?
+        author_avatar: field_str(c, "author_profile_image_url")?
+        source: c.str_or("source_type", "x-bookmarks")?
         platform: .X
         reply: match c.opt_str("in_reply_to_status_id")? {
             .Some(v) => !v.is_empty(),
             .None => false,
         },
-        reposted_by: field_str(c, "retweeted_by_username"),
-        ..Post {}
+        reposted_by: field_str(c, "retweeted_by_username")?,
+        ..saves.core.Post {}
     }
-    p.metrics.likes = c.u64_or("like_count_at_capture", 0u64)
-    p.metrics.reposts = c.u64_or("retweet_count_at_capture", 0u64)
-    p.metrics.replies = c.u64_or("reply_count_at_capture", 0u64)
-    p.metrics.views = c.u64_or("view_count_at_capture", 0u64)
+    p.metrics.likes = c.u64_or("like_count_at_capture", 0u64)?
+    p.metrics.reposts = c.u64_or("retweet_count_at_capture", 0u64)?
+    p.metrics.replies = c.u64_or("reply_count_at_capture", 0u64)?
+    p.metrics.views = c.u64_or("view_count_at_capture", 0u64)?
     if p.url.is_empty() && !p.id.is_empty() {
         p.url = "https://x.com/${p.author_username}/status/${p.id}"
     }
     match c.get_field("raw")? {
         .Some(raw) => match raw.get_field("legacy")? {
             .Some(legacy) => {
-                p.metrics.bookmarks = legacy.u64_or("bookmark_count", 0u64)
-                if p.lang.is_empty() { p.lang = legacy.str_or("lang", "") }
-                p.sensitive = legacy.bool_or("possibly_sensitive", false)
+                p.metrics.bookmarks = legacy.u64_or("bookmark_count", 0u64)?
+                if p.lang.is_empty() { p.lang = legacy.str_or("lang", "")? }
+                p.sensitive = legacy.bool_or("possibly_sensitive", false)?
             },
             .None => (),
         },
         .None => (),
     }
     match c.get_field("quoted_tweet")? {
-        .Some(quoted) => p.quoted_text = quoted.str_or("text", ""),
+        .Some(quoted) => p.quoted_text = quoted.str_or("text", "")?,
         .None => (),
     }
     match c.get_field("media_items")? {
-        .Some(items) => loop {
+        .Some(items) => {
+            let items = items
+            loop {
             let .Some(m) = items.next_elem()? else { break }
             p.media.push(parse_x_media(m, p.id, p.media.len())?)
-        },
+        } },
         .None => (),
     }
     p
 }
 
-fn parse_x_media(c: std.json.Cursor, post_id: str, ix: u64) -> Media fails { std.json.Bad } {
-    let typ = lower(c.str_or("type", "photo"))
-    let kind: MediaKind = if typ.contains("gif") { .Gif }
+fn parse_x_media(c: std.json.Cursor, post_id: str, ix: u64) -> saves.core.Media fails { std.json.Bad } {
+    let typ = saves.core.lower(c.str_or("type", "photo")?)
+    let kind: saves.core.MediaKind = if typ.contains("gif") { .Gif }
         else if typ.contains("video") { .Video } else { .Photo }
-    let poster = c.str_or("poster", c.str_or("url", ""))
-    let thumb = if poster.is_empty() { c.str_or("url", "") } else { poster.clone() }
-    let width = c.u64_or("width", 0u64)
-    let height = c.u64_or("height", 0u64)
-    let aspect = c.f64_or("aspect", 0.0)
-    let mut m = Media {
+    let poster = c.str_or("poster", c.str_or("url", "")?)?
+    let thumb = if poster.is_empty() { c.str_or("url", "")? } else { poster.clone() }
+    let width = c.u64_or("width", 0u64)?
+    let height = c.u64_or("height", 0u64)?
+    let aspect = c.f64_or("aspect", 0.0)?
+    let m = saves.core.Media {
         id: "${post_id}:$ix"
-        post_id: post_id.to_owned()
+        post_id: post_id.clone()
         ix
         kind
         thumb
         poster
-        hls: c.str_or("hls", "")
+        hls: c.str_or("hls", "")?
         hls_first: false
-        audio: c.str_or("audio", "")
+        audio: c.str_or("audio", "")?
         width
         height
         aspect: if aspect > 0.0 { aspect } else if width > 0u64 && height > 0u64 {
             width.to_f64() / height.to_f64()
         } else { 1.0 }
-        duration_s: c.f64_or("duration", 0.0) / 1000.0
-        alt: c.str_or("alt", ""),
+        duration_s: c.f64_or("duration", 0.0)? / 1000.0
+        alt: c.str_or("alt", "")?,
     }
-    let mp4 = field_str(c, "mp4")
-    if !mp4.is_empty() { m.sources.push(MediaSource { url: mp4, bitrate: 0u64 }) }
+    let mp4 = field_str(c, "mp4")?
+    if !mp4.is_empty() { m.sources.push(saves.core.MediaSource { url: mp4, bitrate: 0u64 }) }
     match c.get_field("mp4_variants")? {
-        .Some(variants) => loop {
+        .Some(variants) => {
+            let variants = variants
+            loop {
             let .Some(v) = variants.next_elem()? else { break }
-            let u = field_str(v, "url")
+            let u = field_str(v, "url")?
             if !u.is_empty() {
-                m.sources.push(MediaSource { url: u, bitrate: v.u64_or("bitrate", 0u64) })
+                m.sources.push(saves.core.MediaSource { url: u, bitrate: v.u64_or("bitrate", 0u64)? })
             }
-        },
+        } },
         .None => (),
     }
     m
 }
 
-fn parse_reddit_post(c: std.json.Cursor, order: u64) -> Post fails { std.json.Bad } {
-    let id = c.str_or("fullname", field_str(c, "id"))
-    let author = field_str(c, "author")
-    let title = c.str_or("title", "")
-    let body = c.str_or("selftext", "")
+fn parse_reddit_post(c: std.json.Cursor, order: u64) -> saves.core.Post fails { std.json.Bad } {
+    let id = c.str_or("fullname", field_str(c, "id")?)?
+    let author = field_str(c, "author")?
+    let title = c.str_or("title", "")?
+    let body = c.str_or("selftext", "")?
     let text = if body.is_empty() { title } else { "$title\n\n$body" }
-    let created = parse_date_ms(field_str(c, "created_at"))
-    let captured = parse_date_ms(field_str(c, "captured_at"))
-    let mut p = Post {
+    let created = parse_date_ms(field_str(c, "created_at")?)
+    let captured = parse_date_ms(field_str(c, "captured_at")?)
+    let p = saves.core.Post {
         id
-        url: c.str_or("permalink", field_str(c, "url"))
+        url: c.str_or("permalink", field_str(c, "url")?)?
         text
         created_at_ms: created
         saved_at_ms: if captured > 0i64 { captured } else { created }
@@ -221,105 +223,107 @@ fn parse_reddit_post(c: std.json.Cursor, order: u64) -> Post fails { std.json.Ba
         author_username: author.clone()
         author_name: author
         author_avatar: ""
-        source: c.str_or("source", "reddit-saved")
+        source: c.str_or("source", "reddit-saved")?
         platform: .Reddit
-        ..Post {}
+        ..saves.core.Post {}
     }
-    p.metrics.likes = c.u64_or("score", 0u64)
-    p.metrics.replies = c.u64_or("comments", 0u64)
-    p.sensitive = c.bool_or("nsfw", false)
+    p.metrics.likes = c.u64_or("score", 0u64)?
+    p.metrics.replies = c.u64_or("comments", 0u64)?
+    p.sensitive = c.bool_or("nsfw", false)?
     match c.get_field("media")? {
-        .Some(media) => loop {
+        .Some(media) => {
+            let media = media
+            loop {
             let .Some(item) = media.next_elem()? else { break }
-            let u = field_str(item, "url")
+            let u = field_str(item, "url")?
             if u.is_empty() { continue }
-            let kind_name = lower(field_str(item, "kind"))
-            let kind: MediaKind = if kind_name.contains("video") { .Video }
+            let kind_name = saves.core.lower(field_str(item, "kind")?)
+            let kind: saves.core.MediaKind = if kind_name.contains("video") { .Video }
                 else if kind_name.contains("gif") { .Gif } else { .Photo }
-            let poster = c.str_or("thumbnail", "")
-            let mut m = Media {
+            let poster = c.str_or("thumbnail", "")?
+            let m = saves.core.Media {
                 id: "${p.id}:${p.media.len()}"
                 post_id: p.id.clone()
                 ix: p.media.len()
                 kind
                 thumb: if poster.is_empty() { u.clone() } else { poster.clone() }
                 poster
-                width: item.u64_or("width", 0u64)
-                height: item.u64_or("height", 0u64)
-                aspect: item.f64_or("aspect", 1.0)
-                duration_s: item.f64_or("duration", 0.0),
-                ..Media {}
+                width: item.u64_or("width", 0u64)?
+                height: item.u64_or("height", 0u64)?
+                aspect: item.f64_or("aspect", 1.0)?
+                duration_s: item.f64_or("duration", 0.0)?,
+                ..saves.core.Media {}
             }
-            m.sources.push(MediaSource { url: u, bitrate: 0u64 })
+            m.sources.push(saves.core.MediaSource { url: u, bitrate: 0u64 })
             p.media.push(m)
-        },
+        } },
         .None => (),
     }
     if p.media.is_empty() {
-        let u = field_str(c, "url")
+        let u = field_str(c, "url")?
         if u.contains("i.redd.it") || u.contains("i.imgur.com") || u.contains(".jpg") || u.contains(".png") {
-            let mut m = Media {
+            let m = saves.core.Media {
                 id: "${p.id}:0"
                 post_id: p.id.clone()
                 ix: 0u64
                 kind: .Photo
                 thumb: u.clone()
                 poster: u.clone(),
-                ..Media {}
+                ..saves.core.Media {}
             }
-            m.sources.push(MediaSource { url: u, bitrate: 0u64 })
+            m.sources.push(saves.core.MediaSource { url: u, bitrate: 0u64 })
             p.media.push(m)
         }
     }
     p
 }
 
-fn parse_generic_post(c: std.json.Cursor, order: u64) -> Post fails { std.json.Bad } {
-    let id = c.str_or("id", c.str_or("post_id", "generic-$order"))
-    let created = parse_date_ms(c.str_or("created_at", c.str_or("createdAt", "")))
-    let saved = parse_date_ms(c.str_or("saved_at", c.str_or("savedAt", "")))
-    let mut p = Post {
+fn parse_generic_post(c: std.json.Cursor, order: u64) -> saves.core.Post fails { std.json.Bad } {
+    let id = c.str_or("id", c.str_or("post_id", "generic-$order")?)?
+    let created = parse_date_ms(c.str_or("created_at", c.str_or("createdAt", "")?)?)
+    let saved = parse_date_ms(c.str_or("saved_at", c.str_or("savedAt", "")?)?)
+    let p = saves.core.Post {
         id
-        url: c.str_or("url", "")
-        text: c.str_or("text", c.str_or("title", ""))
+        url: c.str_or("url", "")?
+        text: c.str_or("text", c.str_or("title", "")?)?
         created_at_ms: created
         saved_at_ms: if saved > 0i64 { saved } else { created }
         order
-        author_username: c.str_or("author", c.str_or("creator", "unknown"))
-        author_name: c.str_or("author_name", c.str_or("author", "unknown"))
-        source: c.str_or("source", "imported")
-        ..Post {}
+        author_username: c.str_or("author", c.str_or("creator", "unknown")?)?
+        author_name: c.str_or("author_name", c.str_or("author", "unknown")?)?
+        source: c.str_or("source", "imported")?
+        ..saves.core.Post {}
     }
-    let image = c.str_or("image", c.str_or("thumbnail", ""))
-    let video = c.str_or("video", "")
+    let image = c.str_or("image", c.str_or("thumbnail", "")?)?
+    let video = c.str_or("video", "")?
     let media_url = if video.is_empty() { image.clone() } else { video }
     if !media_url.is_empty() {
-        let kind: MediaKind = if video.is_empty() { .Photo } else { .Video }
-        let mut m = Media {
+        let kind: saves.core.MediaKind = if video.is_empty() { .Photo } else { .Video }
+        let m = saves.core.Media {
             id: "${p.id}:0"
             post_id: p.id.clone()
             ix: 0u64
             kind
             thumb: if image.is_empty() { media_url.clone() } else { image.clone() }
             poster: image,
-            ..Media {}
+            ..saves.core.Media {}
         }
-        m.sources.push(MediaSource { url: media_url, bitrate: 0u64 })
+        m.sources.push(saves.core.MediaSource { url: media_url, bitrate: 0u64 })
         p.media.push(m)
     }
     p
 }
 
 /// Merge post lists by id; the later capture wins, earlier order is preserved for new ids.
-pub fn merge_posts(move base: Vec<Post>, extra: Vec<Post>) -> Vec<Post> {
-    let mut index: Map<str, u64> = Map.new()
-    for i in 0..base.len() { index.insert(base[i].id.to_owned(), i) }
+pub fn merge_posts(move base: Vec<saves.core.Post>, extra: Vec<saves.core.Post>) -> Vec<saves.core.Post> {
+    let index: Map<str, u64> = Map.new()
+    for i in 0..base.len() { index.insert(base[i].id.clone(), i) }
     for item in extra {
         match index.lookup(item.id) {
-            .Some(at) => base[at] = item.to_owned(),
+            .Some(at) => base[at] = item.clone(),
             .None => {
-                index.insert(item.id.to_owned(), base.len())
-                base.push(item.to_owned())
+                index.insert(item.id.clone(), base.len())
+                base.push(item.clone())
             },
         }
     }

@@ -3,15 +3,15 @@
 namespace saves.frame
 
 pub struct Runtime {
-    pub model: app.Model
-    pub surface: ui.web.Surface<app.Msg>
+    pub model: saves.app.Model
+    pub surface: ui.web.Surface<saves.app.Msg>
 }
 
 @export("open_surface")
 pub fn open_surface(width: f32, height: f32, reduced: bool) -> u64 {
     std.hot.box_new<Runtime>(Runtime {
-        model: app.Model {}
-        surface: ui.web.Surface.open<app.Msg>(width, height, reduced),
+        model: saves.app.Model {}
+        surface: ui.web.Surface.open<saves.app.Msg>(width, height, reduced),
     })
 }
 
@@ -24,7 +24,8 @@ pub fn close_surface(handle: u64) -> bool {
 pub fn step_surface(
     handle: u64, now_ns: u64, kind: u32, mods: u32, a: i32, b: i32, mut header: [u32],
 ) -> u32 {
-    let .Some(mut rt) = std.hot.try_box_take<Runtime>(handle) else { return 0u32 }
+    let .Some(owned) = std.hot.try_box_take<Runtime>(handle) else { return 0u32 }
+    let rt = owned
     defer { std.hot.box_put<Runtime>(handle, move rt) }
     let h = rt.surface.step_with(mut rt.model, now_ns, kind, mods, a, b, saves.draw, saves.on)
     ui.web.write_header(h, mut header)
@@ -34,14 +35,16 @@ pub fn step_surface(
 pub fn edit_surface(
     handle: u64, id: u64, time_ns: u64, basis: u64, command: u32, anchor: u32, caret: u32, data: [u8],
 ) -> bool {
-    let .Some(mut rt) = std.hot.try_box_take<Runtime>(handle) else { return false }
+    let .Some(owned) = std.hot.try_box_take<Runtime>(handle) else { return false }
+    let rt = owned
     defer { std.hot.box_put<Runtime>(handle, move rt) }
     rt.surface.edit_with(mut rt.model, id, time_ns, basis, command, anchor, caret, data, saves.draw, saves.on)
 }
 
 @export("read_surface_text")
 pub fn read_surface_text(handle: u64, mut out: [u8]) -> u32 {
-    let .Some(mut rt) = std.hot.try_box_take<Runtime>(handle) else { return 0u32 }
+    let .Some(owned) = std.hot.try_box_take<Runtime>(handle) else { return 0u32 }
+    let rt = owned
     defer { std.hot.box_put<Runtime>(handle, move rt) }
     let len = out.len()
     rt.surface.copy_text(mut out[0u64..len])
@@ -49,7 +52,8 @@ pub fn read_surface_text(handle: u64, mut out: [u8]) -> u32 {
 
 @export("read_surface_quads")
 pub fn read_surface_quads(handle: u64, mut out: [ui.engine.QuadInst]) -> u32 {
-    let .Some(mut rt) = std.hot.try_box_take<Runtime>(handle) else { return 0u32 }
+    let .Some(owned) = std.hot.try_box_take<Runtime>(handle) else { return 0u32 }
+    let rt = owned
     defer { std.hot.box_put<Runtime>(handle, move rt) }
     let len = out.len()
     rt.surface.copy_quads(mut out[0u64..len])
@@ -57,7 +61,8 @@ pub fn read_surface_quads(handle: u64, mut out: [ui.engine.QuadInst]) -> u32 {
 
 @export("read_surface_tris")
 pub fn read_surface_tris(handle: u64, mut out: [ui.engine.TriInst]) -> u32 {
-    let .Some(mut rt) = std.hot.try_box_take<Runtime>(handle) else { return 0u32 }
+    let .Some(owned) = std.hot.try_box_take<Runtime>(handle) else { return 0u32 }
+    let rt = owned
     defer { std.hot.box_put<Runtime>(handle, move rt) }
     let len = out.len()
     rt.surface.copy_tris(mut out[0u64..len])
@@ -65,7 +70,8 @@ pub fn read_surface_tris(handle: u64, mut out: [ui.engine.TriInst]) -> u32 {
 
 @export("read_surface_icons")
 pub fn read_surface_icons(handle: u64, mut out: [ui.engine.IconRun]) -> u32 {
-    let .Some(mut rt) = std.hot.try_box_take<Runtime>(handle) else { return 0u32 }
+    let .Some(owned) = std.hot.try_box_take<Runtime>(handle) else { return 0u32 }
+    let rt = owned
     defer { std.hot.box_put<Runtime>(handle, move rt) }
     let len = out.len()
     rt.surface.copy_icons(mut out[0u64..len])
@@ -73,7 +79,8 @@ pub fn read_surface_icons(handle: u64, mut out: [ui.engine.IconRun]) -> u32 {
 
 @export("read_surface_runs")
 pub fn read_surface_runs(handle: u64, mut out: [ui.engine.TextRun]) -> u32 {
-    let .Some(mut rt) = std.hot.try_box_take<Runtime>(handle) else { return 0u32 }
+    let .Some(owned) = std.hot.try_box_take<Runtime>(handle) else { return 0u32 }
+    let rt = owned
     defer { std.hot.box_put<Runtime>(handle, move rt) }
     let len = out.len()
     rt.surface.copy_runs(mut out[0u64..len])
@@ -81,7 +88,8 @@ pub fn read_surface_runs(handle: u64, mut out: [ui.engine.TextRun]) -> u32 {
 
 @export("read_surface_glyphs")
 pub fn read_surface_glyphs(handle: u64, mut out: [ui.engine.GlyphInst]) -> u32 {
-    let .Some(mut rt) = std.hot.try_box_take<Runtime>(handle) else { return 0u32 }
+    let .Some(owned) = std.hot.try_box_take<Runtime>(handle) else { return 0u32 }
+    let rt = owned
     defer { std.hot.box_put<Runtime>(handle, move rt) }
     let len = out.len()
     rt.surface.copy_glyphs(mut out[0u64..len])
@@ -89,7 +97,8 @@ pub fn read_surface_glyphs(handle: u64, mut out: [ui.engine.GlyphInst]) -> u32 {
 
 @export("read_surface_strokes")
 pub fn read_surface_strokes(handle: u64, mut out: [ui.engine.StrokeInst]) -> u32 {
-    let .Some(mut rt) = std.hot.try_box_take<Runtime>(handle) else { return 0u32 }
+    let .Some(owned) = std.hot.try_box_take<Runtime>(handle) else { return 0u32 }
+    let rt = owned
     defer { std.hot.box_put<Runtime>(handle, move rt) }
     let len = out.len()
     rt.surface.copy_strokes(mut out[0u64..len])
@@ -97,7 +106,8 @@ pub fn read_surface_strokes(handle: u64, mut out: [ui.engine.StrokeInst]) -> u32
 
 @export("read_surface_images")
 pub fn read_surface_images(handle: u64, mut out: [ui.engine.ImageInst]) -> u32 {
-    let .Some(mut rt) = std.hot.try_box_take<Runtime>(handle) else { return 0u32 }
+    let .Some(owned) = std.hot.try_box_take<Runtime>(handle) else { return 0u32 }
+    let rt = owned
     defer { std.hot.box_put<Runtime>(handle, move rt) }
     let len = out.len()
     rt.surface.copy_images(mut out[0u64..len])
@@ -105,7 +115,8 @@ pub fn read_surface_images(handle: u64, mut out: [ui.engine.ImageInst]) -> u32 {
 
 @export("read_surface_clips")
 pub fn read_surface_clips(handle: u64, mut out: [ui.engine.ClipRect]) -> u32 {
-    let .Some(mut rt) = std.hot.try_box_take<Runtime>(handle) else { return 0u32 }
+    let .Some(owned) = std.hot.try_box_take<Runtime>(handle) else { return 0u32 }
+    let rt = owned
     defer { std.hot.box_put<Runtime>(handle, move rt) }
     let len = out.len()
     rt.surface.copy_clips(mut out[0u64..len])
@@ -113,7 +124,8 @@ pub fn read_surface_clips(handle: u64, mut out: [ui.engine.ClipRect]) -> u32 {
 
 @export("read_surface_controls")
 pub fn read_surface_controls(handle: u64, mut out: [ui.engine.A11yNode]) -> u32 {
-    let .Some(mut rt) = std.hot.try_box_take<Runtime>(handle) else { return 0u32 }
+    let .Some(owned) = std.hot.try_box_take<Runtime>(handle) else { return 0u32 }
+    let rt = owned
     defer { std.hot.box_put<Runtime>(handle, move rt) }
     let len = out.len()
     rt.surface.copy_controls(mut out[0u64..len])
@@ -121,7 +133,8 @@ pub fn read_surface_controls(handle: u64, mut out: [ui.engine.A11yNode]) -> u32 
 
 @export("read_surface_names")
 pub fn read_surface_names(handle: u64, mut out: [u8]) -> u32 {
-    let .Some(mut rt) = std.hot.try_box_take<Runtime>(handle) else { return 0u32 }
+    let .Some(owned) = std.hot.try_box_take<Runtime>(handle) else { return 0u32 }
+    let rt = owned
     defer { std.hot.box_put<Runtime>(handle, move rt) }
     let len = out.len()
     rt.surface.copy_names(mut out[0u64..len])
@@ -129,7 +142,8 @@ pub fn read_surface_names(handle: u64, mut out: [u8]) -> u32 {
 
 @export("read_surface_surfaces")
 pub fn read_surface_surfaces(handle: u64, mut out: [ui.web.SurfaceWire]) -> u32 {
-    let .Some(mut rt) = std.hot.try_box_take<Runtime>(handle) else { return 0u32 }
+    let .Some(owned) = std.hot.try_box_take<Runtime>(handle) else { return 0u32 }
+    let rt = owned
     defer { std.hot.box_put<Runtime>(handle, move rt) }
     let len = out.len()
     rt.surface.copy_surfaces(mut out[0u64..len])
@@ -137,55 +151,60 @@ pub fn read_surface_surfaces(handle: u64, mut out: [ui.web.SurfaceWire]) -> u32 
 
 /// Ingest one export file. `format`: 0 = X bookmarks, 1 = Reddit, 2 = generic.
 /// Returns the number of posts in the merged library, or 0 when parsing failed.
-priv fn ingest(mut model: app.Model, text: [u8], format: u8) -> u64 {
+priv fn ingest(mut model: saves.app.Model, text: [u8], format: u8) -> u64 {
     let src = std.text.from_utf8(text.to_vec()) catch { _ => return 0u64 }
-    let parsed: Vec<core.Post> = match format {
-        0u8 => adapters.parse_x_export(src) catch { _ => return 0u64 }
-        1u8 => adapters.parse_reddit_export(src) catch { _ => return 0u64 }
-        _ => adapters.parse_generic_export(src) catch { _ => return 0u64 },
+    let parsed: Vec<saves.core.Post> = match format {
+        0u8 => saves.adapters.parse_x_export(src) catch { _ => return 0u64 }
+        1u8 => saves.adapters.parse_reddit_export(src) catch { _ => return 0u64 }
+        _ => saves.adapters.parse_generic_export(src) catch { _ => return 0u64 },
     }
-    model.posts = adapters.merge_posts(move model.posts, parsed)
+    model.posts = saves.adapters.merge_posts(move model.posts, parsed)
     model.imported_files += 1u64
     model.needs_recompute = true
-    app.recompute(mut model)
+    saves.app.recompute(mut model)
     model.posts.len()
 }
 
 @export("load_library")
 pub fn load_library(handle: u64, text: [u8]) -> u64 {
-    let .Some(mut rt) = std.hot.try_box_take<Runtime>(handle) else { return 0u64 }
+    let .Some(owned) = std.hot.try_box_take<Runtime>(handle) else { return 0u64 }
+    let rt = owned
     defer { std.hot.box_put<Runtime>(handle, move rt) }
     ingest(mut rt.model, text, 0u8)
 }
 
 @export("load_continuation")
 pub fn load_continuation(handle: u64, text: [u8]) -> u64 {
-    let .Some(mut rt) = std.hot.try_box_take<Runtime>(handle) else { return 0u64 }
+    let .Some(owned) = std.hot.try_box_take<Runtime>(handle) else { return 0u64 }
+    let rt = owned
     defer { std.hot.box_put<Runtime>(handle, move rt) }
     ingest(mut rt.model, text, 0u8)
 }
 
 @export("load_reddit")
 pub fn load_reddit(handle: u64, text: [u8]) -> u64 {
-    let .Some(mut rt) = std.hot.try_box_take<Runtime>(handle) else { return 0u64 }
+    let .Some(owned) = std.hot.try_box_take<Runtime>(handle) else { return 0u64 }
+    let rt = owned
     defer { std.hot.box_put<Runtime>(handle, move rt) }
     ingest(mut rt.model, text, 1u8)
 }
 
 @export("load_generic")
 pub fn load_generic(handle: u64, text: [u8]) -> u64 {
-    let .Some(mut rt) = std.hot.try_box_take<Runtime>(handle) else { return 0u64 }
+    let .Some(owned) = std.hot.try_box_take<Runtime>(handle) else { return 0u64 }
+    let rt = owned
     defer { std.hot.box_put<Runtime>(handle, move rt) }
     ingest(mut rt.model, text, 2u8)
 }
 
 @export("restore_state")
 pub fn restore_state(handle: u64, text: [u8]) -> bool {
-    let .Some(mut rt) = std.hot.try_box_take<Runtime>(handle) else { return false }
+    let .Some(owned) = std.hot.try_box_take<Runtime>(handle) else { return false }
+    let rt = owned
     defer { std.hot.box_put<Runtime>(handle, move rt) }
     let src = std.text.from_utf8(text.to_vec()) catch { _ => return false }
-    let ok = app.restore(mut rt.model, src)
-    if ok { app.recompute(mut rt.model) }
+    let ok = saves.app.restore(mut rt.model, src)
+    if ok { saves.app.recompute(mut rt.model) }
     ok
 }
 
@@ -193,7 +212,7 @@ pub fn restore_state(handle: u64, text: [u8]) -> bool {
 pub fn snapshot_state(handle: u64, mut out: [u8]) -> u32 {
     let .Some(rt) = std.hot.try_box_take<Runtime>(handle) else { return 0u32 }
     defer { std.hot.box_put<Runtime>(handle, move rt) }
-    let json = std.json.encode(app.snapshot(rt.model))
+    let json = std.json.encode(saves.app.snapshot(rt.model))
     let bytes = std.bytes.of_str(json)
     let n = if bytes.len() < out.len() { bytes.len() } else { out.len() }
     for i in 0..n { out[i] = bytes[i] }
@@ -217,7 +236,7 @@ pub fn portal_binding(handle: u64, slot: u32, mut out: [u32]) -> bool {
         .Video => 2u32
         .Gif => 3u32,
     }
-    let ms: u64 = core.clamp_u64((media.duration_s * 1000.0).round().to_u64(), 0u64, 86400000u64)
+    let ms: u64 = saves.core.clamp_u64((media.duration_s * 1000.0).round().to_u64(), 0u64, 86400000u64)
     out[0u64] = kind
     out[1u64] = binding.post_ix.to_u32()
     out[2u64] = binding.media_ix.to_u32()
@@ -238,7 +257,7 @@ pub fn media_url(handle: u64, post_ix: u32, media_ix: u32, which: u32, mut out: 
     let media = p.media[mix]
     let url = match which {
         0u32 => media.poster
-        1u32 => core.best_source(media)
+        1u32 => saves.core.best_source(media)
         2u32 => media.hls
         3u32 => media.audio
         _ => "",
@@ -268,9 +287,10 @@ pub fn app_flags(handle: u64, mut out: [u32]) -> bool {
 /// Called by the browser's `<video>` `timeupdate` handler to persist watch progress.
 @export("set_progress")
 pub fn set_progress(handle: u64, ratio: f32) -> bool {
-    let .Some(mut rt) = std.hot.try_box_take<Runtime>(handle) else { return false }
+    let .Some(owned) = std.hot.try_box_take<Runtime>(handle) else { return false }
+    let rt = owned
     defer { std.hot.box_put<Runtime>(handle, move rt) }
-    let msg = app.Msg.SetProgress(ratio)
-    let _ = saves.on(mut rt.model, move msg, ui.Cmds.new<app.Msg>())
+    let msg = saves.app.Msg.SetProgress(ratio)
+    let _ = saves.on(mut rt.model, move msg, ui.Cmds.new<saves.app.Msg>())
     true
 }

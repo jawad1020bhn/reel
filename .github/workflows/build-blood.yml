@@ -20,6 +20,12 @@ on:
       - '.github/workflows/build-blood.yml'
       - '!blood/web/surface.wasm'
       - '!blood/web/ui.wgsl'
+  pull_request:
+    paths:
+      - 'blood/**'
+      - '.github/workflows/build-blood.yml'
+      - '!blood/web/surface.wasm'
+      - '!blood/web/ui.wgsl'
   workflow_dispatch:
 
 permissions:
@@ -71,17 +77,19 @@ jobs:
           code=$?
           tail -n 120 build.log
           if [ "$code" -ne 0 ]; then
-            grep -iE "error|expected|failed|unknown|unresolved|mismatch|undefined|cannot" build.log \
-              | head -50 \
-              | while IFS= read -r line; do
-                  msg=$(printf '%s' "$line" | tr -d '\r' | cut -c1-380 | sed 's/%/%25/g')
-                  echo "::error::$msg"
-                done
+            emit() { msg=$(printf '%s' "$1" | tr -d '\r' | cut -c1-380 | sed 's/%/%25/g'); echo "::error::$msg"; }
+            # Location lines first (with context), keyword lines second.
+            grep -A2 -E "\.blood:[0-9]+:[0-9]+" build.log | head -150 | while IFS= read -r line; do emit "$line"; done
+            grep -iE "error|expected|failed|unknown|unresolved|mismatch|undefined|cannot|root cause" build.log \
+              | head -60 | while IFS= read -r line; do emit "$line"; done
+            # Raw tail as a last resort so the log format itself is visible.
+            tail -n 40 build.log | while IFS= read -r line; do emit "LOG: $line"; done
             echo "::error::BUILD FAILED exit=$code — compiler errors surfaced as annotations above (full log in job output)"
             exit "$code"
           fi
 
       - name: Publish artifacts into blood/web/
+        if: github.event_name != 'pull_request'
         run: |
           cp blood/web/dist/surface.wasm blood/web/surface.wasm
           cp blood/web/dist/ui.wgsl blood/web/ui.wgsl

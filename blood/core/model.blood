@@ -117,12 +117,12 @@ pub struct Prefs {
 
 /// Highest-bitrate direct source, or empty when only HLS is available.
 pub fn best_source(m: Media) -> str {
-    let mut best: str = ""
-    let mut rate: u64 = 0
+    let best: str = ""
+    let rate: u64 = 0
     for s in m.sources {
         if s.bitrate >= rate && !s.url.is_empty() {
             rate = s.bitrate
-            best = s.url.to_owned()
+            best = s.url.clone()
         }
     }
     best
@@ -131,7 +131,7 @@ pub fn best_source(m: Media) -> str {
 pub fn has_media(p: Post) -> bool { !p.media.is_empty() }
 pub fn is_carousel(p: Post) -> bool { p.media.len() > 1u64 }
 pub fn primary(p: Post) -> Option<Media> {
-    if p.media.is_empty() { .None } else { .Some(p.media[0u64].to_owned()) }
+    if p.media.is_empty() { .None } else { .Some(p.media[0u64].clone()) }
 }
 
 pub fn has_video(p: Post) -> bool {
@@ -146,7 +146,7 @@ pub fn has_gif(p: Post) -> bool {
 
 /// Longest clip in the post, in seconds.
 pub fn duration(p: Post) -> f64 {
-    let mut max: f64 = 0.0
+    let max: f64 = 0.0
     for m in p.media { if m.duration_s > max { max = m.duration_s } }
     max
 }
@@ -180,22 +180,22 @@ pub fn orientation(p: Post) -> str {
 
 /// Lowercase search blob: text, author, handle, hashtags, quoted text, links.
 pub fn haystack(p: Post) -> str {
-    let mut s: str = ""
-    s.push(lower(p.text))
+    let s: str = ""
+    s.push(saves.core.lower(p.text))
     s.push(" ")
-    s.push(lower(p.author_name))
+    s.push(saves.core.lower(p.author_name))
     s.push(" @")
-    s.push(lower(p.author_username))
+    s.push(saves.core.lower(p.author_username))
     for t in p.hashtags {
         s.push(" #")
-        s.push(lower(t))
+        s.push(saves.core.lower(t))
     }
     if !p.quoted_text.is_empty() {
         s.push(" ")
-        s.push(lower(p.quoted_text))
+        s.push(saves.core.lower(p.quoted_text))
     }
     s.push(" ")
-    s.push(lower(p.url))
+    s.push(saves.core.lower(p.url))
     s
 }
 

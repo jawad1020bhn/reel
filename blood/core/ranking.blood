@@ -4,43 +4,43 @@ namespace saves.ranking
 pub struct Rail {
     pub title: str = ""
     pub subtitle: str = ""
-    pub spec: QuerySpec = QuerySpec {}
+    pub spec: saves.core.QuerySpec = saves.core.QuerySpec {}
 }
 
-/// Ranked shelves shown on Discover. Each shelf is just a QuerySpec, so it shares
+/// Ranked shelves shown on Discover. Each shelf is just a saves.core.QuerySpec, so it shares
 /// the same filter and sort rules as Library and Watch.
 pub fn rails() -> Vec<Rail> {
     [
-        Rail { title: "Fresh drops", subtitle: "New to your library", spec: QuerySpec { sort: "saved", limit: 18u64, ..QuerySpec {} } },
-        Rail { title: "Shorts", subtitle: "Loopable clips under three minutes", spec: QuerySpec { kind: "short", sort: "smart", limit: 16u64, ..QuerySpec {} } },
-        Rail { title: "Photos", subtitle: "Still frames worth keeping", spec: QuerySpec { kind: "photo", sort: "likes", limit: 16u64, ..QuerySpec {} } },
-        Rail { title: "Carousels", subtitle: "Swipe through the set", spec: QuerySpec { kind: "carousel", sort: "saved", limit: 16u64, ..QuerySpec {} } },
-        Rail { title: "Most liked", subtitle: "The crowd agrees", spec: QuerySpec { sort: "likes", limit: 16u64, ..QuerySpec {} } },
-        Rail { title: "Unseen picks", subtitle: "Still waiting for you", spec: QuerySpec { state: "unseen", sort: "smart", limit: 16u64, ..QuerySpec {} } },
-        Rail { title: "Starred", subtitle: "Your keepsakes", spec: QuerySpec { state: "starred", sort: "saved", limit: 16u64, ..QuerySpec {} } },
+        Rail { title: "Fresh drops", subtitle: "New to your library", spec: saves.core.QuerySpec { sort: "saved", limit: 18u64, ..saves.core.QuerySpec {} } },
+        Rail { title: "Shorts", subtitle: "Loopable clips under three minutes", spec: saves.core.QuerySpec { kind: "short", sort: "smart", limit: 16u64, ..saves.core.QuerySpec {} } },
+        Rail { title: "Photos", subtitle: "Still frames worth keeping", spec: saves.core.QuerySpec { kind: "photo", sort: "likes", limit: 16u64, ..saves.core.QuerySpec {} } },
+        Rail { title: "Carousels", subtitle: "Swipe through the set", spec: saves.core.QuerySpec { kind: "carousel", sort: "saved", limit: 16u64, ..saves.core.QuerySpec {} } },
+        Rail { title: "Most liked", subtitle: "The crowd agrees", spec: saves.core.QuerySpec { sort: "likes", limit: 16u64, ..saves.core.QuerySpec {} } },
+        Rail { title: "Unseen picks", subtitle: "Still waiting for you", spec: saves.core.QuerySpec { state: "unseen", sort: "smart", limit: 16u64, ..saves.core.QuerySpec {} } },
+        Rail { title: "Starred", subtitle: "Your keepsakes", spec: saves.core.QuerySpec { state: "starred", sort: "saved", limit: 16u64, ..saves.core.QuerySpec {} } },
     ]
 }
 
 /// The top unseen pick for the bento hero; falls back to the newest post.
-pub fn hero_pick(posts: Vec<Post>, indices: Vec<u64>, ctx: query.QueryContext) -> u64 {
-    let mut fallback: u64 = if indices.is_empty() { 0u64 } else { indices[0u64] }
+pub fn hero_pick(posts: Vec<saves.core.Post>, indices: Vec<u64>, ctx: saves.query.QueryContext) -> u64 {
+    let fallback: u64 = if indices.is_empty() { 0u64 } else { indices[0u64] }
     for ix in indices {
         let p = posts[ix]
-        if !ctx.seen.contains(p.id) && has_media(p) {
+        if !ctx.seen.contains(p.id) && saves.core.has_media(p) {
             return ix
         }
-        if has_media(p) { fallback = ix }
+        if saves.core.has_media(p) { fallback = ix }
     }
     fallback
 }
 
 /// Deterministic flat ambient tint (sRGB `0xRRGGBB`) for the Watch stage and Discover hero.
 /// Computed once per post from its identity, never blurred over playing media.
-pub fn ambient_hex(p: Post) -> u32 {
-    let h = hash_str(p.id)
-    let r = 18u32 + (h & 0x1fu32)
-    let g = 22u32 + ((h >> 8u32) & 0x22u32)
-    let b = 30u32 + ((h >> 16u32) & 0x35u32)
+pub fn ambient_hex(p: saves.core.Post) -> u32 {
+    let h = saves.core.hash_str(p.id)
+    let r = 18u32 + (h & 0x1fu64).to_u32()
+    let g = 22u32 + ((h >> 8u32) & 0x22u64).to_u32()
+    let b = 30u32 + ((h >> 16u32) & 0x35u64).to_u32()
     (r << 16u32) | (g << 8u32) | b
 }
 
@@ -50,18 +50,18 @@ priv struct Scored {
 }
 
 /// Weighted palette result ids (up to `limit`) with `palette_rank`.
-pub fn palette_results(posts: Vec<Post>, q: str, ctx: query.QueryContext, limit: u64) -> Vec<u64> {
-    let mut scored: Vec<Scored> = []
-    let tokens = query.parse_tokens(q)
+pub fn palette_results(posts: Vec<saves.core.Post>, q: str, ctx: saves.query.QueryContext, limit: u64) -> Vec<u64> {
+    let scored: Vec<Scored> = []
+    let tokens = saves.query.parse_tokens(q)
     for i in 0..posts.len() {
         if ctx.hidden.contains(posts[i].id) { continue }
         if ctx.hide_sensitive && posts[i].sensitive { continue }
-        let score = query.palette_rank(posts[i], q, ctx)
+        let score = saves.query.palette_rank(posts[i], q, ctx)
         if score < 0i64 && !tokens.is_empty() { continue }
         scored.push(Scored { score, ix: i })
     }
     scored.sort_by(|a: Scored, b: Scored| -> Ordering { b.score.cmp(a.score) })
-    let mut out: Vec<u64> = []
+    let out: Vec<u64> = []
     for item in scored {
         if out.len() >= limit { break }
         out.push(item.ix)
@@ -80,15 +80,15 @@ pub struct CreatorStat {
     pub starred: u64 = 0
 }
 
-pub fn creator_stats(posts: Vec<Post>, indices: Vec<u64>, ctx: query.QueryContext) -> Vec<CreatorStat> {
-    let mut by_name: Map<str, u64> = Map.new()
-    let mut out: Vec<CreatorStat> = []
+pub fn creator_stats(posts: Vec<saves.core.Post>, indices: Vec<u64>, ctx: saves.query.QueryContext) -> Vec<CreatorStat> {
+    let by_name: Map<str, u64> = Map.new()
+    let out: Vec<CreatorStat> = []
     for ix in indices {
         let p = posts[ix]
         if ctx.hidden.contains(p.id) { continue }
         match by_name.lookup(p.author_username) {
             .Some(at) => {
-                let mut s = out[at].to_owned()
+                let s = out[at].clone()
                 s.posts += 1
                 s.likes += p.metrics.likes
                 s.views += p.metrics.views

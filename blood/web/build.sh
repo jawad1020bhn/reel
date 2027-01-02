@@ -60,7 +60,7 @@ printf 'Workspace { members: [%s, %s, %s] }\n' \
 (
     cd "$stage"
     export BLOOD_STD_STORE=0
-    "$blood" --db db load .
+    "$blood" --db db load . --all-errors
     "$blood" --db db build saves --cdylib --target wasm32-unknown-unknown -o surface.wasm
 )
 

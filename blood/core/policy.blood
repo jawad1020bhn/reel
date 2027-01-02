@@ -41,9 +41,9 @@ pub struct Insights {
     pub total_views: u64 = 0
 }
 
-pub fn insights(posts: Vec<Post>, indices: Vec<u64>, ctx: query.QueryContext, history: Vec<HistoryEntry>, now_ms: i64) -> Insights {
-    let mut out = Insights {}
-    let mut creators: Set<str> = Set.new()
+pub fn insights(posts: Vec<saves.core.Post>, indices: Vec<u64>, ctx: saves.query.QueryContext, history: Vec<saves.core.HistoryEntry>, now_ms: i64) -> Insights {
+    let out = Insights {}
+    let creators: Set<str> = Set.new()
     for ix in indices {
         let p = posts[ix]
         if ctx.hidden.contains(p.id) { continue }
@@ -53,7 +53,7 @@ pub fn insights(posts: Vec<Post>, indices: Vec<u64>, ctx: query.QueryContext, hi
         out.total_views += p.metrics.views
         if ctx.stars.contains(p.id) { out.starred += 1 }
         if ctx.seen.contains(p.id) { out.seen += 1 }
-        match kind_of(p, ctx.short_max) {
+        match saves.core.kind_of(p, ctx.short_max) {
             .Short => { out.videos += 1; out.shorts += 1 },
             .Long => { out.videos += 1; out.longs += 1 },
             .Gif => { out.videos += 1; out.gifs += 1 },
@@ -61,7 +61,7 @@ pub fn insights(posts: Vec<Post>, indices: Vec<u64>, ctx: query.QueryContext, hi
             .Carousel => out.carousels += 1,
             .Text => (),
         }
-        if is_carousel(p) { out.carousels += 1 }
+        if saves.core.is_carousel(p) { out.carousels += 1 }
     }
     out.creators = creators.len()
     out.watch_count = history.len()
@@ -71,19 +71,19 @@ pub fn insights(posts: Vec<Post>, indices: Vec<u64>, ctx: query.QueryContext, hi
 }
 
 /// Consecutive calendar days with at least one watch, counting back from today or yesterday.
-pub fn streak_days(history: Vec<HistoryEntry>, now_ms: i64) -> u64 {
+pub fn streak_days(history: Vec<saves.core.HistoryEntry>, now_ms: i64) -> u64 {
     if history.is_empty() || now_ms <= 0i64 { return 0u64 }
     let today = now_ms / 86400000i64
-    let mut days: Set<i64> = Set.new()
+    let days: Set<i64> = Set.new()
     for h in history {
         if h.at_ms > 0i64 { days.insert(h.at_ms / 86400000i64) }
     }
-    let mut cursor = today
+    let cursor = today
     if !days.contains(cursor) {
         cursor -= 1i64
         if !days.contains(cursor) { return 0u64 }
     }
-    let mut count: u64 = 0
+    let count: u64 = 0
     while days.contains(cursor) {
         count += 1
         cursor -= 1i64
@@ -97,12 +97,12 @@ pub struct MonthBucket {
     pub count: u64 = 0
 }
 
-pub fn month_buckets(history: Vec<HistoryEntry>) -> Vec<MonthBucket> {
-    let mut out: Vec<MonthBucket> = []
+pub fn month_buckets(history: Vec<saves.core.HistoryEntry>) -> Vec<MonthBucket> {
+    let out: Vec<MonthBucket> = []
     for h in history {
-        let key = month_key(h.at_ms)
+        let key = saves.core.month_key(h.at_ms)
         if key.is_empty() { continue }
-        let mut found: u64 = 0
+        let found: u64 = 0
         for i in 0..out.len() { if out[i].key == key { found = i } }
         if found > 0u64 || (out.len() > 0u64 && found == 0u64 && out[0u64].key == key) {
             out[found].count += 1

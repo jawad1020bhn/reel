@@ -1,5 +1,5 @@
 /// Edition 08 "Prism" design tokens: the media itself is the light source.
-/// Every post carries an ambient hue (`ranking.ambient_hex`); these factories
+/// Every post carries an ambient hue (`saves.ranking.ambient_hex`); these factories
 /// wash surfaces in that hue while chrome stays a deep neutral void. Brand
 /// signal lime is reserved for actions and active states — never decoration.
 /// See `blood/DESIGN.md`.
@@ -107,58 +107,58 @@ pub fn mono_font(size: f32) -> ui.Font { ui.Font.sized(size, ui.FACE_TABULAR_MON
 
 /// Display face tightened (-0.03em ≈ -0.84pt at 28pt).
 pub fn tracked_font(size: f32) -> ui.Font {
-    let mut f = ui.Font.sized(size, ui.FACE_BOLD)
+    let f = ui.Font.sized(size, ui.FACE_BOLD)
     f.letter_spacing = size * -0.03
     f
 }
 /// Body text with a comfortable reading pitch.
 pub fn body_text_font(size: f32) -> ui.Font {
-    let mut f = ui.Font.sized(size, ui.FACE_REGULAR)
+    let f = ui.Font.sized(size, ui.FACE_REGULAR)
     f.line_height = size * 1.45
     f
 }
 /// Huge tabular numerals for stats (Edition 08's loudest voice).
 pub fn numeral_font(size: f32) -> ui.Font {
-    let mut f = ui.Font.sized(size, ui.FACE_TABULAR_MONO)
+    let f = ui.Font.sized(size, ui.FACE_TABULAR_MONO)
     f.letter_spacing = size * -0.02
     f
 }
 /// Micro caps for data labels only (+0.06em).
 pub fn label_font(size: f32) -> ui.Font {
-    let mut f = ui.Font.sized(size, ui.FACE_TABULAR_MONO)
+    let f = ui.Font.sized(size, ui.FACE_TABULAR_MONO)
     f.letter_spacing = size * 0.06
     f
 }
 
-pub fn display_style(mut v: ui.View<app.Msg>, light: bool, size: f32) -> ui.StyleId {
+pub fn display_style(mut v: ui.View<saves.app.Msg>, light: bool, size: f32) -> ui.StyleId {
     v.style(ui.Style { font: tracked_font(size), color: .Some(fg_color(light)), transition: .Snap })
 }
-pub fn heading_style(mut v: ui.View<app.Msg>, light: bool, size: f32) -> ui.StyleId {
+pub fn heading_style(mut v: ui.View<saves.app.Msg>, light: bool, size: f32) -> ui.StyleId {
     v.style(ui.Style { font: title_font(size), color: .Some(fg_color(light)), transition: .Snap })
 }
-pub fn body_style(mut v: ui.View<app.Msg>, light: bool, size: f32) -> ui.StyleId {
+pub fn body_style(mut v: ui.View<saves.app.Msg>, light: bool, size: f32) -> ui.StyleId {
     v.style(ui.Style { font: body_text_font(size), color: .Some(fg1_color(light)), transition: .Snap })
 }
-pub fn caption_style(mut v: ui.View<app.Msg>, light: bool, size: f32) -> ui.StyleId {
+pub fn caption_style(mut v: ui.View<saves.app.Msg>, light: bool, size: f32) -> ui.StyleId {
     v.style(ui.Style { font: body_font(size), color: .Some(fg2_color(light)), transition: .Snap })
 }
-pub fn faint_style(mut v: ui.View<app.Msg>, light: bool, size: f32) -> ui.StyleId {
+pub fn faint_style(mut v: ui.View<saves.app.Msg>, light: bool, size: f32) -> ui.StyleId {
     v.style(ui.Style { font: body_font(size), color: .Some(fg3_color(light)), transition: .Snap })
 }
-pub fn mono_style(mut v: ui.View<app.Msg>, light: bool, size: f32) -> ui.StyleId {
+pub fn mono_style(mut v: ui.View<saves.app.Msg>, light: bool, size: f32) -> ui.StyleId {
     v.style(ui.Style { font: mono_font(size), color: .Some(fg3_color(light)), transition: .Snap })
 }
-pub fn label_style(mut v: ui.View<app.Msg>, light: bool, size: f32) -> ui.StyleId {
+pub fn label_style(mut v: ui.View<saves.app.Msg>, light: bool, size: f32) -> ui.StyleId {
     v.style(ui.Style { font: label_font(size), color: .Some(fg3_color(light)), transition: .Snap })
 }
-pub fn numeral_style(mut v: ui.View<app.Msg>, light: bool, size: f32, accent: bool) -> ui.StyleId {
+pub fn numeral_style(mut v: ui.View<saves.app.Msg>, light: bool, size: f32, accent: bool) -> ui.StyleId {
     v.style(ui.Style {
         font: numeral_font(size)
         color: .Some(if accent { signal_color() } else { fg_color(light) })
         transition: .Snap
     })
 }
-pub fn signal_style_at(mut v: ui.View<app.Msg>, size: f32) -> ui.StyleId {
+pub fn signal_style_at(mut v: ui.View<saves.app.Msg>, size: f32) -> ui.StyleId {
     v.style(ui.Style { color: .Some(signal_color()), font: title_font(size), transition: .Snap })
 }
 
@@ -166,7 +166,7 @@ pub fn signal_style_at(mut v: ui.View<app.Msg>, size: f32) -> ui.StyleId {
 // Controls elsewhere carry `transition: .Snap` so they answer instantly.
 
 /// Screen / hero entrance: fade + rise on the GLIDE curve.
-pub fn rise_style(mut v: ui.View<app.Msg>, reduced: bool, dy: f32) -> ui.StyleId {
+pub fn rise_style(mut v: ui.View<saves.app.Msg>, reduced: bool, dy: f32) -> ui.StyleId {
     if reduced {
         v.style(ui.Style { transition: .Snap })
     } else {
@@ -178,7 +178,7 @@ pub fn rise_style(mut v: ui.View<app.Msg>, reduced: bool, dy: f32) -> ui.StyleId
     }
 }
 /// Palette entrance: drops in on the MORPH curve, fading out on close.
-pub fn drop_style(mut v: ui.View<app.Msg>, reduced: bool, dy: f32) -> ui.StyleId {
+pub fn drop_style(mut v: ui.View<saves.app.Msg>, reduced: bool, dy: f32) -> ui.StyleId {
     if reduced {
         v.style(ui.Style { transition: .Snap })
     } else {
@@ -191,7 +191,7 @@ pub fn drop_style(mut v: ui.View<app.Msg>, reduced: bool, dy: f32) -> ui.StyleId
     }
 }
 /// Quiet tile entrance: fade + rise on SETTLE.
-pub fn tile_enter_style(mut v: ui.View<app.Msg>, reduced: bool) -> ui.StyleId {
+pub fn tile_enter_style(mut v: ui.View<saves.app.Msg>, reduced: bool) -> ui.StyleId {
     if reduced {
         v.style(ui.Style { transition: .Snap })
     } else {
@@ -205,7 +205,7 @@ pub fn tile_enter_style(mut v: ui.View<app.Msg>, reduced: bool) -> ui.StyleId {
 
 // --- Surface styles: elevation declared once (border OR shadow, never both) --
 
-pub fn panel_style(mut v: ui.View<app.Msg>, light: bool, radius: f32) -> ui.StyleId {
+pub fn panel_style(mut v: ui.View<saves.app.Msg>, light: bool, radius: f32) -> ui.StyleId {
     v.style(ui.Style {
         bg: .Some(panel_color(light))
         border_w: 1.0
@@ -216,7 +216,7 @@ pub fn panel_style(mut v: ui.View<app.Msg>, light: bool, radius: f32) -> ui.Styl
         transition: .Snap
     })
 }
-pub fn raised_style(mut v: ui.View<app.Msg>, light: bool, radius: f32) -> ui.StyleId {
+pub fn raised_style(mut v: ui.View<saves.app.Msg>, light: bool, radius: f32) -> ui.StyleId {
     v.style(ui.Style {
         bg: .Some(raised_color(light))
         border_w: 1.0
@@ -228,7 +228,7 @@ pub fn raised_style(mut v: ui.View<app.Msg>, light: bool, radius: f32) -> ui.Sty
         transition: .Snap
     })
 }
-pub fn recessed_style(mut v: ui.View<app.Msg>, light: bool, radius: f32) -> ui.StyleId {
+pub fn recessed_style(mut v: ui.View<saves.app.Msg>, light: bool, radius: f32) -> ui.StyleId {
     v.style(ui.Style {
         bg: .Some(bg1_color(light))
         border_w: 1.0
@@ -240,7 +240,7 @@ pub fn recessed_style(mut v: ui.View<app.Msg>, light: bool, radius: f32) -> ui.S
     })
 }
 /// Floating layers only (dock, palette card, transport): shadow, no border.
-pub fn floating_style(mut v: ui.View<app.Msg>, light: bool, radius: f32) -> ui.StyleId {
+pub fn floating_style(mut v: ui.View<saves.app.Msg>, light: bool, radius: f32) -> ui.StyleId {
     v.style(ui.Style {
         bg: .Some(dock_bg_color(light))
         radius
@@ -253,7 +253,7 @@ pub fn floating_style(mut v: ui.View<app.Msg>, light: bool, radius: f32) -> ui.S
     })
 }
 /// Ambient-washed card: the post's hue tints the well, its ring marks the edge.
-pub fn chroma_style(mut v: ui.View<app.Msg>, light: bool, hex: u32, radius: f32) -> ui.StyleId {
+pub fn chroma_style(mut v: ui.View<saves.app.Msg>, light: bool, hex: u32, radius: f32) -> ui.StyleId {
     v.style(ui.Style {
         bg: .Some(wash_soft_color(hex, light))
         border_w: 1.0
@@ -263,11 +263,11 @@ pub fn chroma_style(mut v: ui.View<app.Msg>, light: bool, hex: u32, radius: f32)
         transition: .Snap
     })
 }
-pub fn hairline_style(mut v: ui.View<app.Msg>, light: bool) -> ui.StyleId {
+pub fn hairline_style(mut v: ui.View<saves.app.Msg>, light: bool) -> ui.StyleId {
     v.style(ui.Style { bg: .Some(line_color(light)), transition: .Snap })
 }
 /// Danger-tinted row (Unreachable): soft danger wash + danger hairline.
-pub fn danger_row_style(mut v: ui.View<app.Msg>, light: bool, radius: f32) -> ui.StyleId {
+pub fn danger_row_style(mut v: ui.View<saves.app.Msg>, light: bool, radius: f32) -> ui.StyleId {
     v.style(ui.Style {
         bg: .Some(danger_soft_color(light))
         border_w: 1.0
@@ -282,7 +282,7 @@ pub fn danger_row_style(mut v: ui.View<app.Msg>, light: bool, radius: f32) -> ui
 // --- Controls: instant (Snap), every state painted ---------------------------
 
 /// Primary = solid signal, hover brightens, focus ring in pressed border.
-pub fn button_style(mut v: ui.View<app.Msg>, light: bool, primary: bool) -> ui.StyleId {
+pub fn button_style(mut v: ui.View<saves.app.Msg>, light: bool, primary: bool) -> ui.StyleId {
     if primary {
         v.style(ui.Style {
             bg: .Some(signal_color())
@@ -320,7 +320,7 @@ pub fn button_style(mut v: ui.View<app.Msg>, light: bool, primary: bool) -> ui.S
     }
 }
 /// Transport-scale button: ≥44px touch height for the Watch bar.
-pub fn transport_style(mut v: ui.View<app.Msg>, light: bool, primary: bool) -> ui.StyleId {
+pub fn transport_style(mut v: ui.View<saves.app.Msg>, light: bool, primary: bool) -> ui.StyleId {
     if primary {
         v.style(ui.Style {
             bg: .Some(signal_color())
@@ -357,7 +357,7 @@ pub fn transport_style(mut v: ui.View<app.Msg>, light: bool, primary: bool) -> u
         })
     }
 }
-pub fn ghost_button_style(mut v: ui.View<app.Msg>, light: bool) -> ui.StyleId {
+pub fn ghost_button_style(mut v: ui.View<saves.app.Msg>, light: bool) -> ui.StyleId {
     v.style(ui.Style {
         hover_bg: .Some(raised_color(light))
         pressed_bg: .Some(hover_color(light))
@@ -372,7 +372,7 @@ pub fn ghost_button_style(mut v: ui.View<app.Msg>, light: bool) -> ui.StyleId {
         transition: .Snap
     })
 }
-pub fn danger_button_style(mut v: ui.View<app.Msg>, light: bool) -> ui.StyleId {
+pub fn danger_button_style(mut v: ui.View<saves.app.Msg>, light: bool) -> ui.StyleId {
     v.style(ui.Style {
         bg: .Some(danger_soft_color(light))
         hover_bg: .Some(ui.Color.from_rgb(0xff6a7cu32, 0.22))
@@ -389,7 +389,7 @@ pub fn danger_button_style(mut v: ui.View<app.Msg>, light: bool) -> ui.StyleId {
     })
 }
 /// Two-state pill: on = signal wash + signal ink; off = quiet raised.
-pub fn toggle_style(mut v: ui.View<app.Msg>, light: bool, on: bool) -> ui.StyleId {
+pub fn toggle_style(mut v: ui.View<saves.app.Msg>, light: bool, on: bool) -> ui.StyleId {
     if on {
         v.style(ui.Style {
             bg: .Some(signal_soft_color())
@@ -425,10 +425,10 @@ pub fn toggle_style(mut v: ui.View<app.Msg>, light: bool, on: bool) -> ui.StyleI
         })
     }
 }
-pub fn pill_style(mut v: ui.View<app.Msg>, light: bool, active: bool) -> ui.StyleId {
+pub fn pill_style(mut v: ui.View<saves.app.Msg>, light: bool, active: bool) -> ui.StyleId {
     toggle_style(mut v, light, active)
 }
-pub fn nav_pill_style(mut v: ui.View<app.Msg>, light: bool, active: bool) -> ui.StyleId {
+pub fn nav_pill_style(mut v: ui.View<saves.app.Msg>, light: bool, active: bool) -> ui.StyleId {
     if active {
         v.style(ui.Style {
             bg: .Some(signal_color())
@@ -457,7 +457,7 @@ pub fn nav_pill_style(mut v: ui.View<app.Msg>, light: bool, active: bool) -> ui.
         })
     }
 }
-pub fn link_style(mut v: ui.View<app.Msg>, light: bool, active: bool) -> ui.StyleId {
+pub fn link_style(mut v: ui.View<saves.app.Msg>, light: bool, active: bool) -> ui.StyleId {
     v.style(ui.Style {
         hover_bg: .Some(hover_color(light))
         pressed_bg: .Some(bg1_color(light))
@@ -472,7 +472,7 @@ pub fn link_style(mut v: ui.View<app.Msg>, light: bool, active: bool) -> ui.Styl
         transition: .Snap
     })
 }
-pub fn field_style(mut v: ui.View<app.Msg>, light: bool) -> ui.StyleId {
+pub fn field_style(mut v: ui.View<saves.app.Msg>, light: bool) -> ui.StyleId {
     v.style(ui.Style {
         bg: .Some(bg1_color(light))
         color: .Some(fg_color(light))
@@ -487,7 +487,7 @@ pub fn field_style(mut v: ui.View<app.Msg>, light: bool) -> ui.StyleId {
         transition: .Snap
     })
 }
-pub fn kbd_style(mut v: ui.View<app.Msg>, light: bool) -> ui.StyleId {
+pub fn kbd_style(mut v: ui.View<saves.app.Msg>, light: bool) -> ui.StyleId {
     v.style(ui.Style {
         bg: .Some(bg1_color(light))
         border_w: 1.0
