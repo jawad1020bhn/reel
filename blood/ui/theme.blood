@@ -46,7 +46,7 @@ pub fn fg2_color(light: bool) -> ui.Color {
     if light { ui.Color.from_rgb(0x43506au32, 1.0) } else { ui.Color.from_rgb(0xaab6c8u32, 1.0) }
 }
 pub fn fg3_color(light: bool) -> ui.Color {
-    if light { ui.Color.from_rgb(0x5b6a84u32, 1.0) } else { ui.Color.from_rgb(0x75839cu32, 1.0) }
+    if light { ui.Color.from_rgb(0x5b6a84u32, 1.0) } else { ui.Color.from_rgb(0x8a99b2u32, 1.0) }
 }
 pub fn line_color(light: bool) -> ui.Color {
     if light { ui.Color.from_rgb(0x121c30u32, 0.10) } else { ui.Color.from_rgb(0x96b4ffu32, 0.09) }
@@ -320,7 +320,7 @@ pub fn transport_style(mut v: ui.View<app.Msg>, light: bool, primary: bool) -> u
             pressed_border: .Some(signal_color())
             radius: 999.0
             corners: .Capsule
-            pad: ui.Insets.xy(20.0, 13.0)
+            pad: ui.Insets.xy(20.0, 14.0)
             font: title_font(14.0)
             transition: .Snap
         })
@@ -336,7 +336,7 @@ pub fn transport_style(mut v: ui.View<app.Msg>, light: bool, primary: bool) -> u
             pressed_border: .Some(signal_color())
             radius: 999.0
             corners: .Capsule
-            pad: ui.Insets.xy(18.0, 13.0)
+            pad: ui.Insets.xy(18.0, 14.0)
             font: title_font(14.0)
             transition: .Snap
         })
@@ -422,7 +422,7 @@ pub fn nav_pill_style(mut v: ui.View<app.Msg>, light: bool, active: bool) -> ui.
             color: .Some(signal_ink_color())
             radius: 999.0
             corners: .Capsule
-            pad: ui.Insets.xy(16.0, 10.0)
+            pad: ui.Insets.xy(16.0, 14.0)
             font: title_font(13.5)
             transition: .Snap
         })
@@ -436,7 +436,7 @@ pub fn nav_pill_style(mut v: ui.View<app.Msg>, light: bool, active: bool) -> ui.
             pressed_border: .Some(signal_color())
             radius: 999.0
             corners: .Capsule
-            pad: ui.Insets.xy(16.0, 10.0)
+            pad: ui.Insets.xy(16.0, 14.0)
             font: title_font(13.5)
             transition: .Snap
         })
@@ -452,7 +452,7 @@ pub fn link_style(mut v: ui.View<app.Msg>, light: bool, active: bool) -> ui.Styl
         pressed_border: .Some(signal_color())
         radius: 999.0
         corners: .Capsule
-        pad: ui.Insets.xy(12.0, 8.0)
+        pad: ui.Insets.xy(12.0, 15.0)
         font: medium_font(12.5)
         transition: .Snap
     })
