@@ -168,7 +168,7 @@ fn parse_x_media(c: std.json.Cursor, post_id: str, ix: u64) -> saves.core.Media 
     let aspect = c.f64_or("aspect", 0.0)
     let m = saves.core.Media {
         id: "${post_id}:$ix"
-        post_id: post_id.to_owned()
+        post_id: post_id.clone()
         ix
         kind
         thumb
@@ -309,12 +309,12 @@ fn parse_generic_post(c: std.json.Cursor, order: u64) -> saves.core.Post fails {
 /// Merge post lists by id; the later capture wins, earlier order is preserved for new ids.
 pub fn merge_posts(move base: Vec<saves.core.Post>, extra: Vec<saves.core.Post>) -> Vec<saves.core.Post> {
     let index: Map<str, u64> = Map.new()
-    for i in 0..base.len() { index.insert(base[i].id.to_owned(), i) }
+    for i in 0..base.len() { index.insert(base[i].id.clone(), i) }
     for item in extra {
         match index.lookup(item.id) {
             .Some(at) => base[at] = item.to_owned(),
             .None => {
-                index.insert(item.id.to_owned(), base.len())
+                index.insert(item.id.clone(), base.len())
                 base.push(item.to_owned())
             },
         }

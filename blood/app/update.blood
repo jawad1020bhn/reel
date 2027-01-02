@@ -76,7 +76,7 @@ pub fn on(mut m: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
             m.needs_recompute = true
         },
         .ClearFilters => {
-            m.spec = saves.core.QuerySpec { q: m.search_draft.to_owned(), ..saves.core.QuerySpec {} }
+            m.spec = saves.core.QuerySpec { q: m.search_draft.clone(), ..saves.core.QuerySpec {} }
             m.active_collection = ""
             m.needs_recompute = true
         },
@@ -186,7 +186,7 @@ pub fn on(mut m: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
                 let exists: bool = false
                 for c in m.collections { if saves.core.lower(c.name) == saves.core.lower(title) { exists = true } }
                 if !exists {
-                    m.collections.push(saves.core.Collection { id: id.clone(), name: title.to_owned(), ..saves.core.Collection {} })
+                    m.collections.push(saves.core.Collection { id: id.clone(), name: title.clone(), ..saves.core.Collection {} })
                     m.active_collection = id
                     m.collection_draft = ""
                     m.status = "Created collection"
@@ -209,7 +209,7 @@ pub fn on(mut m: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
                         let c = m.collections[i].to_owned()
                         if c.posts.contains(id) {
                             let next: Vec<str> = []
-                            for p in c.posts { if p != id { next.push(p.to_owned()) } }
+                            for p in c.posts { if p != id { next.push(p.clone()) } }
                             c.posts = next
                         } else {
                             c.posts.push(move id)
