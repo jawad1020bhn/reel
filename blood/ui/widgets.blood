@@ -11,7 +11,7 @@ pub fn tile_slot(ix: u64) -> u32 {
     1000u32 + ix.to_u32()
 }
 
-pub fn route_title(r: app.Route) -> str {
+pub fn route_title(r: saves.app.Route) -> str {
     match r {
         .Discover => "Discover"
         .Watch => "Watch"
@@ -51,7 +51,7 @@ pub fn initials(name: str, handle: str) -> str {
 }
 
 /// Squircle initials disc. `bg`/`fg` come from `theme.disc_tone`.
-pub fn avatar_disc(m: app.Model, mut v: ui.View<app.Msg>, key: str, name: str, handle: str, size: f32, bg: ui.Color, fg: ui.Color) {
+pub fn avatar_disc(m: saves.app.Model, mut v: ui.View<saves.app.Msg>, key: str, name: str, handle: str, size: f32, bg: ui.Color, fg: ui.Color) {
     let disc = v.style(ui.Style {
         bg: .Some(bg)
         radius: size * 0.34
@@ -71,7 +71,7 @@ pub fn avatar_disc(m: app.Model, mut v: ui.View<app.Msg>, key: str, name: str, h
 }
 
 /// Small pill badge. Tones: 0 neutral, 1 accent, 2 ok, 3 warn, 4 danger, 5 info.
-pub fn badge(m: app.Model, mut v: ui.View<app.Msg>, key: str, label: str, tone: u8) {
+pub fn badge(m: saves.app.Model, mut v: ui.View<saves.app.Msg>, key: str, label: str, tone: u8) {
     let light = m.prefs.theme == 1u8
     let (bg, fg) = theme.badge_colors(light, tone)
     let pill = v.style(ui.Style {
@@ -88,8 +88,8 @@ pub fn badge(m: app.Model, mut v: ui.View<app.Msg>, key: str, label: str, tone: 
 }
 
 /// Post-kind badge (Short / Long / GIF accent, Photo / Carousel info, Text neutral).
-pub fn kind_badge(m: app.Model, mut v: ui.View<app.Msg>, key: str, p: core.Post) {
-    let k = core.kind_of(p, m.prefs.short_max_s)
+pub fn kind_badge(m: saves.app.Model, mut v: ui.View<saves.app.Msg>, key: str, p: saves.core.Post) {
+    let k = saves.core.kind_of(p, m.prefs.short_max_s)
     let tone: u8 = match k {
         .Short => 1u8
         .Long => 1u8
@@ -98,11 +98,11 @@ pub fn kind_badge(m: app.Model, mut v: ui.View<app.Msg>, key: str, p: core.Post)
         .Carousel => 5u8
         .Text => 0u8,
     }
-    badge(m, mut v, key, core.kind_label(k), tone)
+    badge(m, mut v, key, saves.core.kind_label(k), tone)
 }
 
 /// Keyboard hint chip.
-pub fn kbd_chip(m: app.Model, mut v: ui.View<app.Msg>, key: str, label: str) {
+pub fn kbd_chip(m: saves.app.Model, mut v: ui.View<saves.app.Msg>, key: str, label: str) {
     let light = m.prefs.theme == 1u8
     let chip = theme.kbd_style(mut v, light)
     let tx = v.style(ui.Style { font: theme.mono_font(11.0), color: .Some(theme.fg2_color(light)), transition: .Snap })
@@ -112,14 +112,14 @@ pub fn kbd_chip(m: app.Model, mut v: ui.View<app.Msg>, key: str, label: str) {
 }
 
 /// 1pt hairline rule filling the available width.
-pub fn divider(m: app.Model, mut v: ui.View<app.Msg>, key: str) {
+pub fn divider(m: saves.app.Model, mut v: ui.View<saves.app.Msg>, key: str) {
     let light = m.prefs.theme == 1u8
     let line = theme.hairline_style(mut v, light)
     v.rect(key, ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, style: line })
 }
 
 /// One stat: huge tabular numeral over a micro caps label.
-pub fn stat_block(m: app.Model, mut v: ui.View<app.Msg>, key: str, value: str, label: str, accent: bool) {
+pub fn stat_block(m: saves.app.Model, mut v: ui.View<saves.app.Msg>, key: str, value: str, label: str, accent: bool) {
     let light = m.prefs.theme == 1u8
     let val = theme.numeral_style(mut v, light, 26.0, accent)
     let lab = theme.label_style(mut v, light, 10.5)
@@ -130,7 +130,7 @@ pub fn stat_block(m: app.Model, mut v: ui.View<app.Msg>, key: str, value: str, l
 }
 
 /// A small rotated signal diamond — the Edition 08 brand mark.
-priv fn brand_diamond(mut v: ui.View<app.Msg>, key: str, size: f32) {
+priv fn brand_diamond(mut v: ui.View<saves.app.Msg>, key: str, size: f32) {
     let dia = v.style(ui.Style {
         bg: .Some(theme.signal_color())
         radius: 2.5
@@ -141,7 +141,7 @@ priv fn brand_diamond(mut v: ui.View<app.Msg>, key: str, size: f32) {
     v.rect(key, ui.Box { w: .Fixed { pt: size }, h: .Fixed { pt: size }, style: dia })
 }
 
-pub fn top_bar(m: app.Model, mut v: ui.View<app.Msg>) {
+pub fn top_bar(m: saves.app.Model, mut v: ui.View<saves.app.Msg>) {
     let light = m.prefs.theme == 1u8
     let vw = v.width()
     let brand = v.style(ui.Style { font: theme.tracked_font(17.0), color: .Some(theme.fg_color(light)), transition: .Snap })
@@ -181,13 +181,13 @@ pub fn top_bar(m: app.Model, mut v: ui.View<app.Msg>) {
             }
         }
         v.row("search-cluster", ui.Box { align: .Center, gap: 6.0 }) { mut v =>
-            v.button_styled("search", "Search", search_btn, app.Msg.PaletteOpen)
+            v.button_styled("search", "Search", search_btn, saves.app.Msg.PaletteOpen)
             kbd_chip(m, mut v, "search-kbd", "/")
         }
     }
 }
 
-pub fn dock(m: app.Model, mut v: ui.View<app.Msg>) {
+pub fn dock(m: saves.app.Model, mut v: ui.View<saves.app.Msg>) {
     let light = m.prefs.theme == 1u8
     let vw = v.width()
     let bar = v.style(ui.Style {
@@ -205,35 +205,35 @@ pub fn dock(m: app.Model, mut v: ui.View<app.Msg>) {
     v.col("dock-shell", ui.Box { gap: 4.0, pad: ui.Insets.xy(18.0, 6.0), align: .Center }) { mut v =>
         if compact {
             v.row("dock", ui.Box { style: bar, align: .Center, gap: 2.0 }) { mut v =>
-                v.button_styled("nav-discover", "Home", theme.nav_pill_style(mut v, light, m.route is .Discover), app.Msg.Nav(app.Route.Discover))
-                v.button_styled("nav-watch", "Watch", theme.nav_pill_style(mut v, light, m.route is .Watch), app.Msg.Nav(app.Route.Watch))
-                v.button_styled("nav-library", "Library", theme.nav_pill_style(mut v, light, m.route is .Library), app.Msg.Nav(app.Route.Library))
-                v.button_styled("nav-collections", "Sets", theme.nav_pill_style(mut v, light, m.route is .Collections), app.Msg.Nav(app.Route.Collections))
+                v.button_styled("nav-discover", "Home", theme.nav_pill_style(mut v, light, m.route is .Discover), saves.app.Msg.Nav(saves.app.Route.Discover))
+                v.button_styled("nav-watch", "Watch", theme.nav_pill_style(mut v, light, m.route is .Watch), saves.app.Msg.Nav(saves.app.Route.Watch))
+                v.button_styled("nav-library", "Library", theme.nav_pill_style(mut v, light, m.route is .Library), saves.app.Msg.Nav(saves.app.Route.Library))
+                v.button_styled("nav-collections", "Sets", theme.nav_pill_style(mut v, light, m.route is .Collections), saves.app.Msg.Nav(saves.app.Route.Collections))
             }
             v.row("dock-more-a", ui.Box { align: .Center, gap: 2.0 }) { mut v =>
-                v.button_styled("nav-creators", "Creators", theme.link_style(mut v, light, m.route is .Creators), app.Msg.Nav(app.Route.Creators))
-                v.button_styled("nav-insights", "Insights", theme.link_style(mut v, light, m.route is .Insights), app.Msg.Nav(app.Route.Insights))
-                v.button_styled("nav-history", "History", theme.link_style(mut v, light, m.route is .History), app.Msg.Nav(app.Route.History))
+                v.button_styled("nav-creators", "Creators", theme.link_style(mut v, light, m.route is .Creators), saves.app.Msg.Nav(saves.app.Route.Creators))
+                v.button_styled("nav-insights", "Insights", theme.link_style(mut v, light, m.route is .Insights), saves.app.Msg.Nav(saves.app.Route.Insights))
+                v.button_styled("nav-history", "History", theme.link_style(mut v, light, m.route is .History), saves.app.Msg.Nav(saves.app.Route.History))
             }
             v.row("dock-more-b", ui.Box { align: .Center, gap: 2.0 }) { mut v =>
-                v.button_styled("nav-import", "Import", theme.link_style(mut v, light, m.route is .Import), app.Msg.Nav(app.Route.Import))
-                v.button_styled("nav-unreachable", "Unreachable", theme.link_style(mut v, light, m.route is .Unreachable), app.Msg.Nav(app.Route.Unreachable))
-                v.button_styled("nav-settings", "Settings", theme.link_style(mut v, light, m.route is .Settings), app.Msg.Nav(app.Route.Settings))
+                v.button_styled("nav-import", "Import", theme.link_style(mut v, light, m.route is .Import), saves.app.Msg.Nav(saves.app.Route.Import))
+                v.button_styled("nav-unreachable", "Unreachable", theme.link_style(mut v, light, m.route is .Unreachable), saves.app.Msg.Nav(saves.app.Route.Unreachable))
+                v.button_styled("nav-settings", "Settings", theme.link_style(mut v, light, m.route is .Settings), saves.app.Msg.Nav(saves.app.Route.Settings))
             }
         } else {
             v.row("dock", ui.Box { style: bar, align: .Center, gap: 4.0 }) { mut v =>
-                v.button_styled("nav-discover", "Discover", theme.nav_pill_style(mut v, light, m.route is .Discover), app.Msg.Nav(app.Route.Discover))
-                v.button_styled("nav-watch", "Watch", theme.nav_pill_style(mut v, light, m.route is .Watch), app.Msg.Nav(app.Route.Watch))
-                v.button_styled("nav-library", "Library", theme.nav_pill_style(mut v, light, m.route is .Library), app.Msg.Nav(app.Route.Library))
-                v.button_styled("nav-collections", "Collections", theme.nav_pill_style(mut v, light, m.route is .Collections), app.Msg.Nav(app.Route.Collections))
-                v.button_styled("nav-settings", "Settings", theme.nav_pill_style(mut v, light, m.route is .Settings), app.Msg.Nav(app.Route.Settings))
+                v.button_styled("nav-discover", "Discover", theme.nav_pill_style(mut v, light, m.route is .Discover), saves.app.Msg.Nav(saves.app.Route.Discover))
+                v.button_styled("nav-watch", "Watch", theme.nav_pill_style(mut v, light, m.route is .Watch), saves.app.Msg.Nav(saves.app.Route.Watch))
+                v.button_styled("nav-library", "Library", theme.nav_pill_style(mut v, light, m.route is .Library), saves.app.Msg.Nav(saves.app.Route.Library))
+                v.button_styled("nav-collections", "Collections", theme.nav_pill_style(mut v, light, m.route is .Collections), saves.app.Msg.Nav(saves.app.Route.Collections))
+                v.button_styled("nav-settings", "Settings", theme.nav_pill_style(mut v, light, m.route is .Settings), saves.app.Msg.Nav(saves.app.Route.Settings))
             }
             v.row("dock-more", ui.Box { align: .Center, gap: 2.0 }) { mut v =>
-                v.button_styled("nav-creators", "Creators", theme.link_style(mut v, light, m.route is .Creators), app.Msg.Nav(app.Route.Creators))
-                v.button_styled("nav-insights", "Insights", theme.link_style(mut v, light, m.route is .Insights), app.Msg.Nav(app.Route.Insights))
-                v.button_styled("nav-history", "History", theme.link_style(mut v, light, m.route is .History), app.Msg.Nav(app.Route.History))
-                v.button_styled("nav-import", "Import", theme.link_style(mut v, light, m.route is .Import), app.Msg.Nav(app.Route.Import))
-                v.button_styled("nav-unreachable", "Unreachable", theme.link_style(mut v, light, m.route is .Unreachable), app.Msg.Nav(app.Route.Unreachable))
+                v.button_styled("nav-creators", "Creators", theme.link_style(mut v, light, m.route is .Creators), saves.app.Msg.Nav(saves.app.Route.Creators))
+                v.button_styled("nav-insights", "Insights", theme.link_style(mut v, light, m.route is .Insights), saves.app.Msg.Nav(saves.app.Route.Insights))
+                v.button_styled("nav-history", "History", theme.link_style(mut v, light, m.route is .History), saves.app.Msg.Nav(saves.app.Route.History))
+                v.button_styled("nav-import", "Import", theme.link_style(mut v, light, m.route is .Import), saves.app.Msg.Nav(saves.app.Route.Import))
+                v.button_styled("nav-unreachable", "Unreachable", theme.link_style(mut v, light, m.route is .Unreachable), saves.app.Msg.Nav(saves.app.Route.Unreachable))
             }
             if vw >= 900.0 {
                 v.text("dock-hints", "j / k move · space play · l star · / search · esc back", hint_st)
@@ -287,7 +287,7 @@ priv fn chip_label(group: str, opt: str) -> str {
 }
 
 /// A labelled row of filter chips, one per option. `group` is `kind`, `state` or `sort`.
-pub fn chips(m: app.Model, mut v: ui.View<app.Msg>, group: str, options: [str]) {
+pub fn chips(m: saves.app.Model, mut v: ui.View<saves.app.Msg>, group: str, options: [str]) {
     let light = m.prefs.theme == 1u8
     let lab = theme.label_style(mut v, light, 10.5)
     let group_label = if group == "kind" { "KIND" } else if group == "state" { "STATE" } else { "SORT" }
@@ -304,10 +304,10 @@ pub fn chips(m: app.Model, mut v: ui.View<app.Msg>, group: str, options: [str]) 
             }
             let st = theme.pill_style(mut v, light, active)
             let msg = match group {
-                "kind" => app.Msg.SetKind(opt.to_owned())
-                "state" => app.Msg.SetState(opt.to_owned())
-                "sort" => app.Msg.SetSort(opt.to_owned())
-                _ => app.Msg.Noop,
+                "kind" => saves.app.Msg.SetKind(opt.to_owned())
+                "state" => saves.app.Msg.SetState(opt.to_owned())
+                "sort" => saves.app.Msg.SetSort(opt.to_owned())
+                _ => saves.app.Msg.Noop,
             }
             v.button_styled("chip-$group-$opt", chip_label(group, opt), st, msg)
         }
@@ -315,7 +315,7 @@ pub fn chips(m: app.Model, mut v: ui.View<app.Msg>, group: str, options: [str]) 
 }
 
 /// Kinetic section heading: signal tick + tracked display title + subtitle.
-pub fn section_header(m: app.Model, mut v: ui.View<app.Msg>, title: str, subtitle: str) {
+pub fn section_header(m: saves.app.Model, mut v: ui.View<saves.app.Msg>, title: str, subtitle: str) {
     let light = m.prefs.theme == 1u8
     let head = theme.display_style(mut v, light, 26.0)
     let sub = theme.caption_style(mut v, light, 13.0)
@@ -334,7 +334,7 @@ pub fn section_header(m: app.Model, mut v: ui.View<app.Msg>, title: str, subtitl
     }
 }
 
-pub fn empty_state(m: app.Model, mut v: ui.View<app.Msg>, key: str, title: str, detail: str) {
+pub fn empty_state(m: saves.app.Model, mut v: ui.View<saves.app.Msg>, key: str, title: str, detail: str) {
     let light = m.prefs.theme == 1u8
     let card = theme.raised_style(mut v, light, theme.R_LG)
     let head = theme.heading_style(mut v, light, 16.0)
@@ -348,9 +348,9 @@ pub fn empty_state(m: app.Model, mut v: ui.View<app.Msg>, key: str, title: str, 
 
 /// Artwork portal: Blood draws the chroma-washed well, the browser host places
 /// the real `<img>`/`<video>` into `slot_id` using the frame's surface placements.
-pub fn portal(m: app.Model, mut v: ui.View<app.Msg>, key: str, slot: u32, height: f32, post_ix: u64) {
+pub fn portal(m: saves.app.Model, mut v: ui.View<saves.app.Msg>, key: str, slot: u32, height: f32, post_ix: u64) {
     let light = m.prefs.theme == 1u8
-    let hex = if post_ix < m.posts.len() { ranking.ambient_hex(m.posts[post_ix]) } else { 0x151c28u32 }
+    let hex = if post_ix < m.posts.len() { saves.core.ranking.ambient_hex(m.posts[post_ix]) } else { 0x151c28u32 }
     let well = if m.prefs.ambient {
         ui.Color.from_rgb(hex, 0.9)
     } else {
@@ -382,13 +382,13 @@ pub fn portal(m: app.Model, mut v: ui.View<app.Msg>, key: str, slot: u32, height
     }
 }
 
-priv fn tile_box(m: app.Model, mut v: ui.View<app.Msg>, key: str, post_ix: u64, height: f32, mode: u8, w: ui.Sizing) {
+priv fn tile_box(m: saves.app.Model, mut v: ui.View<saves.app.Msg>, key: str, post_ix: u64, height: f32, mode: u8, w: ui.Sizing) {
     if post_ix >= m.posts.len() { return }
     let p = m.posts[post_ix]
     let light = m.prefs.theme == 1u8
     let reduced = m.prefs.motion == 1u8
     let selected = m.selected.contains(p.id)
-    let hex = ranking.ambient_hex(p)
+    let hex = saves.core.ranking.ambient_hex(p)
     let card = if selected {
         v.style(ui.Style {
             bg: .Some(theme.wash_color(hex, light))
@@ -417,14 +417,14 @@ priv fn tile_box(m: app.Model, mut v: ui.View<app.Msg>, key: str, post_ix: u64, 
     let handle_st = theme.mono_style(mut v, light, 11.0)
     let cap_st = theme.body_style(mut v, light, 13.0)
     let meta_st = theme.mono_style(mut v, light, 11.0)
-    let (dbg, dfg) = theme.disc_tone(light, core.hash_str(p.author_username))
+    let (dbg, dfg) = theme.disc_tone(light, saves.core.hash_str(p.author_username))
     let display_name = if p.author_name.is_empty() { "@${p.author_username}" } else { p.author_name }
-    let handle_text = if p.author_username.is_empty() { core.platform_label(p.platform) } else { "@${p.author_username}" }
-    let dur_s = core.duration(p)
+    let handle_text = if p.author_username.is_empty() { saves.core.platform_label(p.platform) } else { "@${p.author_username}" }
+    let dur_s = saves.core.duration(p)
     let msg = match mode {
-        0u8 => app.Msg.OpenPost(post_ix)
-        1u8 => app.Msg.OpenViewer(post_ix)
-        _ => app.Msg.SelectPost(post_ix),
+        0u8 => saves.app.Msg.OpenPost(post_ix)
+        1u8 => saves.app.Msg.OpenViewer(post_ix)
+        _ => saves.app.Msg.SelectPost(post_ix),
     }
     v.col("tile-$key", ui.Box { style: card, gap: 8.0, w }) { mut v =>
         v.on_click(move msg)
@@ -443,9 +443,9 @@ priv fn tile_box(m: app.Model, mut v: ui.View<app.Msg>, key: str, post_ix: u64, 
             v.text("tile-caption-$key", p.text, cap_st)
             v.row("tile-meta-$key", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
                 kind_badge(m, mut v, "tile-kind-$key", p)
-                if dur_s > 0.0 { v.text("tile-dur-$key", core.duration_label(dur_s), meta_st) }
+                if dur_s > 0.0 { v.text("tile-dur-$key", saves.core.duration_label(dur_s), meta_st) }
                 v.space()
-                v.text("tile-likes-$key", "${core.compact_count(p.metrics.likes)} likes", meta_st)
+                v.text("tile-likes-$key", "${saves.core.compact_count(p.metrics.likes)} likes", meta_st)
             }
         }
     }
@@ -453,16 +453,16 @@ priv fn tile_box(m: app.Model, mut v: ui.View<app.Msg>, key: str, post_ix: u64, 
 
 /// One post tile for rails (fixed width).
 /// `mode`: 0 = open in Watch, 1 = open in Viewer, 2 = toggle selection.
-pub fn tile(m: app.Model, mut v: ui.View<app.Msg>, key: str, post_ix: u64, height: f32, mode: u8) {
+pub fn tile(m: saves.app.Model, mut v: ui.View<saves.app.Msg>, key: str, post_ix: u64, height: f32, mode: u8) {
     tile_box(m, mut v, key, post_ix, height, mode, .Fixed { pt: 232.0 })
 }
 
 /// One post tile for grids (fills its grid cell).
-pub fn grid_tile(m: app.Model, mut v: ui.View<app.Msg>, key: str, post_ix: u64, height: f32, mode: u8) {
+pub fn grid_tile(m: saves.app.Model, mut v: ui.View<saves.app.Msg>, key: str, post_ix: u64, height: f32, mode: u8) {
     tile_box(m, mut v, key, post_ix, height, mode, .Fill)
 }
 
-pub fn rail(m: app.Model, mut v: ui.View<app.Msg>, title: str, subtitle: str, indices: Vec<u64>, max_items: u64) {
+pub fn rail(m: saves.app.Model, mut v: ui.View<saves.app.Msg>, title: str, subtitle: str, indices: Vec<u64>, max_items: u64) {
     if indices.is_empty() { return }
     section_header(m, mut v, title, subtitle)
     v.scroll("rail-scroll-$title", ui.Box { pad: ui.Insets.xy(2.0, 4.0) }) { mut v =>

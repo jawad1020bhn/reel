@@ -10,9 +10,9 @@ pub struct PortalRef {
 }
 
 /// Map a `v.surface` slot id to the post and media index it displays.
-pub fn portal_for(m: app.Model, slot: u32) -> PortalRef {
-    if slot == widgets.SLOT_WATCH {
-        match app.current_post(m) {
+pub fn portal_for(m: saves.app.Model, slot: u32) -> PortalRef {
+    if slot == saves.ui.widgets.SLOT_WATCH {
+        match saves.app.current_post(m) {
             .Some(post_ix) => {
                 let p = m.posts[post_ix]
                 let at = if m.media_ix < p.media.len() { m.media_ix } else { 0u64 }
@@ -21,7 +21,7 @@ pub fn portal_for(m: app.Model, slot: u32) -> PortalRef {
             .None => return PortalRef {},
         }
     }
-    if slot == widgets.SLOT_VIEWER {
+    if slot == saves.ui.widgets.SLOT_VIEWER {
         if m.route is .Viewer && m.viewer_post < m.posts.len() {
             let p = m.posts[m.viewer_post]
             let at = if m.viewer_media < p.media.len() { m.viewer_media } else { 0u64 }
@@ -29,13 +29,13 @@ pub fn portal_for(m: app.Model, slot: u32) -> PortalRef {
         }
         return PortalRef {}
     }
-    if slot == widgets.SLOT_HERO && m.route is .Discover {
+    if slot == saves.ui.widgets.SLOT_HERO && m.route is .Discover {
         for i in 0..m.visible.len() {
             let post_ix = m.visible[i]
             let p = m.posts[post_ix]
-            if !core.has_media(p) { continue }
+            if !saves.core.has_media(p) { continue }
             if !m.seen.contains(p.id) {
-                return PortalRef { post_ix, media_ix: 0u64, valid: true, is_video: core.has_video(p) }
+                return PortalRef { post_ix, media_ix: 0u64, valid: true, is_video: saves.core.has_video(p) }
             }
         }
         if !m.visible.is_empty() {
@@ -47,55 +47,55 @@ pub fn portal_for(m: app.Model, slot: u32) -> PortalRef {
         let post_ix = (slot - 1000u32).to_u64()
         if post_ix < m.posts.len() {
             let p = m.posts[post_ix]
-            return PortalRef { post_ix, media_ix: 0u64, valid: core.has_media(p), is_video: false }
+            return PortalRef { post_ix, media_ix: 0u64, valid: saves.core.has_media(p), is_video: false }
         }
     }
     PortalRef {}
 }
 
 /// Root view: void chrome + routed screen + floating dock + palette overlay.
-pub fn draw(s: app.Model, mut v: ui.View<app.Msg>) {
+pub fn draw(s: saves.app.Model, mut v: ui.View<saves.app.Msg>) {
     let light = s.prefs.theme == 1u8
     let back = v.style(ui.Style {
-        bg: .Some(theme.void_color(light))
-        color: .Some(theme.fg_color(light))
+        bg: .Some(saves.ui.theme.void_color(light))
+        color: .Some(saves.ui.theme.fg_color(light))
         transition: .Snap
     })
-    let bar = v.style(ui.Style { bg: .Some(theme.void_color(light)), transition: .Snap })
+    let bar = v.style(ui.Style { bg: .Some(saves.ui.theme.void_color(light)), transition: .Snap })
     v.stack("root-stack", ui.Box { w: .Fill, h: .Fill, style: back }) { mut v =>
-        v.key(.Char { ch: 47u32 }, ui.Mods {}, app.Msg.PaletteOpen)
-        v.key(.Escape, ui.Mods {}, app.Msg.Back)
+        v.key(.Char { ch: 47u32 }, ui.Mods {}, saves.app.Msg.PaletteOpen)
+        v.key(.Escape, ui.Mods {}, saves.app.Msg.Back)
         v.col("shell", ui.Box { w: .Fill, h: .Fill, gap: 0.0 }) { mut v =>
-            v.row("top-bar", ui.Box { style: bar }) { mut v => widgets.top_bar(s, mut v) }
+            v.row("top-bar", ui.Box { style: bar }) { mut v => saves.ui.widgets.top_bar(s, mut v) }
             v.col("outlet", ui.Box { w: .Fill, h: .Fill }) { mut v =>
                 match s.route {
-                    .Discover => screens.discover(s, mut v)
-                    .Watch => screens.watch(s, mut v)
-                    .Library => screens.library(s, mut v)
-                    .Collections => screens.collections(s, mut v)
-                    .Creators => screens.creators(s, mut v)
-                    .Insights => screens.insights(s, mut v)
-                    .History => screens.history(s, mut v)
-                    .Import => screens.import_screen(s, mut v)
-                    .Settings => screens.settings(s, mut v)
-                    .Unreachable => screens.unreachable(s, mut v)
-                    .Viewer => screens.viewer(s, mut v)
+                    .Discover => saves.features.screens.discover(s, mut v)
+                    .Watch => saves.features.screens.watch(s, mut v)
+                    .Library => saves.features.screens.library(s, mut v)
+                    .Collections => saves.features.screens.collections(s, mut v)
+                    .Creators => saves.features.screens.creators(s, mut v)
+                    .Insights => saves.features.screens.insights(s, mut v)
+                    .History => saves.features.screens.history(s, mut v)
+                    .Import => saves.features.screens.import_screen(s, mut v)
+                    .Settings => saves.features.screens.settings(s, mut v)
+                    .Unreachable => saves.features.screens.unreachable(s, mut v)
+                    .Viewer => saves.features.screens.viewer(s, mut v)
                 }
             }
-            if !(s.route is .Viewer) && !s.palette_open { widgets.dock(s, mut v) }
+            if !(s.route is .Viewer) && !s.palette_open { saves.ui.widgets.dock(s, mut v) }
         }
-        if s.palette_open { screens.palette(s, mut v) }
+        if s.palette_open { saves.features.screens.palette(s, mut v) }
     }
 }
 
-pub fn on(mut s: app.Model, move msg: app.Msg, move cmds: ui.Cmds<app.Msg>) -> ui.Cmds<app.Msg> {
-    app.on(mut s, move msg, move cmds)
+pub fn on(mut s: saves.app.Model, move msg: saves.app.Msg, move cmds: ui.Cmds<saves.app.Msg>) -> ui.Cmds<saves.app.Msg> {
+    saves.app.on(mut s, move msg, move cmds)
 }
 
 /// Native desktop entry (`blood run saves.main`), useful for checking the view
 /// without a browser. The shipped target is the WebAssembly `saves.frame` build.
 pub fn main() -> u8 {
     provide { ui.WindowHost } {
-        ui.run("saves", 1100.0, 760.0, app.Model {}, draw, on)
+        ui.run("saves", 1100.0, 760.0, saves.app.Model {}, draw, on)
     }
 }

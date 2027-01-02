@@ -3,7 +3,7 @@ namespace saves.app
 
 priv fn mark_watched(mut m: Model, post_id: str) {
     m.seen.insert(post_id.clone(), m.now_ms.to_u64())
-    let entry = core.HistoryEntry { post_id: post_id.clone(), at_ms: m.now_ms, dwell_s: 0.0 }
+    let entry = saves.core.HistoryEntry { post_id: post_id.clone(), at_ms: m.now_ms, dwell_s: 0.0 }
     if !m.history.is_empty() && m.history[m.history.len() - 1u64].post_id == post_id {
         entry.dwell_s = m.history[m.history.len() - 1u64].dwell_s
         m.history = m.history.slice(0u64, m.history.len() - 1u64)
@@ -47,12 +47,12 @@ pub fn on(mut m: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
         .PaletteOpen => {
             m.palette_open = true
             m.palette_query = ""
-            m.palette_hits = ranking.palette_results(m.posts, "", context(m), 12u64)
+            m.palette_hits = saves.core.ranking.palette_results(m.posts, "", context(m), 12u64)
         },
         .PaletteClose => m.palette_open = false,
         .PaletteInput(text) => {
             m.palette_query = text
-            m.palette_hits = ranking.palette_results(m.posts, m.palette_query, context(m), 12u64)
+            m.palette_hits = saves.core.ranking.palette_results(m.posts, m.palette_query, context(m), 12u64)
         },
         .PalettePick(rank) => {
             m.palette_open = false
@@ -71,12 +71,12 @@ pub fn on(mut m: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
         .SetState(state) => { m.spec.state = state; m.needs_recompute = true },
         .SetSort(sort) => { m.spec.sort = sort; m.needs_recompute = true },
         .FilterCreator(creator) => {
-            m.spec.creator = core.clean_handle(creator)
+            m.spec.creator = saves.core.clean_handle(creator)
             m.route = .Library
             m.needs_recompute = true
         },
         .ClearFilters => {
-            m.spec = core.QuerySpec { q: m.search_draft.to_owned(), ..core.QuerySpec {} }
+            m.spec = saves.core.QuerySpec { q: m.search_draft.to_owned(), ..core.QuerySpec {} }
             m.active_collection = ""
             m.needs_recompute = true
         },
@@ -122,7 +122,7 @@ pub fn on(mut m: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
         .SetProgress(v) => {
             match current_post(m) {
                 .Some(post_ix) => {
-                m.progress.insert(m.posts[post_ix].id.clone(), core.clamp01(v.to_f64()))
+                m.progress.insert(m.posts[post_ix].id.clone(), saves.core.clamp01(v.to_f64()))
                 },
                 .None => (),
             }
@@ -182,11 +182,11 @@ pub fn on(mut m: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
         .NewCollection(name) => {
             let title = name.trim()
             if !title.is_empty() {
-                let id = "c-${m.collections.len()}-${core.hash_str(title)}"
+                let id = "c-${m.collections.len()}-${saves.core.hash_str(title)}"
                 let exists: bool = false
-                for c in m.collections { if core.lower(c.name) == core.lower(title) { exists = true } }
+                for c in m.collections { if saves.core.lower(c.name) == saves.core.lower(title) { exists = true } }
                 if !exists {
-                    m.collections.push(core.Collection { id: id.clone(), name: title.to_owned(), ..core.Collection {} })
+                    m.collections.push(saves.core.Collection { id: id.clone(), name: title.to_owned(), ..core.Collection {} })
                     m.active_collection = id
                     m.collection_draft = ""
                     m.status = "Created collection"
@@ -229,8 +229,8 @@ pub fn on(mut m: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
         .ToggleExcluded(post_ix) => {
             if post_ix < m.posts.len() {
                 let id = m.posts[post_ix].id.clone()
-                let v = if m.excluded.contains(id) { policy.Verdict.Alive } else { policy.Verdict.Dead }
-                m.verdicts.insert(id.clone(), policy.verdict_code(v))
+                let v = if m.excluded.contains(id) { saves.core.policy.Verdict.Alive } else { saves.core.policy.Verdict.Dead }
+                m.verdicts.insert(id.clone(), saves.core.policy.verdict_code(v))
                 if v is .Dead {
                     m.excluded.insert(move id)
                 } else {
