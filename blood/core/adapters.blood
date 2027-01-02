@@ -46,6 +46,17 @@ priv fn field_str(c: std.json.Cursor, key: str) -> str fails { std.json.Bad } {
     c.str_or(key, "")?
 }
 
+/// `get_field` that never throws: absent, null, or unreadable fields become a
+/// null-kind cursor, so callers can gate on `kind()` instead of failing the
+/// whole parse on present-but-null values (e.g. `"quoted_tweet": null`).
+priv fn opt_field(c: std.json.Cursor, key: str) -> std.json.Cursor {
+    let got = c.get_field(key) catch { _ => return std.json.Cursor.new("null") }
+    match got {
+        .Some(v) => v,
+        .None => std.json.Cursor.new("null"),
+    }
+}
+
 fn finish_post(move p: saves.core.Post) -> saves.core.Post {
     p.text = saves.core.clean_text(p.text)
     p.author_username = saves.core.clean_handle(p.author_username)
@@ -61,7 +72,8 @@ pub fn parse_x_export(text: str) -> Vec<saves.core.Post> fails { std.json.Bad } 
     let posts: Vec<saves.core.Post> = []
     loop {
         let .Some(item) = list.next_elem()? else { break }
-        posts.push(finish_post(parse_x_bookmark(item, posts.len())?))
+        let parsed = parse_x_bookmark(item, posts.len()) catch { _ => continue }
+        posts.push(finish_post(parsed))
     }
     posts
 }
@@ -73,7 +85,8 @@ pub fn parse_reddit_export(text: str) -> Vec<saves.core.Post> fails { std.json.B
     let posts: Vec<saves.core.Post> = []
     loop {
         let .Some(item) = list.next_elem()? else { break }
-        posts.push(finish_post(parse_reddit_post(item, posts.len())?))
+        let parsed = parse_reddit_post(item, posts.len()) catch { _ => continue }
+        posts.push(finish_post(parsed))
     }
     posts
 }
@@ -96,7 +109,8 @@ pub fn parse_generic_export(text: str) -> Vec<saves.core.Post> fails { std.json.
     loop {
         let .Some(item) = list.next_elem()? else { break }
         if !(item.kind()? is .Object) { continue }
-        posts.push(finish_post(parse_generic_post(item, posts.len())?))
+        let parsed = parse_generic_post(item, posts.len()) catch { _ => continue }
+        posts.push(finish_post(parsed))
     }
     posts
 }
@@ -134,29 +148,33 @@ fn parse_x_bookmark(c: std.json.Cursor, order: u64) -> saves.core.Post fails { s
     if p.url.is_empty() && !p.id.is_empty() {
         p.url = "https://x.com/${p.author_username}/status/${p.id}"
     }
-    match c.get_field("raw")? {
-        .Some(raw) => match raw.get_field("legacy")? {
-            .Some(legacy) => {
+    let raw = opt_field(c, "raw")
+    match raw.kind()? {
+        .Object => match opt_field(raw, "legacy").kind()? {
+            .Object => {
+                let legacy = opt_field(raw, "legacy")
                 p.metrics.bookmarks = legacy.u64_or("bookmark_count", 0u64)?
                 if p.lang.is_empty() { p.lang = legacy.str_or("lang", "")? }
                 p.sensitive = legacy.bool_or("possibly_sensitive", false)?
             },
-            .None => (),
+            _ => (),
         },
-        .None => (),
+        _ => (),
     }
-    match c.get_field("quoted_tweet")? {
-        .Some(quoted) => p.quoted_text = quoted.str_or("text", "")?,
-        .None => (),
+    let quoted = opt_field(c, "quoted_tweet")
+    match quoted.kind()? {
+        .Object => p.quoted_text = quoted.str_or("text", "")?,
+        _ => (),
     }
-    match c.get_field("media_items")? {
-        .Some(items) => {
-            let items = items
+    let media_items = opt_field(c, "media_items")
+    match media_items.kind()? {
+        .Array => {
+            let items = media_items
             loop {
             let .Some(m) = items.next_elem()? else { break }
             p.media.push(parse_x_media(m, p.id, p.media.len())?)
         } },
-        .None => (),
+        _ => (),
     }
     p
 }
@@ -190,9 +208,10 @@ fn parse_x_media(c: std.json.Cursor, post_id: str, ix: u64) -> saves.core.Media 
     }
     let mp4 = field_str(c, "mp4")?
     if !mp4.is_empty() { m.sources.push(saves.core.MediaSource { url: mp4, bitrate: 0u64 }) }
-    match c.get_field("mp4_variants")? {
-        .Some(variants) => {
-            let variants = variants
+    let variants_list = opt_field(c, "mp4_variants")
+    match variants_list.kind()? {
+        .Array => {
+            let variants = variants_list
             loop {
             let .Some(v) = variants.next_elem()? else { break }
             let u = field_str(v, "url")?
@@ -200,7 +219,7 @@ fn parse_x_media(c: std.json.Cursor, post_id: str, ix: u64) -> saves.core.Media 
                 m.sources.push(saves.core.MediaSource { url: u, bitrate: v.u64_or("bitrate", 0u64)? })
             }
         } },
-        .None => (),
+        _ => (),
     }
     m
 }
@@ -230,9 +249,10 @@ fn parse_reddit_post(c: std.json.Cursor, order: u64) -> saves.core.Post fails { 
     p.metrics.likes = c.u64_or("score", 0u64)?
     p.metrics.replies = c.u64_or("comments", 0u64)?
     p.sensitive = c.bool_or("nsfw", false)?
-    match c.get_field("media")? {
-        .Some(media) => {
-            let media = media
+    let media_list = opt_field(c, "media")
+    match media_list.kind()? {
+        .Array => {
+            let media = media_list
             loop {
             let .Some(item) = media.next_elem()? else { break }
             let u = field_str(item, "url")?
@@ -257,7 +277,7 @@ fn parse_reddit_post(c: std.json.Cursor, order: u64) -> saves.core.Post fails { 
             m.sources.push(saves.core.MediaSource { url: u, bitrate: 0u64 })
             p.media.push(m)
         } },
-        .None => (),
+        _ => (),
     }
     if p.media.is_empty() {
         let u = field_str(c, "url")?

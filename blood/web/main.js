@@ -19,7 +19,9 @@ const SNAP_CAP0 = 1 << 21 // 2 MiB, grown on demand
 const bootEl = document.getElementById('boot')
 const fatalEl = document.getElementById('fatal')
 const portalsEl = document.getElementById('portals')
-const setBoot = text => { if (bootEl) bootEl.textContent = text }
+let bootStage = 'Starting…'
+let bootDone = false
+const setBoot = text => { bootStage = text; if (bootEl) bootEl.textContent = text }
 const showFatal = err => {
   console.error(err)
   if (bootEl) { bootEl.hidden = true }
@@ -465,7 +467,13 @@ function installDropImport() {
 // Boot.
 // ---------------------------------------------------------------------------
 async function boot() {
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    navigator.serviceWorker.register(new URL('sw.js', import.meta.url)).catch(() => {})
+  }
   if (!(await deploymentGate())) return
+  const watchdog = setTimeout(() => {
+    if (!bootDone) showFatal(Error(`The app did not start within 20 seconds (stuck at “${bootStage}”). Hard-refresh once (Ctrl+Shift+R) to clear the cached shell, and try a current Chrome/Edge with WebGPU enabled.`))
+  }, 20000)
   setBoot('Loading library…')
   const files = await prefetchLibrary()
   let loadedPosts = 0
@@ -497,21 +505,23 @@ async function boot() {
     throw Error('surface.wasm is not deployed yet — build the Blood app (blood/web/build.sh) so the deployment contains it.')
   }
   setBoot('Starting renderer…')
-  await mount(root, {
-    wasm: wasmUrl,
-    open,
-    captureScroll: true,
-    backend: 'auto',
-    onError: showFatal,
-  })
+  await Promise.race([
+    mount(root, {
+      wasm: wasmUrl,
+      open,
+      captureScroll: true,
+      backend: 'auto',
+      onError: showFatal,
+    }),
+    new Promise((_, reject) => setTimeout(() => reject(Error('Renderer did not start within 20 seconds — WebGPU may be unavailable or blocked in this browser. Try a current Chrome/Edge.')), 20000)),
+  ])
+  bootDone = true
+  clearTimeout(watchdog)
   setBoot(files.length ? `${loadedPosts} posts loaded` : 'No library files found — open Import for help')
   setInterval(saveSnapshot, 4000)
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveSnapshot() })
   addEventListener('pagehide', saveSnapshot)
   installDropImport()
-  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-    navigator.serviceWorker.register(new URL('sw.js', import.meta.url)).catch(() => {})
-  }
 }
 
 boot().catch(showFatal)
