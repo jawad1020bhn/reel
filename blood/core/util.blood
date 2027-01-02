@@ -31,7 +31,7 @@ pub fn clean_text(s: str) -> str {
 /// Trim leading `@` from a handle and lowercase it for comparisons.
 pub fn clean_handle(s: str) -> str {
     let t = s.trim()
-    let body = if t.starts_with("@") { t[1..t.len()] } else { t }
+    let body = if t.starts_with("@") { t[1..t.len()].clone() } else { t.clone() }
     lower(body)
 }
 

@@ -254,7 +254,7 @@ priv fn chip_label(group: str, opt: str) -> str {
             "carousel" => "Carousel"
             "gif" => "GIF"
             "text" => "Text"
-            _ => opt,
+            _ => opt.clone(),
         }
     } else if group == "state" {
         match opt {
@@ -265,7 +265,7 @@ priv fn chip_label(group: str, opt: str) -> str {
             "progress" => "In progress"
             "hidden" => "Hidden"
             "unreachable" => "Unreachable"
-            _ => opt,
+            _ => opt.clone(),
         }
     } else if group == "sort" {
         match opt {
@@ -279,10 +279,10 @@ priv fn chip_label(group: str, opt: str) -> str {
             "random" => "Random"
             "smart" => "Smart"
             "creator" => "Creator"
-            _ => opt,
+            _ => opt.clone(),
         }
     } else {
-        opt
+        opt.clone()
     }
 }
 
