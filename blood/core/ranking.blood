@@ -11,13 +11,13 @@ pub struct Rail {
 /// the same filter and sort rules as Library and Watch.
 pub fn rails() -> Vec<Rail> {
     [
-        Rail { title: "Fresh drops", subtitle: "New to your library", spec: saves.core.QuerySpec { sort: "saved", limit: 18u64, ..QuerySpec {} } },
-        Rail { title: "Shorts", subtitle: "Loopable clips under three minutes", spec: saves.core.QuerySpec { kind: "short", sort: "smart", limit: 16u64, ..QuerySpec {} } },
-        Rail { title: "Photos", subtitle: "Still frames worth keeping", spec: saves.core.QuerySpec { kind: "photo", sort: "likes", limit: 16u64, ..QuerySpec {} } },
-        Rail { title: "Carousels", subtitle: "Swipe through the set", spec: saves.core.QuerySpec { kind: "carousel", sort: "saved", limit: 16u64, ..QuerySpec {} } },
-        Rail { title: "Most liked", subtitle: "The crowd agrees", spec: saves.core.QuerySpec { sort: "likes", limit: 16u64, ..QuerySpec {} } },
-        Rail { title: "Unseen picks", subtitle: "Still waiting for you", spec: saves.core.QuerySpec { state: "unseen", sort: "smart", limit: 16u64, ..QuerySpec {} } },
-        Rail { title: "Starred", subtitle: "Your keepsakes", spec: saves.core.QuerySpec { state: "starred", sort: "saved", limit: 16u64, ..QuerySpec {} } },
+        Rail { title: "Fresh drops", subtitle: "New to your library", spec: saves.core.QuerySpec { sort: "saved", limit: 18u64, ..saves.core.QuerySpec {} } },
+        Rail { title: "Shorts", subtitle: "Loopable clips under three minutes", spec: saves.core.QuerySpec { kind: "short", sort: "smart", limit: 16u64, ..saves.core.QuerySpec {} } },
+        Rail { title: "Photos", subtitle: "Still frames worth keeping", spec: saves.core.QuerySpec { kind: "photo", sort: "likes", limit: 16u64, ..saves.core.QuerySpec {} } },
+        Rail { title: "Carousels", subtitle: "Swipe through the set", spec: saves.core.QuerySpec { kind: "carousel", sort: "saved", limit: 16u64, ..saves.core.QuerySpec {} } },
+        Rail { title: "Most liked", subtitle: "The crowd agrees", spec: saves.core.QuerySpec { sort: "likes", limit: 16u64, ..saves.core.QuerySpec {} } },
+        Rail { title: "Unseen picks", subtitle: "Still waiting for you", spec: saves.core.QuerySpec { state: "unseen", sort: "smart", limit: 16u64, ..saves.core.QuerySpec {} } },
+        Rail { title: "Starred", subtitle: "Your keepsakes", spec: saves.core.QuerySpec { state: "starred", sort: "saved", limit: 16u64, ..saves.core.QuerySpec {} } },
     ]
 }
 

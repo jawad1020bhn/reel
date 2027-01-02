@@ -123,7 +123,7 @@ fn parse_x_bookmark(c: std.json.Cursor, order: u64) -> saves.core.Post fails { s
             .None => false,
         },
         reposted_by: field_str(c, "retweeted_by_username"),
-        ..Post {}
+        ..saves.core.Post {}
     }
     p.metrics.likes = c.u64_or("like_count_at_capture", 0u64)
     p.metrics.reposts = c.u64_or("retweet_count_at_capture", 0u64)
@@ -219,7 +219,7 @@ fn parse_reddit_post(c: std.json.Cursor, order: u64) -> saves.core.Post fails { 
         author_avatar: ""
         source: c.str_or("source", "reddit-saved")
         platform: .Reddit
-        ..Post {}
+        ..saves.core.Post {}
     }
     p.metrics.likes = c.u64_or("score", 0u64)
     p.metrics.replies = c.u64_or("comments", 0u64)
@@ -244,7 +244,7 @@ fn parse_reddit_post(c: std.json.Cursor, order: u64) -> saves.core.Post fails { 
                 height: item.u64_or("height", 0u64)
                 aspect: item.f64_or("aspect", 1.0)
                 duration_s: item.f64_or("duration", 0.0),
-                ..Media {}
+                ..saves.core.Media {}
             }
             m.sources.push(saves.core.MediaSource { url: u, bitrate: 0u64 })
             p.media.push(m)
@@ -261,7 +261,7 @@ fn parse_reddit_post(c: std.json.Cursor, order: u64) -> saves.core.Post fails { 
                 kind: .Photo
                 thumb: u.clone()
                 poster: u.clone(),
-                ..Media {}
+                ..saves.core.Media {}
             }
             m.sources.push(saves.core.MediaSource { url: u, bitrate: 0u64 })
             p.media.push(m)
@@ -284,7 +284,7 @@ fn parse_generic_post(c: std.json.Cursor, order: u64) -> saves.core.Post fails {
         author_username: c.str_or("author", c.str_or("creator", "unknown"))
         author_name: c.str_or("author_name", c.str_or("author", "unknown"))
         source: c.str_or("source", "imported")
-        ..Post {}
+        ..saves.core.Post {}
     }
     let image = c.str_or("image", c.str_or("thumbnail", ""))
     let video = c.str_or("video", "")
@@ -298,7 +298,7 @@ fn parse_generic_post(c: std.json.Cursor, order: u64) -> saves.core.Post fails {
             kind
             thumb: if image.is_empty() { media_url.clone() } else { image.clone() }
             poster: image,
-            ..Media {}
+            ..saves.core.Media {}
         }
         m.sources.push(saves.core.MediaSource { url: media_url, bitrate: 0u64 })
         p.media.push(m)
