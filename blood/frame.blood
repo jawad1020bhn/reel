@@ -144,10 +144,10 @@ priv fn ingest(mut model: app.Model, text: [u8], format: u8) -> u64 {
         1u8 => adapters.parse_reddit_export(src) catch { _ => return 0u64 }
         _ => adapters.parse_generic_export(src) catch { _ => return 0u64 },
     }
-    model.posts = adapters.merge_posts(model.posts, parsed)
+    model.posts = adapters.merge_posts(move model.posts, parsed)
     model.imported_files += 1u64
     model.needs_recompute = true
-    app.recompute(model)
+    app.recompute(mut model)
     model.posts.len()
 }
 
@@ -185,7 +185,7 @@ pub fn restore_state(handle: u64, text: [u8]) -> bool {
     defer { std.hot.box_put<Runtime>(handle, move rt) }
     let src = std.text.from_utf8(text.to_vec()) catch { _ => return false }
     let ok = app.restore(mut rt.model, src)
-    if ok { app.recompute(rt.model) }
+    if ok { app.recompute(mut rt.model) }
     ok
 }
 

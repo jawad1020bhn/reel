@@ -21,7 +21,7 @@ priv fn set_watch_at(mut m: Model, ix: u64) {
     m.watch_ix = at
     m.media_ix = 0u64
     let post_ix = m.visible[at]
-    mark_watched(m, m.posts[post_ix].id.clone())
+    mark_watched(mut m, m.posts[post_ix].id.clone())
     m.playing = m.prefs.autoplay
 }
 
@@ -33,16 +33,10 @@ priv fn toggle_in_set(move s: Set<str>, move id: str) -> Set<str> {
 pub fn on(mut m: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
     match msg {
         .Nav(dest) => {
-            if dest is .Watch && m.needs_recompute { recompute(m) }
-            if dest is .Palette {
-                m.palette_open = true
-                m.palette_query = ""
-                m.palette_hits = ranking.palette_results(m.posts, "", context(m), 12u64)
-            } else {
-                m.palette_open = false
-            }
-            if dest is .Library && m.needs_recompute { recompute(m) }
-            if !(dest is .Viewer || dest is .Palette) { m.back_route = m.route }
+            if dest is .Watch && m.needs_recompute { recompute(mut m) }
+            m.palette_open = false
+            if dest is .Library && m.needs_recompute { recompute(mut m) }
+            if !(dest is .Viewer) { m.back_route = m.route }
             m.route = dest
         },
         .Back => {
@@ -69,10 +63,10 @@ pub fn on(mut m: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
                     if m.visible[i] == target { at = i }
                 }
                 m.route = .Watch
-                set_watch_at(m, at)
+                set_watch_at(mut m, at)
             }
         },
-        .Search(text) => apply_search(m, text),
+        .Search(text) => apply_search(mut m, move text),
         .SetKind(kind) => { m.spec.kind = kind; m.needs_recompute = true },
         .SetState(state) => { m.spec.state = state; m.needs_recompute = true },
         .SetSort(sort) => { m.spec.sort = sort; m.needs_recompute = true },
@@ -82,7 +76,7 @@ pub fn on(mut m: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
             m.needs_recompute = true
         },
         .ClearFilters => {
-            m.spec = core.QuerySpec { q: m.search_draft, ..core.QuerySpec {} }
+            m.spec = core.QuerySpec { q: m.search_draft.to_owned(), ..core.QuerySpec {} }
             m.active_collection = ""
             m.needs_recompute = true
         },
@@ -90,7 +84,7 @@ pub fn on(mut m: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
             m.route = .Watch
             let mut at: u64 = 0
             for i in 0..m.visible.len() { if m.visible[i] == post_ix { at = i } }
-            set_watch_at(m, at)
+            set_watch_at(mut m, at)
         },
         .OpenViewer(post_ix) => {
             m.back_route = m.route
@@ -103,16 +97,16 @@ pub fn on(mut m: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
         .WatchNext => {
             if !m.visible.is_empty() {
                 let next = if m.watch_ix + 1u64 < m.visible.len() { m.watch_ix + 1u64 } else { 0u64 }
-                set_watch_at(m, next)
+                set_watch_at(mut m, next)
             }
         },
         .WatchPrev => {
             if !m.visible.is_empty() {
                 let prev = if m.watch_ix > 0u64 { m.watch_ix - 1u64 } else { m.visible.len() - 1u64 }
-                set_watch_at(m, prev)
+                set_watch_at(mut m, prev)
             }
         },
-        .WatchSelect(ix) => set_watch_at(m, ix),
+        .WatchSelect(ix) => set_watch_at(mut m, ix),
         .WatchMedia(ix) => {
             match current_post(m) {
                 .Some(post_ix) => {
@@ -192,7 +186,7 @@ pub fn on(mut m: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
                 let mut exists: bool = false
                 for c in m.collections { if core.lower(c.name) == core.lower(title) { exists = true } }
                 if !exists {
-                    m.collections.push(core.Collection { id: id.clone(), name: title, ..core.Collection {} })
+                    m.collections.push(core.Collection { id: id.clone(), name: title.to_owned(), ..core.Collection {} })
                     m.active_collection = id
                     m.collection_draft = ""
                     m.status = "Created collection"
@@ -200,22 +194,22 @@ pub fn on(mut m: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
             }
         },
         .OpenCollection(name) => {
+            m.spec.collection = name.clone()
             m.active_collection = name
-            m.spec.collection = name
             m.spec.state = "all"
             m.needs_recompute = true
             m.route = .Library
         },
-        .CloseCollection => set_collection_filter(m, ""),
+        .CloseCollection => set_collection_filter(mut m, ""),
         .ToggleCollection(post_ix) => {
             if post_ix < m.posts.len() && !m.active_collection.is_empty() {
                 let id = m.posts[post_ix].id.clone()
                 for i in 0..m.collections.len() {
                     if m.collections[i].id == m.active_collection {
-                        let mut c = m.collections[i]
+                        let mut c = m.collections[i].to_owned()
                         if c.posts.contains(id) {
                             let mut next: Vec<str> = []
-                            for p in c.posts { if p != id { next.push(p) } }
+                            for p in c.posts { if p != id { next.push(p.to_owned()) } }
                             c.posts = next
                         } else {
                             c.posts.push(move id)
@@ -266,7 +260,7 @@ pub fn on(mut m: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
         .Noop => (),
     }
     if m.needs_recompute && !(m.route is .Watch && m.palette_open) {
-        recompute(m)
+        recompute(mut m)
     }
     move cmds
 }

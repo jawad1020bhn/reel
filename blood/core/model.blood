@@ -19,7 +19,7 @@ pub struct MediaSource {
     pub bitrate: u64 = 0,
 }
 
-@derive(Copy, Eq)
+@derive(Eq)
 pub struct Media {
     pub id: str = ""
     pub post_id: str = ""
@@ -122,7 +122,7 @@ pub fn best_source(m: Media) -> str {
     for s in m.sources {
         if s.bitrate >= rate && !s.url.is_empty() {
             rate = s.bitrate
-            best = s.url
+            best = s.url.to_owned()
         }
     }
     best
@@ -131,7 +131,7 @@ pub fn best_source(m: Media) -> str {
 pub fn has_media(p: Post) -> bool { !p.media.is_empty() }
 pub fn is_carousel(p: Post) -> bool { p.media.len() > 1u64 }
 pub fn primary(p: Post) -> Option<Media> {
-    if p.media.is_empty() { .None } else { .Some(p.media[0u64]) }
+    if p.media.is_empty() { .None } else { .Some(p.media[0u64].to_owned()) }
 }
 
 pub fn has_video(p: Post) -> bool {

@@ -47,10 +47,10 @@ pub fn library(m: app.Model, mut v: ui.View<app.Msg>) {
         pad: ui.Insets.xy(12.0, 8.0),
     })
     let bar = theme.raised_style(mut v, light, 14.0)
-    let mut col_name: str = m.active_collection
+    let mut col_name: str = m.active_collection.to_owned()
     if !m.active_collection.is_empty() {
         for c in m.collections {
-            if c.id == m.active_collection { col_name = c.name }
+            if c.id == m.active_collection { col_name = c.name.to_owned() }
         }
     }
     let ncols: u64 = if vw < 720.0 { 2u64 } else if vw < 1080.0 { 3u64 } else if compact { 5u64 } else { 4u64 }

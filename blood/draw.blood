@@ -62,7 +62,7 @@ pub fn draw(s: app.Model, mut v: ui.View<app.Msg>) {
     let bar = v.style(ui.Style { bg: .Some(theme.bg_color(light)) })
     let hair = v.style(ui.Style { bg: .Some(theme.line_color(light)) })
     v.stack("root-stack", ui.Box { w: .Fill, h: .Fill, style: back }) { mut v =>
-        v.key(.Char { ch: '/' }, ui.Mods {}, app.Msg.PaletteOpen)
+        v.key(.Char { ch: 47u32 }, ui.Mods {}, app.Msg.PaletteOpen)
         v.key(.Escape, ui.Mods {}, app.Msg.Back)
         v.col("shell", ui.Box { w: .Fill, h: .Fill, gap: 0.0 }) { mut v =>
             v.row("top-bar", ui.Box { style: bar }) { mut v => widgets.top_bar(s, mut v) }

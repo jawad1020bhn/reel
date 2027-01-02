@@ -77,23 +77,21 @@ pub struct Snapshot {
 }
 
 pub fn snapshot(m: Model) -> Snapshot {
-    let mut s = Snapshot { collections: m.collections, history: m.history, prefs: m.prefs }
+    let mut s = Snapshot { collections: m.collections.clone(), history: m.history.clone(), prefs: m.prefs }
     for id in m.stars.items_view() { s.stars.push(id.to_owned()) }
     for id in m.hidden.items_view() { s.hidden.push(id.to_owned()) }
     for id in m.excluded.items_view() { s.excluded.push(id.to_owned()) }
-    for id in m.seen.items_view() {
-        s.seen_ids.push(id.to_owned())
-        match m.seen.lookup(id.to_owned()) {
-            .Some(t) => s.seen_at.push(t),
-            .None => s.seen_at.push(0u64),
-        }
+    let seen_keys = m.seen.keys_view()
+    let seen_vals = m.seen.values_view()
+    for i in 0..seen_keys.len() {
+        s.seen_ids.push(seen_keys[i].to_owned())
+        s.seen_at.push(seen_vals[i])
     }
-    for id in m.progress.items_view() {
-        s.progress_ids.push(id.to_owned())
-        match m.progress.lookup(id.to_owned()) {
-            .Some(v) => s.progress_vals.push(v),
-            .None => s.progress_vals.push(0.0),
-        }
+    let prog_keys = m.progress.keys_view()
+    let prog_vals = m.progress.values_view()
+    for i in 0..prog_keys.len() {
+        s.progress_ids.push(prog_keys[i].to_owned())
+        s.progress_vals.push(prog_vals[i])
     }
     s
 }
@@ -105,16 +103,16 @@ pub fn restore(mut model: Model, text: str) -> bool {
     model.excluded = Set.new()
     model.seen = Map.new()
     model.progress = Map.new()
-    for id in snap.stars { model.stars.insert(move id) }
-    for id in snap.hidden { model.hidden.insert(move id) }
-    for id in snap.excluded { model.excluded.insert(move id) }
+    for id in snap.stars { model.stars.insert(id.to_owned()) }
+    for id in snap.hidden { model.hidden.insert(id.to_owned()) }
+    for id in snap.excluded { model.excluded.insert(id.to_owned()) }
     for i in 0..snap.seen_ids.len() {
         let at: u64 = if i < snap.seen_at.len() { snap.seen_at[i] } else { 0u64 }
-        model.seen.insert(snap.seen_ids[i], at)
+        model.seen.insert(snap.seen_ids[i].to_owned(), at)
     }
     for i in 0..snap.progress_ids.len() {
         let v: f64 = if i < snap.progress_vals.len() { snap.progress_vals[i] } else { 0.0 }
-        model.progress.insert(snap.progress_ids[i], v)
+        model.progress.insert(snap.progress_ids[i].to_owned(), v)
     }
     model.collections = snap.collections
     model.history = snap.history
@@ -157,14 +155,14 @@ pub fn current_post(m: Model) -> Option<u64> {
 
 /// Sync the search draft into the query spec, preserving other facets.
 pub fn apply_search(mut model: Model, move text: str) {
+    model.spec.q = text.trim().to_owned()
     model.search_draft = text
-    model.spec.q = text.trim()
     model.needs_recompute = true
 }
 
 /// Set a collection name for `query.matches` (the active collection filter).
 pub fn set_collection_filter(mut model: Model, move name: str) {
+    model.spec.collection = name.clone()
     model.active_collection = name
-    model.spec.collection = name
     model.needs_recompute = true
 }
