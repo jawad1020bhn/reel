@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>saves — Blood / Wasm build</title>
+<!--
+  Blood/WebAssembly build of saves. Unlike the original JS PWA this build is
+  fetched over http(s): module scripts, surface.wasm and the library JSON all
+  require a server (no file:// double-click), and `wasm-unsafe-eval` is needed
+  for WebAssembly.instantiation. Relax the CSP only if your deployment needs
+  cross-origin media/fonts.
+-->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https:; font-src 'self' data:; worker-src 'self' blob:">
+<style>
+  * { box-sizing: border-box }
+  html, body { height: 100%; margin: 0 }
+  body {
+    font: 15px/1.5 system-ui, sans-serif;
+    color: #f4f7fb; background: #05070a;
+    overscroll-behavior: none;
+  }
+  /* Blood host root. Deliberately NOT id="surface": host.js auto-starts a
+     preview on #surface at import; main.js mounts explicitly instead. */
+  #app { position: fixed; inset: 0 }
+  /* Portal <img>/<video> layer, above the host canvases, below nothing else
+     interactive: wrappers are pointer-events:none so Blood keeps receiving
+     clicks/keys; videos have no native controls (Blood draws transport). */
+  #portals { position: fixed; inset: 0; z-index: 3; overflow: hidden; pointer-events: none }
+  .portal-slot {
+    position: absolute; left: 0; top: 0; overflow: hidden;
+    background: transparent; will-change: transform;
+  }
+  .portal-media { width: 100%; height: 100%; object-fit: contain; display: block; background: transparent }
+  #boot {
+    position: fixed; left: 14px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 9;
+    font-size: 12px; color: #6e7c90; pointer-events: none;
+  }
+  #fatal {
+    position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 10;
+    max-width: min(92vw, 640px); padding: 10px 14px; border-radius: 10px;
+    background: #3a1116; color: #ffb6b5; border: 1px solid #ff546855;
+    font-size: 13px; overflow-wrap: anywhere;
+  }
+  noscript p { padding: 24px }
+</style>
+</head>
+<body>
+<div id="app" aria-label="saves application"></div>
+<div id="portals" aria-hidden="true"></div>
+<div id="boot" role="status">Starting…</div>
+<div id="fatal" role="alert" hidden></div>
+<noscript><p>saves (Blood build) needs JavaScript and WebAssembly.</p></noscript>
+<script type="module" src="main.js"></script>
+</body>
+</html>

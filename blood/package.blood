@@ -1,0 +1,29 @@
+/// `saves` — the Blood / WebAssembly rebuild of the local-first XReels bookmark viewer.
+///
+/// The whole UI is declared in `ui.View` and rendered in the browser by `pkg/ui/web`'s
+/// zero-import Wasm host. Library JSON is fed into Wasm by the host (`load_library`,
+/// `load_continuation`, `load_reddit`) so the app keeps its local-first, no-backend
+/// contract without needing a filesystem capability in Wasm.
+///
+/// Manifest shape follows Blood's own `tools/ui-preview` Wasm recipe: path deps resolved
+/// inside the staged workspace that `blood/web/build.sh` creates (`pkg/saves` next to
+/// `pkg/ui` and `pkg/ui/web`), no default `entry` (build the native shell explicitly with
+/// `blood build saves.main`), and every `@export` of `saves.frame` declared under `ffi`.
+Package {
+    name: "saves"
+    src: "."
+    deps: [
+        Dep { name: "ui", source: .Path { path: "../ui" }, allow_ffi: true },
+        Dep { name: "ui.web", source: .Path { path: "../ui/web" } },
+        Dep { name: "motion" },
+    ]
+    test_caps: [.Env, .Stdio, .Fs]
+    ffi: Ffi {
+        symbols: [
+            "open_surface", "close_surface", "step_surface", "edit_surface", "read_surface_*",
+            "load_library", "load_continuation", "load_reddit", "load_generic",
+            "restore_state", "snapshot_state",
+            "portal_binding", "media_url", "app_flags", "set_progress",
+        ]
+    }
+}

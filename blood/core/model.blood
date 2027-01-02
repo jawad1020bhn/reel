@@ -1,0 +1,204 @@
+/// Canonical shapes every layer agrees on. Adapters turn any export format into
+/// `Post`/`Media`; nothing downstream ever sees a vendor field again.
+namespace saves.core
+
+pub const SHORT_MAX_SECONDS: f64 = 180.0
+
+@derive(Copy, Eq, Show)
+pub enum MediaKind { Photo, Video, Gif }
+
+@derive(Copy, Eq, Show)
+pub enum Platform { X, Reddit }
+
+@derive(Copy, Eq, Show)
+pub enum PostKind { Text, Photo, Carousel, Gif, Short, Long }
+
+@derive(Eq, Show)
+pub struct MediaSource {
+    pub url: str = "",
+    pub bitrate: u64 = 0,
+}
+
+@derive(Copy, Eq)
+pub struct Media {
+    pub id: str = ""
+    pub post_id: str = ""
+    pub ix: u64 = 0
+    pub kind: MediaKind = .Photo
+    pub thumb: str = ""
+    pub poster: str = ""
+    pub hls: str = ""
+    pub hls_first: bool = false
+    pub sources: Vec<MediaSource> = []
+    pub audio: str = ""
+    pub width: u64 = 0
+    pub height: u64 = 0
+    pub aspect: f64 = 1.0
+    pub duration_s: f64 = 0.0
+    pub alt: str = ""
+}
+
+@derive(Copy, Eq)
+pub struct Metrics {
+    pub likes: u64 = 0
+    pub reposts: u64 = 0
+    pub replies: u64 = 0
+    pub views: u64 = 0
+    pub bookmarks: u64 = 0
+}
+
+pub struct Post {
+    pub id: str = ""
+    pub url: str = ""
+    pub text: str = ""
+    pub lang: str = ""
+    pub created_at_ms: i64 = 0
+    pub saved_at_ms: i64 = 0
+    pub order: u64 = 0
+    pub author_id: str = ""
+    pub author_username: str = ""
+    pub author_name: str = ""
+    pub author_avatar: str = ""
+    pub metrics: Metrics = Metrics {}
+    pub media: Vec<Media> = []
+    pub hashtags: Vec<str> = []
+    pub quoted_text: str = ""
+    pub sensitive: bool = false
+    pub reply: bool = false
+    pub reposted_by: str = ""
+    pub source: str = "unknown"
+    pub platform: Platform = .X
+    pub haystack: str = ""
+}
+
+pub struct QuerySpec {
+    pub q: str = ""
+    pub kind: str = "all"
+    pub state: str = "all"
+    pub creator: str = ""
+    pub collection: str = ""
+    pub month: str = ""
+    pub saved_month: str = ""
+    pub sort: str = "saved"
+    pub seed: u64 = 0
+    pub limit: u64 = 0
+}
+
+@derive(std.Json)
+pub struct Collection {
+    pub id: str = ""
+    pub name: str = ""
+    pub notes: str = ""
+    pub posts: Vec<str> = []
+}
+
+@derive(std.Json)
+pub struct HistoryEntry {
+    pub post_id: str = ""
+    pub at_ms: i64 = 0
+    pub dwell_s: f64 = 0.0
+}
+
+@derive(Copy, Eq, std.Json)
+pub struct Prefs {
+    pub theme: u8 = 0u8          // 0 = dark, 1 = light
+    pub density: u8 = 0u8        // 0 = cozy, 1 = compact
+    pub motion: u8 = 0u8         // 0 = full, 1 = reduce
+    pub autoplay: bool = true
+    pub loop_clip: bool = false
+    pub mute_default: bool = true
+    pub hide_sensitive: bool = false
+    pub unreachable_filter: bool = true
+    pub show_text_posts: bool = false
+    pub ambient: bool = true
+    pub short_max_s: f64 = SHORT_MAX_SECONDS
+    pub card_radius: f32 = 18.0
+}
+
+/// Highest-bitrate direct source, or empty when only HLS is available.
+pub fn best_source(m: Media) -> str {
+    let mut best: str = ""
+    let mut rate: u64 = 0
+    for s in m.sources {
+        if s.bitrate >= rate && !s.url.is_empty() {
+            rate = s.bitrate
+            best = s.url
+        }
+    }
+    best
+}
+
+pub fn has_media(p: Post) -> bool { !p.media.is_empty() }
+pub fn is_carousel(p: Post) -> bool { p.media.len() > 1u64 }
+pub fn primary(p: Post) -> Option<Media> {
+    if p.media.is_empty() { .None } else { .Some(p.media[0u64]) }
+}
+
+pub fn has_video(p: Post) -> bool {
+    for m in p.media { if !(m.kind is .Photo) { return true } }
+    false
+}
+
+pub fn has_gif(p: Post) -> bool {
+    for m in p.media { if m.kind is .Gif { return true } }
+    false
+}
+
+/// Longest clip in the post, in seconds.
+pub fn duration(p: Post) -> f64 {
+    let mut max: f64 = 0.0
+    for m in p.media { if m.duration_s > max { max = m.duration_s } }
+    max
+}
+
+pub fn kind_of(p: Post, short_max: f64) -> PostKind {
+    if p.media.is_empty() { return .Text }
+    let vid = has_video(p)
+    let gif = has_gif(p)
+    if vid && !gif && duration(p) > short_max { return .Long }
+    if vid { return .Short }
+    if gif { return .Gif }
+    if p.media.len() > 1u64 { .Carousel } else { .Photo }
+}
+
+pub fn kind_label(k: PostKind) -> str {
+    match k {
+        .Text => "Text"
+        .Photo => "Photo"
+        .Carousel => "Carousel"
+        .Gif => "GIF"
+        .Short => "Short"
+        .Long => "Long video"
+    }
+}
+
+/// `vertical` | `square` | `landscape` from the primary media aspect ratio.
+pub fn orientation(p: Post) -> str {
+    let a = if p.media.is_empty() { 1.0 } else { p.media[0u64].aspect }
+    if a < 0.9 { "vertical" } else if a > 1.1 { "landscape" } else { "square" }
+}
+
+/// Lowercase search blob: text, author, handle, hashtags, quoted text, links.
+pub fn haystack(p: Post) -> str {
+    let mut s: str = ""
+    s.push(lower(p.text))
+    s.push(" ")
+    s.push(lower(p.author_name))
+    s.push(" @")
+    s.push(lower(p.author_username))
+    for t in p.hashtags {
+        s.push(" #")
+        s.push(lower(t))
+    }
+    if !p.quoted_text.is_empty() {
+        s.push(" ")
+        s.push(lower(p.quoted_text))
+    }
+    s.push(" ")
+    s.push(lower(p.url))
+    s
+}
+
+pub fn platform_label(p: Platform) -> str {
+    if p is .Reddit { "Reddit" } else { "X" }
+}

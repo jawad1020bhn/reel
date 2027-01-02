@@ -1,0 +1,129 @@
+/// Pure text, number, date and small collection helpers shared by the core layers.
+namespace saves.core
+
+/// Lowercase for search blobs (Unicode-aware from `std.text`).
+pub fn lower(s: str) -> str {
+    std.text.lower(s)
+}
+
+/// Case-insensitive substring test.
+pub fn contains_ci(haystack: str, needle: str) -> bool {
+    if needle.is_empty() { return true }
+    let h = lower(haystack)
+    let n = lower(needle)
+    h.contains(n)
+}
+
+/// Remove surrounding whitespace and collapse runs of spaces/tabs/newlines into one space.
+pub fn clean_text(s: str) -> str {
+    let mut out: str = ""
+    for line in s.lines() {
+        for word in line.split(" ") {
+            let w = word.trim()
+            if w.is_empty() { continue }
+            if !out.is_empty() { out.push(" ") }
+            out.push(w)
+        }
+    }
+    out
+}
+
+/// Trim leading `@` from a handle and lowercase it for comparisons.
+pub fn clean_handle(s: str) -> str {
+    let t = s.trim()
+    let body = if t.starts_with("@") { t[1..t.len()] } else { t }
+    lower(body)
+}
+
+/// Clamp a floating point ratio to `0.0..1.0`.
+pub fn clamp01(x: f64) -> f64 {
+    if x < 0.0 { 0.0 } else if x > 1.0 { 1.0 } else { x }
+}
+
+/// Clamp an unsigned integer.
+pub fn clamp_u64(x: u64, lo: u64, hi: u64) -> u64 {
+    if x < lo { lo } else if x > hi { hi } else { x }
+}
+
+/// Two-digit decimal padding for ISO month keys.
+pub fn pad2(n: u64) -> str {
+    if n < 10u64 { "0$n" } else { "$n" }
+}
+
+/// `YYYY-MM` for an epoch millisecond timestamp (0 for missing dates).
+pub fn month_key(ms: i64) -> str {
+    if ms <= 0i64 { return "" }
+    let days: i64 = ms / 86400000i64
+    if days < -2000000i64 || days > 2000000i64 { return "" }
+    let d = std.time.civil_from_days(days)
+    "${d.year}-${pad2(d.month.to_u64())}"
+}
+
+/// Human short date, `17 Oct 2026`, for an epoch millisecond timestamp.
+pub fn short_date(ms: i64) -> str {
+    if ms <= 0i64 { return "" }
+    let days: i64 = ms / 86400000i64
+    if days < -2000000i64 || days > 2000000i64 { return "" }
+    let d = std.time.civil_from_days(days)
+    let m: u64 = d.month.to_u64()
+    let mon = if m == 1u64 { "Jan" } else if m == 2u64 { "Feb" } else if m == 3u64 { "Mar" }
+        else if m == 4u64 { "Apr" } else if m == 5u64 { "May" } else if m == 6u64 { "Jun" }
+        else if m == 7u64 { "Jul" } else if m == 8u64 { "Aug" } else if m == 9u64 { "Sep" }
+        else if m == 10u64 { "Oct" } else if m == 11u64 { "Nov" } else { "Dec" }
+    "${d.day} $mon ${d.year}"
+}
+
+/// Compact count (1.2K, 3.4M) for metric chips.
+pub fn compact_count(n: u64) -> str {
+    if n >= 1000000u64 {
+        let v: f64 = (n / 10000u64).to_f64() / 100.0
+        "${v}M"
+    } else if n >= 1000u64 {
+        let v: f64 = (n / 10u64).to_f64() / 100.0
+        "${v}K"
+    } else {
+        "$n"
+    }
+}
+
+/// Human duration, `1:23` or `12:04`, from seconds.
+pub fn duration_label(seconds: f64) -> str {
+    let total = if seconds < 0.0 { 0.0 } else { seconds }
+    let secs = total.round().to_u64()
+    let mins = secs / 60u64
+    let rem = secs % 60u64
+    "$mins:${pad2(rem)}"
+}
+
+/// First hashtag of a post, or empty. Used to spread repeated topics in smart shuffle.
+pub fn first_hashtag(tags: Vec<str>) -> str {
+    if tags.is_empty() { "" } else { lower(tags[0u64]) }
+}
+
+/// Stable additive hash for seeded shuffling and palette ordering.
+pub fn hash_str(s: str) -> u64 {
+    let mut h: u64 = 14695981039346656037u64
+    for i in 0..s.len() {
+        h = (h ^ s.byte(i).to_u64()) * 1099511628211u64
+    }
+    h
+}
+
+/// Extract `#tag` tokens from raw text (lowercase, no `#`).
+pub fn hashtags_in(text: str) -> Vec<str> {
+    let mut out: Vec<str> = []
+    let low = lower(text)
+    for word in low.split(" ") {
+        let clean = word.trim()
+        if clean.starts_with("#") && clean.len() > 1u64 {
+            let tag = clean[1..clean.len()]
+            let mut ok: bool = true
+            for i in 0..tag.len() {
+                let c = tag.byte(i)
+                if !((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_') { ok = false }
+            }
+            if ok && !out.contains(tag) { out.push(tag) }
+        }
+    }
+    out
+}
