@@ -210,12 +210,34 @@ function syncMedia(entry, slotId, binding, flags) {
   const sig = `${kind}:${postIx}:${mediaIx}:${url}:${poster}`
   if (entry.sig !== sig) {
     entry.sig = sig
+    if (entry.hls) { try { entry.hls.destroy() } catch { /* ignore */ } entry.hls = null }
     const el = makeMedia(kind, isStage)
     // X "GIFs" are really short mp4s: they need a <video>, not an <img>.
     const wantsVideo = kind === 2 || /\.(mp4|webm|mov|m3u8)(\?|#|$)/i.test(url)
     if (wantsVideo) {
       const video = el.tagName === 'VIDEO' ? el : makeMedia(2, isStage)
-      video.src = url
+      // HLS needs MSE on Chrome/Firefox (hls.js, lazy-loaded like the
+      // production player); Safari plays .m3u8 natively.
+      if (/\.m3u8(\?|#|$)/i.test(url) && !nativeHls(video)) {
+        const sigNow = sig
+        loadHls().then(Hls => {
+          if (entry.sig !== sigNow || entry.media !== video) return
+          if (!Hls) { video.src = url; return }
+          const hls = new Hls({ enableWorker: false, lowLatencyMode: false, maxBufferLength: 30, backBufferLength: 10, capLevelToPlayerSize: true, startLevel: -1 })
+          hls.on(Hls.Events.ERROR, (_e, data) => {
+            if (!data || !data.fatal) return
+            try {
+              if (data.type === Hls.ErrorTypes.NETWORK_ERROR) hls.loadSource(url)
+              else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError()
+            } catch { /* ignore */ }
+          })
+          hls.loadSource(url)
+          hls.attachMedia(video)
+          entry.hls = hls
+        }).catch(() => { if (entry.sig === sigNow) video.src = url })
+      } else {
+        video.src = url
+      }
       if (poster) video.poster = poster
       video.loop = !!(flags && flags[2])
       video.muted = !!(flags && flags[1])
@@ -254,6 +276,7 @@ function syncStill(entry, kind, url, poster) {
   const sig = `${kind}:still:${url}`
   if (entry.sig === sig) return
   entry.sig = sig
+  if (entry.hls) { try { entry.hls.destroy() } catch { /* ignore */ } entry.hls = null }
   const el = makeMedia(1, false)
   el.src = url
   if (poster) el.dataset.poster = poster
@@ -276,7 +299,7 @@ function syncFrame(frame) {
       const wrap = document.createElement('div')
       wrap.className = 'portal-slot'
       portalsEl.appendChild(wrap)
-      entry = { wrap, media: null, sig: '', lastProgress: 0 }
+      entry = { wrap, media: null, sig: '', lastProgress: 0, hls: null }
       pool.set(s.slotId, entry)
     }
     entry.wrap.style.display = ''
@@ -287,6 +310,7 @@ function syncFrame(frame) {
     const binding = readBinding(s.slotId)
     if (!binding || binding[0] === 0) {
       entry.sig = ''
+      if (entry.hls) { try { entry.hls.destroy() } catch { /* ignore */ } entry.hls = null }
       entry.wrap.replaceChildren()
       entry.media = null
       continue
@@ -300,9 +324,147 @@ function syncFrame(frame) {
 globalThis.__savesFrame = syncFrame
 
 // ---------------------------------------------------------------------------
+// HLS: native on Safari, hls.js (MSE) everywhere else. The 415 KB vendor
+// script is fetched lazily on first need, mirroring the production player.
+// ---------------------------------------------------------------------------
+let hlsLoading = null
+function nativeHls(video) {
+  try { return !!video.canPlayType && video.canPlayType('application/vnd.apple.mpegurl') !== '' } catch { return false }
+}
+function hlsApi() {
+  return typeof window !== 'undefined' && window.Hls && window.Hls.isSupported && window.Hls.isSupported() ? window.Hls : null
+}
+function loadHls() {
+  const ready = hlsApi()
+  if (ready || (typeof window !== 'undefined' && window.Hls)) return Promise.resolve(ready)
+  if (hlsLoading) return hlsLoading
+  hlsLoading = (async () => {
+    // dist/ carries hls.min.js next to main.js (build.sh copies it from
+    // ../../vendor); the second candidate covers serving blood/web directly.
+    for (const candidate of ['./hls.min.js', '../../vendor/hls.min.js']) {
+      const ok = await new Promise(resolve => {
+        const script = document.createElement('script')
+        script.src = candidate
+        script.async = true
+        script.onload = () => resolve(true)
+        script.onerror = () => resolve(false)
+        document.head.appendChild(script)
+      })
+      if (ok) break
+    }
+    const api2 = hlsApi()
+    if (!api2) hlsLoading = null
+    return api2
+  })()
+  return hlsLoading
+}
+
+// ---------------------------------------------------------------------------
+// Deployment gate (site.config.js -> window.XREELS_SITE), mirroring the
+// production PWA: `closed` refuses to boot; a configured hash/password asks
+// on every load (nothing is stored); a file:// copy is never gated. The
+// production build's opening-hours windows are not ported (see README).
+// ---------------------------------------------------------------------------
+async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest('SHA-256', encoder.encode(text))
+  return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('')
+}
+
+function deploymentGate() {
+  const cfg = globalThis.XREELS_SITE || {}
+  const gateEl = document.getElementById('gate')
+  const formEl = document.getElementById('gate-form')
+  const inputEl = document.getElementById('gate-input')
+  const hintEl = document.getElementById('gate-hint')
+  const errorEl = document.getElementById('gate-error')
+  const titleEl = document.getElementById('gate-title')
+  if (titleEl) titleEl.textContent = String(cfg.title || 'saves')
+  if (cfg.closed === true) {
+    if (gateEl) {
+      gateEl.hidden = false
+      if (hintEl) { hintEl.hidden = false; hintEl.textContent = String(cfg.closedNotice || 'This library has been closed by its owner.') }
+      if (formEl) formEl.hidden = true
+    }
+    return Promise.resolve(false)
+  }
+  const enabled = !!(cfg.hash || cfg.password)
+  if (!enabled || location.protocol === 'file:' || !gateEl || !formEl || !inputEl) return Promise.resolve(true)
+  if (cfg.hint && hintEl) { hintEl.hidden = false; hintEl.textContent = String(cfg.hint) }
+  gateEl.hidden = false
+  return new Promise(resolve => {
+    const onSubmit = e => {
+      e.preventDefault()
+      void (async () => {
+        const pw = inputEl.value
+        let ok = false
+        try {
+          ok = cfg.hash
+            ? (await sha256Hex(`${cfg.salt || ''}:${pw}`)) === String(cfg.hash).toLowerCase()
+            : pw === String(cfg.password)
+        } catch { ok = false }
+        if (ok) {
+          gateEl.hidden = true
+          formEl.removeEventListener('submit', onSubmit)
+          resolve(true)
+        } else {
+          if (errorEl) errorEl.hidden = false
+          inputEl.value = ''
+          inputEl.focus()
+        }
+      })()
+    }
+    formEl.addEventListener('submit', onSubmit)
+    inputEl.focus()
+  })
+}
+
+// ---------------------------------------------------------------------------
+// Drag-and-drop import: dropping export JSON anywhere ingests it through the
+// same exports the prefetch path uses. Format is sniffed from the payload
+// shape (X bookmarks carry tweet_id items; Reddit carries fullname/author).
+// ---------------------------------------------------------------------------
+function sniffFormat(bytes) {
+  try {
+    const parsed = JSON.parse(decoder.decode(bytes))
+    const arr = Array.isArray(parsed) ? parsed : (parsed?.bookmarks || parsed?.posts || parsed?.rows || [])
+    const first = arr[0] && typeof arr[0] === 'object' ? arr[0] : {}
+    const src = String(parsed?.source || '')
+    if (src.includes('reddit') || 'fullname' in first) return 'load_reddit'
+    if ('tweet_id' in first || Array.isArray(parsed?.bookmarks)) return 'load_library'
+    if ('author' in first && ('media' in first || 'score' in first || 'comments' in first)) return 'load_reddit'
+    return 'load_generic'
+  } catch { return 'load_generic' }
+}
+
+function installDropImport() {
+  let depth = 0
+  addEventListener('dragover', e => { e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy' })
+  addEventListener('dragenter', e => { e.preventDefault(); depth++; document.body.classList.add('dropping') })
+  addEventListener('dragleave', () => { depth = Math.max(0, depth - 1); if (!depth) document.body.classList.remove('dropping') })
+  addEventListener('drop', async e => {
+    e.preventDefault()
+    depth = 0
+    document.body.classList.remove('dropping')
+    if (!api || api.dead) return
+    const files = Array.from(e.dataTransfer?.files || []).filter(f => /\.json$/i.test(f.name))
+    if (!files.length) return
+    let total = 0
+    for (const file of files) {
+      try {
+        const bytes = new Uint8Array(await file.arrayBuffer())
+        const fn = sniffFormat(bytes)
+        total = Number(callBytes(api.e, api.e[fn], api.handle, bytes)) || total
+      } catch (err) { console.warn('drop import failed:', file.name, err) }
+    }
+    if (total) { setBoot(`${total} posts in library`); saveSnapshot() }
+  })
+}
+
+// ---------------------------------------------------------------------------
 // Boot.
 // ---------------------------------------------------------------------------
 async function boot() {
+  if (!(await deploymentGate())) return
   setBoot('Loading library…')
   const files = await prefetchLibrary()
   let loadedPosts = 0
@@ -339,6 +501,10 @@ async function boot() {
   setInterval(saveSnapshot, 4000)
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveSnapshot() })
   addEventListener('pagehide', saveSnapshot)
+  installDropImport()
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    navigator.serviceWorker.register(new URL('sw.js', import.meta.url)).catch(() => {})
+  }
 }
 
 boot().catch(showFatal)

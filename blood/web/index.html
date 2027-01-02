@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090c11">
+<meta name="description" content="saves — a private, local-first media OS for your bookmarks. (Blood/WebAssembly build)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png">
 <title>saves — Blood / Wasm build</title>
 <!--
   Blood/WebAssembly build of saves. Unlike the original JS PWA this build is
@@ -43,6 +48,34 @@
     font-size: 13px; overflow-wrap: anywhere;
   }
   noscript p { padding: 24px }
+  /* Drop-import affordance: while files are dragged over the window the
+     shell gets a signal outline; the drop itself is handled in main.js. */
+  body.dropping #app { box-shadow: inset 0 0 0 3px #c8f542 }
+  /* Deployment gate (site.config.js): checked on every load in main.js. */
+  #gate {
+    position: fixed; inset: 0; z-index: 20; display: grid; place-items: center;
+    background: #05070a; padding: 24px;
+  }
+  #gate[hidden] { display: none }
+  #gate form {
+    width: min(92vw, 360px); display: grid; gap: 12px;
+    background: #12161f; border: 1px solid rgb(148 178 255/.10); border-radius: 18px;
+    padding: 28px 24px;
+  }
+  #gate-title { font-size: 22px; font-weight: 650; letter-spacing: -0.02em; text-align: center }
+  #gate-hint { margin: 0; font-size: 13px; color: #a7b3c4; text-align: center }
+  #gate-error { margin: 0; font-size: 13px; color: #ff8a94; text-align: center }
+  #gate-input {
+    font: inherit; color: #f4f7fb; background: #090c11;
+    border: 1px solid rgb(148 178 255/.18); border-radius: 10px; padding: 12px 14px;
+    caret-color: #c8f542; outline: none; text-align: center;
+  }
+  #gate-input:focus { border-color: #c8f542 }
+  #gate button {
+    font: inherit; font-weight: 600; color: #131a05; background: #c8f542;
+    border: 0; border-radius: 999px; padding: 12px 16px; cursor: pointer;
+  }
+  #gate button:hover { background: #dcff6a }
 </style>
 </head>
 <body>
@@ -51,6 +84,16 @@
 <div id="boot" role="status">Starting…</div>
 <div id="fatal" role="alert" hidden></div>
 <noscript><p>saves (Blood build) needs JavaScript and WebAssembly.</p></noscript>
+<div id="gate" hidden>
+  <form id="gate-form">
+    <div id="gate-title">saves</div>
+    <p id="gate-hint" hidden></p>
+    <input id="gate-input" type="password" autocomplete="current-password" placeholder="Passcode" aria-label="Passcode">
+    <p id="gate-error" role="alert" hidden>Incorrect passcode.</p>
+    <button type="submit">Unlock</button>
+  </form>
+</div>
+<script src="site.config.js"></script>
 <script type="module" src="main.js"></script>
 </body>
 </html>
