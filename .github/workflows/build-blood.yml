@@ -66,7 +66,20 @@ jobs:
           BLOOD_SRC: ${{ github.workspace }}/.blood-src
         run: |
           export BLOOD="$BLOOD_BIN"
-          ./blood/web/build.sh blood/web/dist
+          set +e
+          ./blood/web/build.sh blood/web/dist > build.log 2>&1
+          code=$?
+          tail -n 120 build.log
+          if [ "$code" -ne 0 ]; then
+            grep -iE "error|expected|failed|unknown|unresolved|mismatch|undefined|cannot" build.log \
+              | head -50 \
+              | while IFS= read -r line; do
+                  msg=$(printf '%s' "$line" | tr -d '\r' | cut -c1-380 | sed 's/%/%25/g')
+                  echo "::error::$msg"
+                done
+            echo "::error::BUILD FAILED exit=$code — compiler errors surfaced as annotations above (full log in job output)"
+            exit "$code"
+          fi
 
       - name: Publish artifacts into blood/web/
         run: |
