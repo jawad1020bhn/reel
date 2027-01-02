@@ -212,7 +212,7 @@ pub fn on(mut m: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
                             for p in c.posts { if p != id { next.push(p.clone()) } }
                             c.posts = next
                         } else {
-                            c.posts.push(move id)
+                            c.posts.push(id.clone())
                         }
                         m.collections[i] = c
                         m.needs_recompute = true
