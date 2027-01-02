@@ -24,7 +24,7 @@ pub fn discover(m: saves.app.Model, mut v: ui.View<saves.app.Msg>) {
             }
             if m.posts.is_empty() {
                 saves.widgets.empty_state(m, mut v, "discover-empty", "Your library is empty", "Serve data/x-posts.json next to this page, or open Import to check the files.")
-            } else if m.visible.is_empty() || !m.posts.is_empty() { // BISECT: hero/rails disabled
+            } else if m.visible.is_empty() {
                 saves.widgets.empty_state(m, mut v, "discover-none", "Nothing here", "No posts match the current filters — reset them in Library.")
             } else {
                 v.row("stats-strip", ui.Box { style: strip, align: .Center, gap: 30.0 }) { mut v =>
@@ -79,7 +79,7 @@ pub fn discover(m: saves.app.Model, mut v: ui.View<saves.app.Msg>) {
                         }
                     }
                 }
-                for rail in saves.ranking.rails() {
+                for rail in saves.ranking.rails().slice(0u64, 0u64) { // BISECT2: rails disabled
                     let indices = saves.query.run(m.posts, rail.spec, ctx)
                     saves.widgets.rail(m, mut v, rail.title, rail.subtitle, indices, 12u64)
                 }
