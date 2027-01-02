@@ -58,7 +58,7 @@ pub fn parse_tokens(q: str) -> Vec<str> {
     let out: Vec<str> = []
     for raw in saves.core.lower(q).split(" ") {
         let t = raw.trim()
-        if !t.is_empty() { out.push(t.to_owned()) }
+        if !t.is_empty() { out.push(t.clone()) }
     }
     out
 }
@@ -246,7 +246,7 @@ pub fn smart_order(move items: Vec<saves.core.Post>, seed: u64, ctx: QueryContex
 
 /// Filter and sort a catalog. Returns matching post indices into `posts`.
 pub fn run(posts: Vec<saves.core.Post>, raw: saves.core.QuerySpec, ctx: QueryContext) -> Vec<u64> {
-    let spec = normalize(raw.to_owned())
+    let spec = normalize(raw.clone())
     let hits: Vec<u64> = []
     for i in 0..posts.len() {
         if matches(posts[i], spec, ctx) { hits.push(i) }
@@ -260,7 +260,7 @@ pub fn run(posts: Vec<saves.core.Post>, raw: saves.core.QuerySpec, ctx: QueryCon
         })
     } else if sort == "smart" {
         let chosen: Vec<saves.core.Post> = []
-        for ix in hits { chosen.push(posts[ix].to_owned()) }
+        for ix in hits { chosen.push(posts[ix].clone()) }
         let ordered = smart_order(move chosen, spec.seed, ctx)
         let out: Vec<u64> = []
         for p in ordered {

@@ -88,7 +88,7 @@ pub fn creator_stats(posts: Vec<saves.core.Post>, indices: Vec<u64>, ctx: saves.
         if ctx.hidden.contains(p.id) { continue }
         match by_name.lookup(p.author_username) {
             .Some(at) => {
-                let s = out[at].to_owned()
+                let s = out[at].clone()
                 s.posts += 1
                 s.likes += p.metrics.likes
                 s.views += p.metrics.views

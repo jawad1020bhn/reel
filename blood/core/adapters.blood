@@ -5,7 +5,7 @@ namespace saves.adapters
 /// Parse an RFC 3339 timestamp or X's `Sat Oct 17 19:30:39 +0000 2026` form to epoch ms.
 pub fn parse_date_ms(s: str) -> i64 {
     if s.is_empty() { return 0i64 }
-    try { std.time.parse_rfc3339(s).ns / 1000000i64 } catch { std.Malformed { .. } => parse_x_date_ms(s) }
+    try { std.time.parse_rfc3339(s)?.ns / 1000000i64 } catch { std.Malformed { .. } => parse_x_date_ms(s) }
 }
 
 priv fn month_number(name: str) -> u64 {
@@ -37,12 +37,13 @@ pub fn parse_x_date_ms(s: str) -> i64 {
         secs = h * 3600i64 + m * 60i64 + sec
     }
     let month = match std.time.Month.check(mon.to_u8()) { .Some(m) => m, .None => return 0i64 }
-    let d = std.time.date(year.to_i32(), month, day.to_u8()) catch { std.Malformed { .. } => return 0i64 }
+    let dayv = match std.time.Day.check(day.to_u8()) { .Some(dv) => dv, .None => return 0i64 }
+    let d = std.time.date(year.to_i32(), month, dayv) catch { std.Malformed { .. } => return 0i64 }
     (std.time.days_from_civil(d) * 86400i64 + secs) * 1000i64
 }
 
 priv fn field_str(c: std.json.Cursor, key: str) -> str fails { std.json.Bad } {
-    c.str_or(key, "")
+    c.str_or(key, "")?
 }
 
 fn finish_post(move p: saves.core.Post) -> saves.core.Post {
