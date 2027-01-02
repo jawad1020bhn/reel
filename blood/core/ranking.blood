@@ -38,9 +38,9 @@ pub fn hero_pick(posts: Vec<saves.core.Post>, indices: Vec<u64>, ctx: saves.quer
 /// Computed once per post from its identity, never blurred over playing media.
 pub fn ambient_hex(p: saves.core.Post) -> u32 {
     let h = saves.core.hash_str(p.id)
-    let r = 18u32 + (h & 0x1fu32)
-    let g = 22u32 + ((h >> 8u32) & 0x22u32)
-    let b = 30u32 + ((h >> 16u32) & 0x35u32)
+    let r = 18u32 + (h & 0x1fu64).to_u32()
+    let g = 22u32 + ((h >> 8u32) & 0x22u64).to_u32()
+    let b = 30u32 + ((h >> 16u32) & 0x35u64).to_u32()
     (r << 16u32) | (g << 8u32) | b
 }
 

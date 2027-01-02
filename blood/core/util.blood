@@ -70,7 +70,7 @@ pub fn short_date(ms: i64) -> str {
         else if m == 4u64 { "Apr" } else if m == 5u64 { "May" } else if m == 6u64 { "Jun" }
         else if m == 7u64 { "Jul" } else if m == 8u64 { "Aug" } else if m == 9u64 { "Sep" }
         else if m == 10u64 { "Oct" } else if m == 11u64 { "Nov" } else { "Dec" }
-    "${d.day} $mon ${d.year}"
+    "${d.day.to_u64()} $mon ${d.year}"
 }
 
 /// Compact count (1.2K, 3.4M) for metric chips.
