@@ -146,7 +146,6 @@ pub fn top_bar(m: app.Model, mut v: ui.View<app.Msg>) {
     let vw = v.width()
     let brand = v.style(ui.Style { font: theme.tracked_font(17.0), color: .Some(theme.fg_color(light)), transition: .Snap })
     let route_st = v.style(ui.Style { font: theme.title_font(14.0), color: .Some(theme.fg2_color(light)), transition: .Snap })
-    let count_st = theme.mono_style(mut v, light, 12.0)
     let status_st = v.style(ui.Style {
         font: theme.title_font(12.0)
         color: .Some(if light { ui.Color.from_rgb(0x4d6b00u32, 1.0) } else { theme.signal_color() })
@@ -181,7 +180,6 @@ pub fn top_bar(m: app.Model, mut v: ui.View<app.Msg>) {
                 v.text("status-text", m.status, status_st)
             }
         }
-        if vw >= 700.0 { v.text("count", "${m.posts.len()} saves", count_st) }
         v.row("search-cluster", ui.Box { align: .Center, gap: 6.0 }) { mut v =>
             v.button_styled("search", "Search", search_btn, app.Msg.PaletteOpen)
             kbd_chip(m, mut v, "search-kbd", "/")

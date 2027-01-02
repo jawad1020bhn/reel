@@ -121,6 +121,7 @@
   transition: background-color var(--dur-1) var(--ease-soft), color var(--dur-1) var(--ease-soft);
 }
 .c-chip:hover { background: var(--panel-3); color: var(--fg); }
+.c-chip-text { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .hdr-search-btn { gap: 10px; }
 .hdr-search-label, .hdr-search-key { display: none; }

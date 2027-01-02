@@ -239,7 +239,7 @@ XR.define("shell.layout", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu", "ui.ov
     function updateSource(): void {
       if (!els) return;
       const s = catalog.source;
-      dom.replace(els.source.querySelector(".c-chip-text") as Element, s.count ? `${dom.compact(s.count)} posts` : "No data");
+      dom.replace(els.source.querySelector(".c-chip-text") as Element, s.count ? s.label : "No data");
       els.source.title = `${s.label || "No data"} · ${s.count || 0} posts · click to manage`;
     }
 
