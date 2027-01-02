@@ -34,7 +34,7 @@ const bodyHash = () => {
    The handler body itself is unchanged from v10 (hash cb7313e579ad) — the version bump
    alone is what moves installed devices onto the new shell.
    Update BOTH the VERSION above and this pin in the same commit — that is the point. */
-const PINNED = { version: "v11", hash: "cb7313e579ad" };
+const PINNED = { version: "v12", hash: "cb7313e579ad" };
 
 test("sw.js: the cache generation is bumped whenever the handler changes", () => {
   const m = VERSION_LINE.exec(src);

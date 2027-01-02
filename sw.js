@@ -15,7 +15,7 @@
    first load after a deploy is served the PREVIOUS stylesheet while a fresh copy
    is fetched behind the user, so a CSS fix on its own looks like it did nothing
    on an installed PWA. Renaming the cache also drops the old shell at activate. */
-const VERSION = "v11";   // v11: Edition 07 Floating Chrome — floating rail/dock, token evolution, components refresh; installed devices must drop the v10 shell (v10 shipped over Edition 07 CSS and served it stale)
+const VERSION = "v12";   // v12: header source pill no longer shows the post count; installed devices must drop the v11 shell
 const SHELL_CACHE = `xreels-shell-${VERSION}`;
 const MEDIA_CACHE = `xreels-media-${VERSION}`;
 const CURRENT = new Set([SHELL_CACHE, MEDIA_CACHE]);
