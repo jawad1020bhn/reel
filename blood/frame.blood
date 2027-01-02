@@ -3,15 +3,15 @@
 namespace saves.frame
 
 pub struct Runtime {
-    pub model: app.Model
-    pub surface: ui.web.Surface<app.Msg>
+    pub model: saves.app.Model
+    pub surface: ui.web.Surface<saves.app.Msg>
 }
 
 @export("open_surface")
 pub fn open_surface(width: f32, height: f32, reduced: bool) -> u64 {
     std.hot.box_new<Runtime>(Runtime {
-        model: app.Model {}
-        surface: ui.web.Surface.open<app.Msg>(width, height, reduced),
+        model: saves.app.Model {}
+        surface: ui.web.Surface.open<saves.app.Msg>(width, height, reduced),
     })
 }
 
@@ -151,7 +151,7 @@ pub fn read_surface_surfaces(handle: u64, mut out: [ui.web.SurfaceWire]) -> u32 
 
 /// Ingest one export file. `format`: 0 = X bookmarks, 1 = Reddit, 2 = generic.
 /// Returns the number of posts in the merged library, or 0 when parsing failed.
-priv fn ingest(mut model: app.Model, text: [u8], format: u8) -> u64 {
+priv fn ingest(mut model: saves.app.Model, text: [u8], format: u8) -> u64 {
     let src = std.text.from_utf8(text.to_vec()) catch { _ => return 0u64 }
     let parsed: Vec<core.Post> = match format {
         0u8 => adapters.parse_x_export(src) catch { _ => return 0u64 }
@@ -161,7 +161,7 @@ priv fn ingest(mut model: app.Model, text: [u8], format: u8) -> u64 {
     model.posts = adapters.merge_posts(move model.posts, parsed)
     model.imported_files += 1u64
     model.needs_recompute = true
-    app.recompute(mut model)
+    saves.app.recompute(mut model)
     model.posts.len()
 }
 
@@ -203,8 +203,8 @@ pub fn restore_state(handle: u64, text: [u8]) -> bool {
     let rt = owned
     defer { std.hot.box_put<Runtime>(handle, move rt) }
     let src = std.text.from_utf8(text.to_vec()) catch { _ => return false }
-    let ok = app.restore(mut rt.model, src)
-    if ok { app.recompute(mut rt.model) }
+    let ok = saves.app.restore(mut rt.model, src)
+    if ok { saves.app.recompute(mut rt.model) }
     ok
 }
 
@@ -212,7 +212,7 @@ pub fn restore_state(handle: u64, text: [u8]) -> bool {
 pub fn snapshot_state(handle: u64, mut out: [u8]) -> u32 {
     let .Some(rt) = std.hot.try_box_take<Runtime>(handle) else { return 0u32 }
     defer { std.hot.box_put<Runtime>(handle, move rt) }
-    let json = std.json.encode(app.snapshot(rt.model))
+    let json = std.json.encode(saves.app.snapshot(rt.model))
     let bytes = std.bytes.of_str(json)
     let n = if bytes.len() < out.len() { bytes.len() } else { out.len() }
     for i in 0..n { out[i] = bytes[i] }
@@ -290,7 +290,7 @@ pub fn set_progress(handle: u64, ratio: f32) -> bool {
     let .Some(owned) = std.hot.try_box_take<Runtime>(handle) else { return false }
     let rt = owned
     defer { std.hot.box_put<Runtime>(handle, move rt) }
-    let msg = app.Msg.SetProgress(ratio)
-    let _ = saves.on(mut rt.model, move msg, ui.Cmds.new<app.Msg>())
+    let msg = saves.app.Msg.SetProgress(ratio)
+    let _ = saves.on(mut rt.model, move msg, ui.Cmds.new<saves.app.Msg>())
     true
 }

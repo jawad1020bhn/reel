@@ -7,7 +7,7 @@ pub const STATES: [str; 7] = ["all", "unseen", "seen", "starred", "hidden", "pro
 pub const SORTS: [str; 10] = ["saved", "newest", "oldest", "likes", "views", "longest", "shortest", "random", "smart", "creator"]
 
 pub struct QueryContext {
-    pub short_max: f64 = SHORT_MAX_SECONDS
+    pub short_max: f64 = saves.core.SHORT_MAX_SECONDS
     pub seen: Map<str, u64> = Map.new<str, u64>()
     pub stars: Set<str> = Set.new<str>()
     pub hidden: Set<str> = Set.new<str>()
@@ -71,7 +71,7 @@ pub fn tokens_match(p: saves.core.Post, tokens: Vec<str>) -> bool {
         } else if t.starts_with("is:") {
             // is:short, is:long, is:video, is:photo, is:carousel, is:gif
             let want = t[3..t.len()]
-            let k = saves.core.kind_label(saves.core.kind_of(p, SHORT_MAX_SECONDS))
+            let k = saves.core.kind_label(saves.core.kind_of(p, saves.core.SHORT_MAX_SECONDS))
             if saves.core.lower(k) != want && !(want == "video" && (k == "Short" || k == "Long" || k == "GIF")) {
                 return false
             }
