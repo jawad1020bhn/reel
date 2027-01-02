@@ -47,12 +47,12 @@ pub fn on(mut m: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
         .PaletteOpen => {
             m.palette_open = true
             m.palette_query = ""
-            m.palette_hits = saves.core.ranking.palette_results(m.posts, "", context(m), 12u64)
+            m.palette_hits = saves.ranking.palette_results(m.posts, "", context(m), 12u64)
         },
         .PaletteClose => m.palette_open = false,
         .PaletteInput(text) => {
             m.palette_query = text
-            m.palette_hits = saves.core.ranking.palette_results(m.posts, m.palette_query, context(m), 12u64)
+            m.palette_hits = saves.ranking.palette_results(m.posts, m.palette_query, context(m), 12u64)
         },
         .PalettePick(rank) => {
             m.palette_open = false
@@ -229,8 +229,8 @@ pub fn on(mut m: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
         .ToggleExcluded(post_ix) => {
             if post_ix < m.posts.len() {
                 let id = m.posts[post_ix].id.clone()
-                let v = if m.excluded.contains(id) { saves.core.policy.Verdict.Alive } else { saves.core.policy.Verdict.Dead }
-                m.verdicts.insert(id.clone(), saves.core.policy.verdict_code(v))
+                let v = if m.excluded.contains(id) { saves.policy.Verdict.Alive } else { saves.policy.Verdict.Dead }
+                m.verdicts.insert(id.clone(), saves.policy.verdict_code(v))
                 if v is .Dead {
                     m.excluded.insert(move id)
                 } else {

@@ -41,7 +41,7 @@ pub struct Insights {
     pub total_views: u64 = 0
 }
 
-pub fn insights(posts: Vec<Post>, indices: Vec<u64>, ctx: query.QueryContext, history: Vec<HistoryEntry>, now_ms: i64) -> Insights {
+pub fn insights(posts: Vec<Post>, indices: Vec<u64>, ctx: saves.query.QueryContext, history: Vec<HistoryEntry>, now_ms: i64) -> Insights {
     let out = Insights {}
     let creators: Set<str> = Set.new()
     for ix in indices {

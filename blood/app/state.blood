@@ -98,32 +98,32 @@ pub fn snapshot(m: Model) -> Snapshot {
 
 pub fn restore(mut model: Model, text: str) -> bool {
     let snap = std.json.decode<Snapshot>(text) catch { _ => return false }
-    saves.core.model.stars = Set.new()
-    saves.core.model.hidden = Set.new()
-    saves.core.model.excluded = Set.new()
-    saves.core.model.seen = Map.new()
-    saves.core.model.progress = Map.new()
-    for id in snap.stars { saves.core.model.stars.insert(id.to_owned()) }
-    for id in snap.hidden { saves.core.model.hidden.insert(id.to_owned()) }
-    for id in snap.excluded { saves.core.model.excluded.insert(id.to_owned()) }
+    model.stars = Set.new()
+    model.hidden = Set.new()
+    model.excluded = Set.new()
+    model.seen = Map.new()
+    model.progress = Map.new()
+    for id in snap.stars { model.stars.insert(id.to_owned()) }
+    for id in snap.hidden { model.hidden.insert(id.to_owned()) }
+    for id in snap.excluded { model.excluded.insert(id.to_owned()) }
     for i in 0..snap.seen_ids.len() {
         let at: u64 = if i < snap.seen_at.len() { snap.seen_at[i] } else { 0u64 }
-        saves.core.model.seen.insert(snap.seen_ids[i].to_owned(), at)
+        model.seen.insert(snap.seen_ids[i].to_owned(), at)
     }
     for i in 0..snap.progress_ids.len() {
         let v: f64 = if i < snap.progress_vals.len() { snap.progress_vals[i] } else { 0.0 }
-        saves.core.model.progress.insert(snap.progress_ids[i].to_owned(), v)
+        model.progress.insert(snap.progress_ids[i].to_owned(), v)
     }
-    saves.core.model.collections = snap.collections
-    saves.core.model.history = snap.history
-    saves.core.model.prefs = snap.prefs
-    saves.core.model.needs_recompute = true
+    model.collections = snap.collections
+    model.history = snap.history
+    model.prefs = snap.prefs
+    model.needs_recompute = true
     true
 }
 
-/// Build a borrowed-free query context for `saves.core.query.run` / `saves.core.ranking.*`.
-pub fn context(m: Model) -> saves.core.query.QueryContext {
-    saves.core.query.QueryContext {
+/// Build a borrowed-free query context for `saves.query.run` / `saves.ranking.*`.
+pub fn context(m: Model) -> saves.query.QueryContext {
+    saves.query.QueryContext {
         short_max: m.prefs.short_max_s
         seen: m.seen.clone()
         stars: m.stars.clone()
@@ -140,12 +140,12 @@ pub fn context(m: Model) -> saves.core.query.QueryContext {
 /// Recompute the visible index list from the current spec and local state.
 pub fn recompute(mut model: Model) {
     let ctx = context(model)
-    saves.core.model.visible = saves.core.query.run(saves.core.model.posts, saves.core.model.spec, ctx)
-    if saves.core.model.watch_ix >= saves.core.model.visible.len() {
-        saves.core.model.watch_ix = if saves.core.model.visible.is_empty() { 0u64 } else { saves.core.model.visible.len() - 1u64 }
-        saves.core.model.media_ix = 0u64
+    model.visible = saves.query.run(model.posts, model.spec, ctx)
+    if model.watch_ix >= model.visible.len() {
+        model.watch_ix = if model.visible.is_empty() { 0u64 } else { model.visible.len() - 1u64 }
+        model.media_ix = 0u64
     }
-    saves.core.model.needs_recompute = false
+    model.needs_recompute = false
 }
 
 /// Current post in the Watch deck, if any.
@@ -155,14 +155,14 @@ pub fn current_post(m: Model) -> Option<u64> {
 
 /// Sync the search draft into the query spec, preserving other facets.
 pub fn apply_search(mut model: Model, move text: str) {
-    saves.core.model.spec.q = text.trim().to_owned()
-    saves.core.model.search_draft = text
-    saves.core.model.needs_recompute = true
+    model.spec.q = text.trim().to_owned()
+    model.search_draft = text
+    model.needs_recompute = true
 }
 
-/// Set a collection name for `saves.core.query.matches` (the active collection filter).
+/// Set a collection name for `saves.query.matches` (the active collection filter).
 pub fn set_collection_filter(mut model: Model, move name: str) {
-    saves.core.model.spec.collection = name.clone()
-    saves.core.model.active_collection = name
-    saves.core.model.needs_recompute = true
+    model.spec.collection = name.clone()
+    model.active_collection = name
+    model.needs_recompute = true
 }

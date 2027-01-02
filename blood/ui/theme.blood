@@ -1,5 +1,5 @@
 /// Edition 08 "Prism" design tokens: the media itself is the light source.
-/// Every post carries an ambient hue (`saves.core.ranking.ambient_hex`); these factories
+/// Every post carries an ambient hue (`saves.ranking.ambient_hex`); these factories
 /// wash surfaces in that hue while chrome stays a deep neutral void. Brand
 /// signal lime is reserved for actions and active states — never decoration.
 /// See `blood/DESIGN.md`.

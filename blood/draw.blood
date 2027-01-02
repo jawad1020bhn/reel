@@ -11,7 +11,7 @@ pub struct PortalRef {
 
 /// Map a `v.surface` slot id to the post and media index it displays.
 pub fn portal_for(m: saves.app.Model, slot: u32) -> PortalRef {
-    if slot == saves.ui.widgets.SLOT_WATCH {
+    if slot == saves.widgets.SLOT_WATCH {
         match saves.app.current_post(m) {
             .Some(post_ix) => {
                 let p = m.posts[post_ix]
@@ -21,7 +21,7 @@ pub fn portal_for(m: saves.app.Model, slot: u32) -> PortalRef {
             .None => return PortalRef {},
         }
     }
-    if slot == saves.ui.widgets.SLOT_VIEWER {
+    if slot == saves.widgets.SLOT_VIEWER {
         if m.route is .Viewer && m.viewer_post < m.posts.len() {
             let p = m.posts[m.viewer_post]
             let at = if m.viewer_media < p.media.len() { m.viewer_media } else { 0u64 }
@@ -29,7 +29,7 @@ pub fn portal_for(m: saves.app.Model, slot: u32) -> PortalRef {
         }
         return PortalRef {}
     }
-    if slot == saves.ui.widgets.SLOT_HERO && m.route is .Discover {
+    if slot == saves.widgets.SLOT_HERO && m.route is .Discover {
         for i in 0..m.visible.len() {
             let post_ix = m.visible[i]
             let p = m.posts[post_ix]
@@ -57,34 +57,34 @@ pub fn portal_for(m: saves.app.Model, slot: u32) -> PortalRef {
 pub fn draw(s: saves.app.Model, mut v: ui.View<saves.app.Msg>) {
     let light = s.prefs.theme == 1u8
     let back = v.style(ui.Style {
-        bg: .Some(saves.ui.theme.void_color(light))
-        color: .Some(saves.ui.theme.fg_color(light))
+        bg: .Some(saves.theme.void_color(light))
+        color: .Some(saves.theme.fg_color(light))
         transition: .Snap
     })
-    let bar = v.style(ui.Style { bg: .Some(saves.ui.theme.void_color(light)), transition: .Snap })
+    let bar = v.style(ui.Style { bg: .Some(saves.theme.void_color(light)), transition: .Snap })
     v.stack("root-stack", ui.Box { w: .Fill, h: .Fill, style: back }) { mut v =>
         v.key(.Char { ch: 47u32 }, ui.Mods {}, saves.app.Msg.PaletteOpen)
         v.key(.Escape, ui.Mods {}, saves.app.Msg.Back)
         v.col("shell", ui.Box { w: .Fill, h: .Fill, gap: 0.0 }) { mut v =>
-            v.row("top-bar", ui.Box { style: bar }) { mut v => saves.ui.widgets.top_bar(s, mut v) }
+            v.row("top-bar", ui.Box { style: bar }) { mut v => saves.widgets.top_bar(s, mut v) }
             v.col("outlet", ui.Box { w: .Fill, h: .Fill }) { mut v =>
                 match s.route {
-                    .Discover => saves.features.screens.discover(s, mut v)
-                    .Watch => saves.features.screens.watch(s, mut v)
-                    .Library => saves.features.screens.library(s, mut v)
-                    .Collections => saves.features.screens.collections(s, mut v)
-                    .Creators => saves.features.screens.creators(s, mut v)
-                    .Insights => saves.features.screens.insights(s, mut v)
-                    .History => saves.features.screens.history(s, mut v)
-                    .Import => saves.features.screens.import_screen(s, mut v)
-                    .Settings => saves.features.screens.settings(s, mut v)
-                    .Unreachable => saves.features.screens.unreachable(s, mut v)
-                    .Viewer => saves.features.screens.viewer(s, mut v)
+                    .Discover => saves.screens.discover(s, mut v)
+                    .Watch => saves.screens.watch(s, mut v)
+                    .Library => saves.screens.library(s, mut v)
+                    .Collections => saves.screens.collections(s, mut v)
+                    .Creators => saves.screens.creators(s, mut v)
+                    .Insights => saves.screens.insights(s, mut v)
+                    .History => saves.screens.history(s, mut v)
+                    .Import => saves.screens.import_screen(s, mut v)
+                    .Settings => saves.screens.settings(s, mut v)
+                    .Unreachable => saves.screens.unreachable(s, mut v)
+                    .Viewer => saves.screens.viewer(s, mut v)
                 }
             }
-            if !(s.route is .Viewer) && !s.palette_open { saves.ui.widgets.dock(s, mut v) }
+            if !(s.route is .Viewer) && !s.palette_open { saves.widgets.dock(s, mut v) }
         }
-        if s.palette_open { saves.features.screens.palette(s, mut v) }
+        if s.palette_open { saves.screens.palette(s, mut v) }
     }
 }
 

@@ -350,7 +350,7 @@ pub fn empty_state(m: saves.app.Model, mut v: ui.View<saves.app.Msg>, key: str, 
 /// the real `<img>`/`<video>` into `slot_id` using the frame's surface placements.
 pub fn portal(m: saves.app.Model, mut v: ui.View<saves.app.Msg>, key: str, slot: u32, height: f32, post_ix: u64) {
     let light = m.prefs.theme == 1u8
-    let hex = if post_ix < m.posts.len() { saves.core.ranking.ambient_hex(m.posts[post_ix]) } else { 0x151c28u32 }
+    let hex = if post_ix < m.posts.len() { saves.ranking.ambient_hex(m.posts[post_ix]) } else { 0x151c28u32 }
     let well = if m.prefs.ambient {
         ui.Color.from_rgb(hex, 0.9)
     } else {
@@ -388,7 +388,7 @@ priv fn tile_box(m: saves.app.Model, mut v: ui.View<saves.app.Msg>, key: str, po
     let light = m.prefs.theme == 1u8
     let reduced = m.prefs.motion == 1u8
     let selected = m.selected.contains(p.id)
-    let hex = saves.core.ranking.ambient_hex(p)
+    let hex = saves.ranking.ambient_hex(p)
     let card = if selected {
         v.style(ui.Style {
             bg: .Some(theme.wash_color(hex, light))
