@@ -144,14 +144,7 @@ XR.define("shell.layout", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu", "ui.ov
       const context = h("span.hdr-context", { "aria-hidden": "true" });
       const scrim = h("div.hdr-scrim", { "aria-hidden": "true", onclick: () => search.closeSearch() });
 
-      const railToggle = W.iconBtn("panel", "Collapse sidebar", () => {
-        const collapsed = els?.app.classList.toggle("rail-collapsed");
-        railToggle.setAttribute("aria-label", collapsed ? "Expand sidebar" : "Collapse sidebar");
-        railToggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
-      }, { cls: "hdr-icon hdr-rail-toggle" });
-      railToggle.setAttribute("aria-expanded", "true");
       const actions = h("div.hdr-actions",
-        railToggle,
         source,
         h("span.hdr-spacer"),
         search.form, search.btn,

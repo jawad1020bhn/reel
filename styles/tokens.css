@@ -1,4 +1,4 @@
-/* tokens.css — EDITION 05 · "OBSIDIAN PULSE"
+/* tokens.css — EDITION 07 · "FLOATING CHROME" over Edition 05 · "OBSIDIAN PULSE"
    A media operating system, not a streaming website: deep obsidian surfaces,
    ONE electric signal colour (chartreuse — play, primary action, active nav,
    progress, focus; ≤3% of any screenshot), artwork that lights the room around
@@ -37,7 +37,7 @@
   --bg-1: #0d1117;
   --panel: #12161f;
   --panel-2: #181e29;
-  --panel-3: #212a39;
+  --panel-3: #1e2635;
   --panel-4: #2c3648;
 
   --fg: #f4f7fb;
@@ -45,6 +45,8 @@
   --fg-2: #a7b3c4;
   --fg-3: #8795ad;
 
+  --chrome-bg: color-mix(in srgb, #12161f 86%, transparent);
+  --dock-bg: color-mix(in srgb, #181e29 84%, transparent);
   --line: rgb(148 178 255 / 0.10);
   --line-2: rgb(148 178 255 / 0.18);
   --mist: #94b2ff;
@@ -66,26 +68,26 @@
   /* --ambient is set per hero/Watch item (core.display.ambient), flat tint only */
   --ambient: #12161f;
 
-  --shadow-1: 0 2px 10px rgb(0 0 0 / 0.4);
-  --shadow-2: 0 12px 34px rgb(0 0 0 / 0.55);
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.35), 0 10px 28px rgb(0 0 0 / 0.30);
+  --shadow-2: 0 2px 6px rgb(0 0 0 / 0.4), 0 28px 72px rgb(0 0 0 / 0.55);
+  --shadow-signal: 0 10px 34px rgb(200 245 66 / 0.16);
 
-  --r-xs: 8px;
-  --r-sm: 10px;
-  --r-md: 14px;
-  --r: 14px;
-  --r-lg: 18px;
-  --r-xl: 24px;
+  --r-xs: 10px;
+  --r-sm: 12px;
+  --r-md: 16px;
+  --r: 16px;
+  --r-lg: 22px;
+  --r-xl: 28px;
   --r-pill: 999px;
 
-  /* dock clearance: 68px dock + its --edge-b offset (0px at >=1024px, sidebar owns the edge) */
-  --bottom-nav-h: calc(68px + var(--edge-b));
+  /* dock clearance: 64px dock + its --edge-b offset (0px at >=1024px, the floating rail owns the edge) */
+  --bottom-nav-h: calc(64px + var(--edge-b));
   --hdr-h: 64px;
   /* header height is token arithmetic (bar height + safe-area), never JS-measured */
   --hdr-offset: calc(var(--hdr-h) + var(--inset-t));
-  --rail-w: 240px;
-  --rail-w-collapsed: 72px;
+  --rail-w: 76px;
   --gutter: 16px;
-  --content-max: 1520px;
+  --content-max: 1580px;
   --tile-gap: 10px;
   --tile-min: 180px;
 
@@ -95,7 +97,7 @@
   /* motion: 120 state · 220 enter/exit · 340 page/sheet; transform/opacity only */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
-  --ease-spring: cubic-bezier(0.34, 1.4, 0.4, 1);
+  --ease-spring: cubic-bezier(0.32, 1.56, 0.4, 1);
   --dur: 220ms;
   --dur-preview: 220ms;
   --watch-settle: 300ms;
@@ -129,11 +131,12 @@
   --tap-min: 44px;
   --edge-b: calc(var(--inset-b) + 10px);
 
-  --hero-h: clamp(430px, 66dvh, 740px);
+  --hero-h: clamp(460px, 72dvh, 800px);
+  --fs-display: clamp(44px, 7vw, 92px);
 }
 
 @media (min-width: 768px)  { :root { --gutter: 32px; --hdr-h: 72px; } }
-@media (min-width: 1024px) { :root { --gutter: 40px; --hdr-h: 72px; --bottom-nav-h: 0px; --hdr-offset: 0px; } }
+@media (min-width: 1024px) { :root { --gutter: 48px; --hdr-h: 72px; --bottom-nav-h: 0px; --hdr-offset: 0px; } }
 
 [data-density="compact"]     { --tile-gap: 6px;  --tile-min: 148px; }
 [data-density="cozy"]        { --tile-gap: 10px; --tile-min: 180px; }
