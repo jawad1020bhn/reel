@@ -79,6 +79,24 @@ this to `.Snap` with no fades. Springs use the framework's Token presets
 - Collections / Creators / History / Import / Settings / Unreachable keep
   their Edition 07 information architecture on the new tokens.
 
+## Edition 09 — Floating Chrome (parity with the JS PWA overhaul)
+
+The JS shell's Edition 07 model carried into Blood: chrome floats, content
+owns the edges.
+- Radii generation up: R_XS 10→12, R_SM 14→16, R_MD 20→24, R_LG 24→28,
+  R_XL 28→32 (squircle everywhere; tiles and cards inherit).
+- Ramp deepens one step: hover #1c2534→#1a2231, elevated #232f42→#202b3e
+  (fg3 on elevated improves 4.68→4.93).
+- Floating layers (dock, palette card, transport) sit on dock_bg_color —
+  the elevated hue at 84% alpha — with the deeper float shadow
+  (blur 24→32, dy 10→14). Elevation law unchanged: shadow OR border.
+- Dock bar: capsule → squircle (r24) on the translucent ground.
+- Primary buttons and the Watch transport primary gain a quiet lift shadow;
+  the transport floats hardest.
+- Top bar: the solid bar ground and hairline divisor are gone; the brand
+  becomes a floating pill chip (panel ground, border, capsule), matching
+  the JS floating header chips. Msg contract and portal routing unchanged.
+
 ## Refusals (craft floor, still in force)
 
 No gradient text, no glass/blur panels, no emoji icons (a rotated square is

@@ -160,9 +160,20 @@ pub fn top_bar(m: app.Model, mut v: ui.View<app.Msg>) {
         transition: .Snap
     })
     let search_btn = theme.button_style(mut v, light, false)
+    let brand_chip = v.style(ui.Style {
+        bg: .Some(theme.panel_color(light))
+        border_w: 1.0
+        border: .Some(theme.border_color(light))
+        radius: 999.0
+        corners: .Capsule
+        pad: ui.Insets.xy(13.0, 7.0)
+        transition: .Snap
+    })
     v.row("topbar", ui.Box { align: .Center, gap: 12.0, pad: ui.Insets.xy(22.0, 11.0) }) { mut v =>
-        brand_diamond(mut v, "brand-mark", 11.0)
-        v.text("brand", "saves", brand)
+        v.row("brand-chip", ui.Box { style: brand_chip, align: .Center, gap: 8.0 }) { mut v =>
+            brand_diamond(mut v, "brand-mark", 11.0)
+            v.text("brand", "saves", brand)
+        }
         v.text("route", route_title(m.route), route_st)
         v.space()
         if !m.status.is_empty() {
@@ -182,13 +193,13 @@ pub fn dock(m: app.Model, mut v: ui.View<app.Msg>) {
     let light = m.prefs.theme == 1u8
     let vw = v.width()
     let bar = v.style(ui.Style {
-        bg: .Some(theme.elevated_color(light))
-        radius: 999.0
-        corners: .Capsule
+        bg: .Some(theme.dock_bg_color(light))
+        radius: 24.0
+        corners: .Squircle
         pad: ui.Insets.xy(9.0, 7.0)
-        shadow_blur: 24.0
-        shadow_dy: 10.0
-        shadow_alpha: if light { 0.16 } else { 0.55 }
+        shadow_blur: 32.0
+        shadow_dy: 14.0
+        shadow_alpha: if light { 0.20 } else { 0.60 }
         transition: .Snap
     })
     let hint_st = theme.mono_style(mut v, light, 11.0)

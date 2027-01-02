@@ -7,11 +7,11 @@ namespace saves.theme
 
 // --- Geometry: squircle everywhere, capsules for pills ----------------------
 
-pub const R_XS: f32 = 10.0
-pub const R_SM: f32 = 14.0
-pub const R_MD: f32 = 20.0
-pub const R_LG: f32 = 24.0
-pub const R_XL: f32 = 28.0
+pub const R_XS: f32 = 12.0
+pub const R_SM: f32 = 16.0
+pub const R_MD: f32 = 24.0
+pub const R_LG: f32 = 28.0
+pub const R_XL: f32 = 32.0
 
 // --- Color ramp --------------------------------------------------------------
 
@@ -31,10 +31,15 @@ pub fn raised_color(light: bool) -> ui.Color {
     if light { ui.Color.from_rgb(0xffffffu32, 1.0) } else { ui.Color.from_rgb(0x151c28u32, 1.0) }
 }
 pub fn hover_color(light: bool) -> ui.Color {
-    if light { ui.Color.from_rgb(0xedf2f9u32, 1.0) } else { ui.Color.from_rgb(0x1c2534u32, 1.0) }
+    if light { ui.Color.from_rgb(0xedf2f9u32, 1.0) } else { ui.Color.from_rgb(0x1a2231u32, 1.0) }
 }
 pub fn elevated_color(light: bool) -> ui.Color {
-    if light { ui.Color.from_rgb(0xffffffu32, 1.0) } else { ui.Color.from_rgb(0x232f42u32, 1.0) }
+    if light { ui.Color.from_rgb(0xffffffu32, 1.0) } else { ui.Color.from_rgb(0x202b3eu32, 1.0) }
+}
+/// Translucent elevated ground for floating chrome (dock, palette card):
+/// the room shows faintly through, the shadow below carries the lift.
+pub fn dock_bg_color(light: bool) -> ui.Color {
+    if light { ui.Color.from_rgb(0xffffffu32, 0.84) } else { ui.Color.from_rgb(0x202b3eu32, 0.84) }
 }
 pub fn fg_color(light: bool) -> ui.Color {
     if light { ui.Color.from_rgb(0x0f141du32, 1.0) } else { ui.Color.from_rgb(0xf5f8fcu32, 1.0) }
@@ -237,13 +242,13 @@ pub fn recessed_style(mut v: ui.View<app.Msg>, light: bool, radius: f32) -> ui.S
 /// Floating layers only (dock, palette card, transport): shadow, no border.
 pub fn floating_style(mut v: ui.View<app.Msg>, light: bool, radius: f32) -> ui.StyleId {
     v.style(ui.Style {
-        bg: .Some(elevated_color(light))
+        bg: .Some(dock_bg_color(light))
         radius
         corners: .Squircle
         pad: ui.Insets.all(16.0)
-        shadow_blur: 24.0
-        shadow_dy: 10.0
-        shadow_alpha: if light { 0.16 } else { 0.55 }
+        shadow_blur: 32.0
+        shadow_dy: 14.0
+        shadow_alpha: if light { 0.20 } else { 0.60 }
         transition: .Snap
     })
 }
@@ -287,6 +292,9 @@ pub fn button_style(mut v: ui.View<app.Msg>, light: bool, primary: bool) -> ui.S
             border_w: 1.0
             border: .Some(signal_color())
             pressed_border: .Some(signal_color())
+            shadow_blur: 14.0
+            shadow_dy: 3.0
+            shadow_alpha: if light { 0.14 } else { 0.28 }
             radius: R_SM
             corners: .Squircle
             pad: ui.Insets.xy(18.0, 12.0)
@@ -322,6 +330,9 @@ pub fn transport_style(mut v: ui.View<app.Msg>, light: bool, primary: bool) -> u
             border_w: 1.0
             border: .Some(signal_color())
             pressed_border: .Some(signal_color())
+            shadow_blur: 18.0
+            shadow_dy: 6.0
+            shadow_alpha: if light { 0.18 } else { 0.35 }
             radius: 999.0
             corners: .Capsule
             pad: ui.Insets.xy(20.0, 14.0)

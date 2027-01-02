@@ -153,13 +153,7 @@ XR.define("shell.layout", ["ui.dom", "ui.icons", "ui.widgets", "ui.menu", "ui.ov
            It is a duplicate of the page heading, so assistive tech skips it. */
     const context = h("span.hdr-context", { "aria-hidden": "true" });
     const scrim = h("div.hdr-scrim", { "aria-hidden": "true", onclick: () => search.closeSearch() });
-    const railToggle = W.iconBtn("panel", "Collapse sidebar", () => {
-      const collapsed = els?.app.classList.toggle("rail-collapsed");
-      railToggle.setAttribute("aria-label", collapsed ? "Expand sidebar" : "Collapse sidebar");
-      railToggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
-    }, { cls: "hdr-icon hdr-rail-toggle" });
-    railToggle.setAttribute("aria-expanded", "true");
-    const actions = h("div.hdr-actions", railToggle, source, h("span.hdr-spacer"), search.form, search.btn, muteBtn, W.iconBtn("command", "Command palette (⌘K)", () => lazyIntent.open("palette", EV.PALETTE_OPEN, {}), { cls: "hdr-icon hdr-command" }), secondary.filter((m) => m.id !== "import").map((m) => {
+    const actions = h("div.hdr-actions", source, h("span.hdr-spacer"), search.form, search.btn, muteBtn, W.iconBtn("command", "Command palette (⌘K)", () => lazyIntent.open("palette", EV.PALETTE_OPEN, {}), { cls: "hdr-icon hdr-command" }), secondary.filter((m) => m.id !== "import").map((m) => {
       const btn = W.iconBtn(m.icon, m.title, () => nav.go(m.id), { cls: "hdr-icon hdr-secondary", size: 19 });
       btn.dataset.feature = m.id; // so setActive can light the gear
       return btn;
