@@ -42,7 +42,7 @@ pub fn parse_x_date_ms(s: str) -> i64 {
     (std.time.days_from_civil(d) * 86400i64 + secs) * 1000i64
 }
 
-priv fn field_str(c: std.json.Cursor, key: str)? -> str fails { std.json.Bad } {
+priv fn field_str(c: std.json.Cursor, key: str) -> str fails { std.json.Bad } {
     c.str_or(key, "")?
 }
 
