@@ -37,6 +37,7 @@ pub fn discover(m: saves.app.Model, mut v: ui.View<saves.app.Msg>) {
                         v.button_styled("strip-watch", "Open Watch", ghost_btn, saves.app.Msg.Nav(saves.app.Route.Watch))
                     }
                 }
+                if false { // BISECT3: hero segment disabled
                 let hero_rank = hero_rank(m, ctx)
                 let post_ix = m.visible[hero_rank]
                 let p = m.posts[post_ix]
@@ -78,6 +79,7 @@ pub fn discover(m: saves.app.Model, mut v: ui.View<saves.app.Msg>) {
                             hero_copy(m, mut v, p, post_ix, name_st, handle_st, body_st, meta_st, dbg, dfg, watch_btn, ghost_btn)
                         }
                     }
+                }
                 }
                 for rail in saves.ranking.rails().slice(0u64, 0u64) { // BISECT2: rails disabled
                     let indices = saves.query.run(m.posts, rail.spec, ctx)
