@@ -5,11 +5,7 @@ namespace saves.adapters
 /// Parse an RFC 3339 timestamp or X's `Sat Oct 17 19:30:39 +0000 2026` form to epoch ms.
 pub fn parse_date_ms(s: str) -> i64 {
     if s.is_empty() { return 0i64 }
-    let ts = try std.time.parse_rfc3339(s)
-    match ts {
-        .Ok(t) => t.ns / 1000000i64,
-        .Err(_) => parse_x_date_ms(s),
-    }
+    try std.time.parse_rfc3339(s).ns / 1000000i64 catch { std.Malformed { .. } => parse_x_date_ms(s) }
 }
 
 priv fn month_number(name: str) -> u64 {

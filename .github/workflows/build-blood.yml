@@ -20,6 +20,12 @@ on:
       - '.github/workflows/build-blood.yml'
       - '!blood/web/surface.wasm'
       - '!blood/web/ui.wgsl'
+  pull_request:
+    paths:
+      - 'blood/**'
+      - '.github/workflows/build-blood.yml'
+      - '!blood/web/surface.wasm'
+      - '!blood/web/ui.wgsl'
   workflow_dispatch:
 
 permissions:
@@ -72,7 +78,7 @@ jobs:
           tail -n 120 build.log
           if [ "$code" -ne 0 ]; then
             grep -iE "error|expected|failed|unknown|unresolved|mismatch|undefined|cannot" build.log \
-              | head -50 \
+              | head -200 \
               | while IFS= read -r line; do
                   msg=$(printf '%s' "$line" | tr -d '\r' | cut -c1-380 | sed 's/%/%25/g')
                   echo "::error::$msg"
@@ -82,6 +88,7 @@ jobs:
           fi
 
       - name: Publish artifacts into blood/web/
+        if: github.event_name != 'pull_request'
         run: |
           cp blood/web/dist/surface.wasm blood/web/surface.wasm
           cp blood/web/dist/ui.wgsl blood/web/ui.wgsl
