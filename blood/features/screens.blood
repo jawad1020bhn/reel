@@ -350,7 +350,7 @@ pub fn import_screen(m: app.Model, mut v: ui.View<app.Msg>) {
     let btn = theme.button_style(mut v, light, true)
     let loaded = m.imported_files > 0u64
     let dot = v.style(ui.Style {
-        bg: .Some(if loaded { theme.success_color() } else { theme.fg3_color(light) })
+        bg: .Some(if loaded { if light { ui.Color.from_rgb(0x0d7a52u32, 1.0) } else { theme.success_color() } } else { theme.fg3_color(light) })
         corners: .Circle
         transition: .Snap
     })

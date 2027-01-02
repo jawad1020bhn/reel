@@ -5,17 +5,54 @@ XR.define("ui.widgets", ["ui.dom", "ui.icons", "core.i18n"], function (dom: DomM
   const h = dom.h;
   const t = (s: string | null | undefined): string => (typeof s === "string" ? i18n.t(s) : "");
 
-  const chip = ({ label, icon, count, active = false, onClick, onRemove, cls = "", title }: ChipOptions): HTMLElement =>
-    h("button.chip", { class: (active ? "active " : "") + cls, onclick: onClick, title, "aria-pressed": active ? "true" : "false" },
-      icon ? icons.icon(icon, 14) : null, h("span.chip-label", t(label)), count != null ? h("span.chip-count", dom.compact(count)) : null,
-      onRemove ? h("span.chip-x", { onclick: (e: Event) => { e.stopPropagation(); onRemove(); } }, icons.icon("x", 12)) : null);
+  const chip = ({ label, icon, count, active = false, onClick, onRemove, cls = "", title }: ChipOptions): HTMLElement => {
+    /* With a remove affordance the chip is a <span> holding two real buttons:
+       interactive content cannot nest inside <button>, and the × must be
+       keyboard-operable in its own right. */
+    const core = [icon ? icons.icon(icon, 14) : null, h("span.chip-label", t(label)), count != null ? h("span.chip-count", dom.compact(count)) : null];
+    const main = { onclick: onClick, title, "aria-pressed": active ? "true" : "false" };
+    if (!onRemove) return h("button.chip", { class: (active ? "active " : "") + cls, ...main }, ...core);
+    return h("span.chip", { class: (active ? "active " : "") + cls },
+      h("button.chip-main", main, ...core),
+      h("button.chip-x", { type: "button", "aria-label": t("Remove") + " " + t(label), onclick: (e: Event) => { e.stopPropagation(); onRemove(); } }, icons.icon("x", 12)));
+  };
 
   /** segmented([{value,label,icon}], value, onChange) */
   function segmented(options: SegmentOption[], value: string, onChange: (value: string) => void, { cls = "", size = "" }: { cls?: string; size?: string } = {}): HTMLElement {
     const el = h("div.segmented", { class: cls + (size ? " segmented-" + size : ""), role: "radiogroup" });
-    const render = (): void => { dom.replace(el, options.map((o) => h("button.seg", { role: "radio", class: o.value === value ? "active" : "", "aria-checked": o.value === value ? "true" : "false", title: t(o.title || o.label), onclick: () => { if (o.value !== value) { value = o.value; render(); onChange(value); } } }, o.icon ? icons.icon(o.icon, 15) : null, o.label ? h("span", t(o.label)) : null))); };
-    render();
-    (el as unknown as SegmentedElement).set = (v): void => { value = v; render(); };
+    /* Buttons are built once and repainted in place: replacing nodes on every
+       activation drops keyboard focus back to <body>. The group is a single
+       tab stop (roving tabindex); arrow keys move selection, like a radio. */
+    const btns = options.map((o) => h("button.seg", { role: "radio", title: t(o.title || o.label), onclick: () => select(o.value) }, o.icon ? icons.icon(o.icon, 15) : null, o.label ? h("span", t(o.label)) : null) as HTMLButtonElement);
+    const paint = (): void => {
+      const found = options.findIndex((o) => o.value === value);
+      const tabIdx = found >= 0 ? found : 0;
+      btns.forEach((b, i) => {
+        const on = options[i].value === value;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-checked", on ? "true" : "false");
+        b.tabIndex = i === tabIdx ? 0 : -1;
+      });
+    };
+    function select(v: string, focus = false): void {
+      if (v !== value) { value = v; onChange(v); }
+      paint();
+      if (focus) { const i = options.findIndex((o) => o.value === v); if (i >= 0) btns[i].focus(); }
+    }
+    btns.forEach((b) => el.appendChild(b));
+    el.addEventListener("keydown", (e: KeyboardEvent) => {
+      const n = options.length;
+      if (!n) return;
+      const i = options.findIndex((o) => o.value === value);
+      let j = -1;
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") j = (i + 1) % n;
+      else if (e.key === "ArrowLeft" || e.key === "ArrowUp") j = (i - 1 + n) % n;
+      else if (e.key === "Home") j = 0;
+      else if (e.key === "End") j = n - 1;
+      if (j >= 0) { e.preventDefault(); select(options[j].value, true); }
+    });
+    paint();
+    (el as unknown as SegmentedElement).set = (v): void => { value = v; paint(); };
     return el;
   }
   function toggle(checked: boolean, onChange: (checked: boolean) => void, { label = "", disabled = false }: { label?: string; disabled?: boolean } = {}): HTMLElement {
