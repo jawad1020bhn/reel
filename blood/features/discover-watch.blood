@@ -1,23 +1,25 @@
-/// Discover, Watch, Viewer and the command palette screens (Edition 07).
+/// Discover, Watch, Viewer and the command palette screens (Edition 08 "Prism").
 namespace saves.screens
 
-/// Discover: greeting + stat strip, bento hero, then ranked shelves.
+/// Discover: kinetic greeting + floating stat bar, chroma hero, ranked shelves.
 pub fn discover(m: app.Model, mut v: ui.View<app.Msg>) {
     let light = m.prefs.theme == 1u8
+    let reduced = m.prefs.motion == 1u8
     let vw = v.width()
     let ctx = app.context(m)
     let stats = policy.insights(m.posts, m.visible, ctx, m.history, m.now_ms)
     let unseen = if stats.posts >= stats.seen { stats.posts - stats.seen } else { 0u64 }
-    let greeting = theme.display_style(mut v, light, 30.0)
-    let muted = theme.caption_style(mut v, light, 13.5)
-    let strip = theme.recessed_style(mut v, light, 16.0)
+    let greeting = theme.display_style(mut v, light, 34.0)
+    let muted = theme.mono_style(mut v, light, 12.5)
+    let strip = theme.floating_style(mut v, light, theme.R_LG)
     let watch_btn = theme.button_style(mut v, light, true)
     let ghost_btn = theme.ghost_button_style(mut v, light)
+    let root_st = theme.rise_style(mut v, reduced, 12.0)
 
-    v.scroll("discover", ui.Box { pad: ui.Insets.xy(20.0, 16.0) }) { mut v =>
-        v.col("discover-body", ui.Box { gap: 18.0 }) { mut v =>
+    v.scroll("discover", ui.Box { style: root_st, pad: ui.Insets.xy(22.0, 18.0) }) { mut v =>
+        v.col("discover-body", ui.Box { gap: 20.0 }) { mut v =>
             v.col("discover-head", ui.Box { gap: 6.0 }) { mut v =>
-                v.text("greeting", "Your library, in motion", greeting)
+                v.text("greeting", "Your library, in light", greeting)
                 v.text("stats-line", "${stats.posts} saves · ${stats.videos} clips · ${unseen} unseen · ${stats.starred} starred", muted)
             }
             if m.posts.is_empty() {
@@ -25,7 +27,7 @@ pub fn discover(m: app.Model, mut v: ui.View<app.Msg>) {
             } else if m.visible.is_empty() {
                 widgets.empty_state(m, mut v, "discover-none", "Nothing here", "No posts match the current filters — reset them in Library.")
             } else {
-                v.row("stats-strip", ui.Box { style: strip, align: .Center, gap: 28.0 }) { mut v =>
+                v.row("stats-strip", ui.Box { style: strip, align: .Center, gap: 30.0 }) { mut v =>
                     widgets.stat_block(m, mut v, "stat-posts", "${stats.posts}", "SAVES", false)
                     widgets.stat_block(m, mut v, "stat-videos", "${stats.videos}", "CLIPS", false)
                     widgets.stat_block(m, mut v, "stat-unseen", "${unseen}", "UNSEEN", true)
@@ -38,24 +40,41 @@ pub fn discover(m: app.Model, mut v: ui.View<app.Msg>) {
                 let hero_rank = hero_rank(m, ctx)
                 let post_ix = m.visible[hero_rank]
                 let p = m.posts[post_ix]
-                let hero = theme.raised_style(mut v, light, 22.0)
-                let name_st = theme.heading_style(mut v, light, 21.0)
+                let hex = ranking.ambient_hex(p)
+                let hero = if reduced {
+                    theme.chroma_style(mut v, light, hex, theme.R_XL)
+                } else {
+                    v.style(ui.Style {
+                        bg: .Some(theme.wash_soft_color(hex, light))
+                        border_w: 1.0
+                        border: .Some(theme.ambient_line_color(hex, light))
+                        radius: theme.R_XL
+                        corners: .Squircle
+                        fade_enter: true
+                        enter_dy: 16.0
+                        transition: .Curve(motion.GLIDE.enter)
+                    })
+                }
+                let name_st = theme.display_style(mut v, light, 22.0)
                 let handle_st = theme.mono_style(mut v, light, 12.0)
-                let body_st = theme.body_style(mut v, light, 14.0)
+                let body_st = theme.body_style(mut v, light, 14.5)
                 let meta_st = theme.mono_style(mut v, light, 12.0)
                 let (dbg, dfg) = theme.disc_tone(light, core.hash_str(p.author_username))
-                let display_name = if p.author_name.is_empty() { "@${p.author_username}" } else { p.author_name }
                 if vw < 860.0 {
-                    v.col("bento-hero", ui.Box { style: hero, gap: 14.0 }) { mut v =>
-                        widgets.portal(m, mut v, "hero", widgets.SLOT_HERO, 230.0, post_ix)
-                        v.col("hero-copy", ui.Box { gap: 8.0 }) { mut v =>
+                    v.col("chroma-hero", ui.Box { style: hero, gap: 0.0 }) { mut v =>
+                        v.col("hero-art", ui.Box { pad: ui.Insets.all(12.0) }) { mut v =>
+                            widgets.portal(m, mut v, "hero", widgets.SLOT_HERO, 240.0, post_ix)
+                        }
+                        v.col("hero-copy", ui.Box { gap: 9.0, pad: ui.Insets.xy(20.0, 4.0) }) { mut v =>
                             hero_copy(m, mut v, p, post_ix, name_st, handle_st, body_st, meta_st, dbg, dfg, watch_btn, ghost_btn)
                         }
                     }
                 } else {
-                    v.row("bento-hero", ui.Box { style: hero, gap: 20.0, align: .Center }) { mut v =>
-                        widgets.portal(m, mut v, "hero", widgets.SLOT_HERO, 260.0, post_ix)
-                        v.col("hero-copy", ui.Box { gap: 8.0, w: .Fill }) { mut v =>
+                    v.row("chroma-hero", ui.Box { style: hero, gap: 4.0, align: .Center }) { mut v =>
+                        v.col("hero-art", ui.Box { w: .Fixed { pt: 430.0 }, pad: ui.Insets.all(14.0) }) { mut v =>
+                            widgets.portal(m, mut v, "hero", widgets.SLOT_HERO, 300.0, post_ix)
+                        }
+                        v.col("hero-copy", ui.Box { gap: 9.0, w: .Fill, pad: ui.Insets.xy(6.0, 20.0) }) { mut v =>
                             hero_copy(m, mut v, p, post_ix, name_st, handle_st, body_st, meta_st, dbg, dfg, watch_btn, ghost_btn)
                         }
                     }
@@ -71,7 +90,6 @@ pub fn discover(m: app.Model, mut v: ui.View<app.Msg>) {
 
 /// Hero copy block shared by the narrow and wide hero layouts.
 priv fn hero_copy(m: app.Model, mut v: ui.View<app.Msg>, p: core.Post, post_ix: u64, name_st: ui.StyleId, handle_st: ui.StyleId, body_st: ui.StyleId, meta_st: ui.StyleId, dbg: ui.Color, dfg: ui.Color, watch_btn: ui.StyleId, ghost_btn: ui.StyleId) {
-    let light = m.prefs.theme == 1u8
     let display_name = if p.author_name.is_empty() { "@${p.author_username}" } else { p.author_name }
     v.row("hero-top", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
         widgets.kind_badge(m, mut v, "hero-kind", p)
@@ -79,8 +97,8 @@ priv fn hero_copy(m: app.Model, mut v: ui.View<app.Msg>, p: core.Post, post_ix: 
         v.space()
         v.text("hero-date", core.short_date(p.created_at_ms), meta_st)
     }
-    v.row("hero-author", ui.Box { align: .Center, gap: 10.0 }) { mut v =>
-        widgets.avatar_disc(m, mut v, "hero-disc", p.author_name, p.author_username, 38.0, dbg, dfg)
+    v.row("hero-author", ui.Box { align: .Center, gap: 11.0 }) { mut v =>
+        widgets.avatar_disc(m, mut v, "hero-disc", p.author_name, p.author_username, 40.0, dbg, dfg)
         v.col("hero-id", ui.Box { gap: 1.0 }) { mut v =>
             v.text("hero-author-name", display_name, name_st)
             v.text("hero-handle", "@${p.author_username} · ${core.platform_label(p.platform)}", handle_st)
@@ -88,11 +106,10 @@ priv fn hero_copy(m: app.Model, mut v: ui.View<app.Msg>, p: core.Post, post_ix: 
     }
     v.text("hero-text", p.text, body_st)
     v.text("hero-metrics", "${core.compact_count(p.metrics.likes)} likes · ${core.compact_count(p.metrics.views)} views", meta_st)
-    v.row("hero-actions", ui.Box { gap: 8.0 }) { mut v =>
+    v.row("hero-actions", ui.Box { gap: 8.0, pad: ui.Insets.xy(0.0, 4.0) }) { mut v =>
         v.button_styled("hero-watch", "Watch now", watch_btn, app.Msg.OpenPost(post_ix))
         v.button_styled("hero-open", "Open viewer", ghost_btn, app.Msg.OpenViewer(post_ix))
     }
-    let _ = light
 }
 
 /// First unseen visual post in the visible deck, or zero.
@@ -104,20 +121,34 @@ priv fn hero_rank(m: app.Model, ctx: query.QueryContext) -> u64 {
     0u64
 }
 
-/// Watch: full-stage media with transport controls and caption strip.
+/// Watch: full-stage media in an ambient frame, floating capsule transport,
+/// caption strip. Springs only on stage mount and the info panel.
 pub fn watch(m: app.Model, mut v: ui.View<app.Msg>) {
     let light = m.prefs.theme == 1u8
+    let reduced = m.prefs.motion == 1u8
     let vw = v.width()
     let vh = v.height()
     let ctx = app.context(m)
-    let muted = theme.caption_style(mut v, light, 12.5)
     let meta_st = theme.mono_style(mut v, light, 12.0)
     let name_st = theme.heading_style(mut v, light, 15.0)
-    let bar = theme.floating_style(mut v, light, 16.0)
-    let info_panel = theme.raised_style(mut v, light, 16.0)
-    let ctrl = theme.button_style(mut v, light, false)
+    let pos_st = theme.numeral_style(mut v, light, 15.0, false)
+    let info_panel = theme.raised_style(mut v, light, theme.R_LG)
+    let info_enter = theme.tile_enter_style(mut v, reduced)
     let ghost = theme.ghost_button_style(mut v, light)
-    let play_btn = theme.button_style(mut v, light, true)
+    let ctrl = theme.button_style(mut v, light, false)
+    let play_btn = theme.transport_style(mut v, light, true)
+    let skip_btn = theme.transport_style(mut v, light, false)
+    let bar = v.style(ui.Style {
+        bg: .Some(theme.elevated_color(light))
+        radius: 999.0
+        corners: .Capsule
+        pad: ui.Insets.xy(10.0, 8.0)
+        shadow_blur: 24.0
+        shadow_dy: 10.0
+        shadow_alpha: if light { 0.16 } else { 0.55 }
+        transition: .Snap
+    })
+    let root_st = theme.rise_style(mut v, reduced, 12.0)
 
     v.key(.Char { ch: 106u32 }, ui.Mods {}, app.Msg.WatchNext)
     v.key(.Right, ui.Mods {}, app.Msg.WatchNext)
@@ -128,7 +159,7 @@ pub fn watch(m: app.Model, mut v: ui.View<app.Msg>) {
     v.key(.Char { ch: 122u32 }, ui.Mods {}, app.Msg.ToggleMute)
     v.key(.Char { ch: 105u32 }, ui.Mods {}, app.Msg.ToggleInfo)
 
-    v.col("watch-pad", ui.Box { pad: ui.Insets.xy(20.0, 10.0) }) { mut v =>
+    v.col("watch-pad", ui.Box { style: root_st, pad: ui.Insets.xy(22.0, 12.0) }) { mut v =>
     if m.visible.is_empty() {
         widgets.empty_state(m, mut v, "watch", "Nothing in this queue", "Adjust your filters in Library to bring posts into Watch.")
     } else {
@@ -136,8 +167,8 @@ pub fn watch(m: app.Model, mut v: ui.View<app.Msg>) {
         let p = m.posts[post_ix]
         let media_count = p.media.len()
         let media_ix = if m.media_ix < media_count { m.media_ix } else { 0u64 }
-        let suggested = vh * 0.52
-        let stage_h: f32 = if suggested < 300.0 { 300.0 } else if suggested > 520.0 { 520.0 } else { suggested }
+        let suggested = vh * 0.50
+        let stage_h: f32 = if suggested < 300.0 { 300.0 } else if suggested > 500.0 { 500.0 } else { suggested }
         let progress: f32 = match ctx.progress.lookup(p.id) {
             .Some(v) => v.to_f32(),
             .None => 0.0,
@@ -147,27 +178,44 @@ pub fn watch(m: app.Model, mut v: ui.View<app.Msg>) {
         let starred = ctx.stars.contains(p.id)
         let seen_now = ctx.seen.contains(p.id)
         let kit_theme = if light { ui.tokens.Theme.Light } else { ui.tokens.Theme.Dark }
+        let hex = ranking.ambient_hex(p)
+        let frame = if reduced {
+            theme.chroma_style(mut v, light, hex, theme.R_XL)
+        } else {
+            v.style(ui.Style {
+                bg: .Some(theme.wash_soft_color(hex, light))
+                border_w: 1.0
+                border: .Some(theme.ambient_line_color(hex, light))
+                radius: theme.R_XL
+                corners: .Squircle
+                fade_enter: true
+                enter_dy: 12.0
+                transition: .Curve(motion.GLIDE.enter)
+            })
+        }
         v.col("watch-screen", ui.Box { gap: 12.0 }) { mut v =>
             v.row("watch-head", ui.Box { align: .Center, gap: 10.0 }) { mut v =>
-                widgets.avatar_disc(m, mut v, "watch-disc", p.author_name, p.author_username, 34.0, dbg, dfg)
+                widgets.avatar_disc(m, mut v, "watch-disc", p.author_name, p.author_username, 36.0, dbg, dfg)
                 v.col("watch-id", ui.Box { gap: 1.0 }) { mut v =>
                     v.text("watch-name", display_name, name_st)
                     v.text("watch-handle", "@${p.author_username} · ${core.short_date(p.created_at_ms)}", meta_st)
                 }
                 v.space()
                 widgets.kind_badge(m, mut v, "watch-kind", p)
-                v.text("watch-position", "${m.watch_ix + 1u64} / ${m.visible.len()}", meta_st)
+                v.text("watch-position", "${m.watch_ix + 1u64} / ${m.visible.len()}", pos_st)
             }
-            widgets.portal(m, mut v, "watch", widgets.SLOT_WATCH, stage_h, post_ix)
+            v.col("stage-frame", ui.Box { style: frame, pad: ui.Insets.all(10.0) }) { mut v =>
+                widgets.portal(m, mut v, "watch", widgets.SLOT_WATCH, stage_h, post_ix)
+            }
             ui.kit.progress_bar(mut v, "watch-progress", progress, 0.0, kit_theme)
             v.row("transport", ui.Box { style: bar, align: .Center, gap: 8.0, justify: .Center }) { mut v =>
-                v.button_styled("prev", "‹ Prev", ghost, app.Msg.WatchPrev)
+                v.button_styled("prev", "‹ Prev", skip_btn, app.Msg.WatchPrev)
                 v.button_styled("play", if m.playing { "Pause" } else { "Play" }, play_btn, app.Msg.TogglePlay)
-                v.button_styled("next", "Next ›", ghost, app.Msg.WatchNext)
+                v.button_styled("next", "Next ›", skip_btn, app.Msg.WatchNext)
                 v.button_styled("mute", if m.muted { "Muted" } else { "Sound" }, theme.toggle_style(mut v, light, m.muted), app.Msg.ToggleMute)
                 v.button_styled("loop", if m.prefs.loop_clip { "Loop on" } else { "Loop" }, theme.toggle_style(mut v, light, m.prefs.loop_clip), app.Msg.ToggleLoop)
                 v.button_styled("star", if starred { "Starred" } else { "Star" }, theme.toggle_style(mut v, light, starred), app.Msg.ToggleStar)
-                v.button_styled("viewer", "Open", ghost, app.Msg.OpenViewer(post_ix))
+                v.button_styled("viewer", "Open", skip_btn, app.Msg.OpenViewer(post_ix))
             }
             if media_count > 1u64 {
                 v.row("media-dots", ui.Box { align: .Center, gap: 6.0, justify: .Center }) { mut v =>
@@ -178,15 +226,17 @@ pub fn watch(m: app.Model, mut v: ui.View<app.Msg>) {
             }
             if m.info_open {
                 v.col("watch-info", ui.Box { style: info_panel, gap: 8.0 }) { mut v =>
-                    v.row("watch-badges", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
-                        widgets.kind_badge(m, mut v, "info-kind", p)
-                        v.text("info-platform", core.platform_label(p.platform), meta_st)
-                        if core.duration(p) > 0.0 { v.text("info-dur", core.duration_label(core.duration(p)), meta_st) }
-                        v.space()
-                        v.text("info-date", core.short_date(p.created_at_ms), meta_st)
+                    v.col("watch-info-enter", ui.Box { style: info_enter, gap: 8.0 }) { mut v =>
+                        v.row("watch-badges", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
+                            widgets.kind_badge(m, mut v, "info-kind", p)
+                            v.text("info-platform", core.platform_label(p.platform), meta_st)
+                            if core.duration(p) > 0.0 { v.text("info-dur", core.duration_label(core.duration(p)), meta_st) }
+                            v.space()
+                            v.text("info-date", core.short_date(p.created_at_ms), meta_st)
+                        }
+                        v.text("watch-text", p.text, theme.body_style(mut v, light, 14.0))
+                        v.text("info-metrics", "${core.compact_count(p.metrics.likes)} likes · ${core.compact_count(p.metrics.views)} views · ${core.compact_count(p.metrics.reposts)} reposts", meta_st)
                     }
-                    v.text("watch-text", p.text, theme.body_style(mut v, light, 14.0))
-                    v.text("info-metrics", "${core.compact_count(p.metrics.likes)} likes · ${core.compact_count(p.metrics.views)} views · ${core.compact_count(p.metrics.reposts)} reposts", meta_st)
                 }
             }
             v.row("watch-actions", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
@@ -197,21 +247,22 @@ pub fn watch(m: app.Model, mut v: ui.View<app.Msg>) {
                 v.space()
                 if vw >= 760.0 { v.text("watch-hints", "j / k move · space play · l star · z mute", meta_st) }
             }
-            let _ = muted
         }
     }
     }
 }
 
-/// Viewer: zoomed still / carousel with a media picker.
+/// Viewer: zoomed still / carousel in an ambient frame, with a media picker.
 pub fn viewer(m: app.Model, mut v: ui.View<app.Msg>) {
     let light = m.prefs.theme == 1u8
+    let reduced = m.prefs.motion == 1u8
     let vh = v.height()
     let muted = theme.caption_style(mut v, light, 13.0)
     let name_st = theme.heading_style(mut v, light, 16.0)
     let meta_st = theme.mono_style(mut v, light, 12.0)
     let ghost = theme.ghost_button_style(mut v, light)
-    let caption_panel = theme.raised_style(mut v, light, 16.0)
+    let caption_panel = theme.raised_style(mut v, light, theme.R_LG)
+    let root_st = theme.rise_style(mut v, reduced, 12.0)
     let count = if m.viewer_post < m.posts.len() { m.posts[m.viewer_post].media.len() } else { 0u64 }
     let at = if m.viewer_media < count { m.viewer_media } else { 0u64 }
     let next_ix = if at + 1u64 < count { at + 1u64 } else { 0u64 }
@@ -220,18 +271,20 @@ pub fn viewer(m: app.Model, mut v: ui.View<app.Msg>) {
     v.key(.Right, ui.Mods {}, app.Msg.ViewerMedia(next_ix))
     v.key(.Left, ui.Mods {}, app.Msg.ViewerMedia(prev_ix))
     if m.viewer_post >= m.posts.len() {
-        v.col("viewer-pad", ui.Box { pad: ui.Insets.xy(20.0, 12.0) }) { mut v =>
+        v.col("viewer-pad", ui.Box { style: root_st, pad: ui.Insets.xy(22.0, 12.0) }) { mut v =>
             widgets.empty_state(m, mut v, "viewer", "Nothing to view", "Open a post from Library or Watch first.")
         }
     } else {
         let p = m.posts[m.viewer_post]
-        let suggested = vh * 0.62
-        let stage_h: f32 = if suggested < 320.0 { 320.0 } else if suggested > 580.0 { 580.0 } else { suggested }
+        let suggested = vh * 0.60
+        let stage_h: f32 = if suggested < 320.0 { 320.0 } else if suggested > 560.0 { 560.0 } else { suggested }
         let (dbg, dfg) = theme.disc_tone(light, core.hash_str(p.author_username))
         let display_name = if p.author_name.is_empty() { "@${p.author_username}" } else { p.author_name }
-        v.col("viewer-screen", ui.Box { gap: 12.0, pad: ui.Insets.xy(20.0, 12.0), align: .Center }) { mut v =>
+        let hex = ranking.ambient_hex(p)
+        let frame = theme.chroma_style(mut v, light, hex, theme.R_XL)
+        v.col("viewer-screen", ui.Box { style: root_st, gap: 12.0, pad: ui.Insets.xy(22.0, 12.0), align: .Center }) { mut v =>
             v.row("viewer-head", ui.Box { align: .Center, gap: 10.0, w: .Fill }) { mut v =>
-                widgets.avatar_disc(m, mut v, "viewer-disc", p.author_name, p.author_username, 36.0, dbg, dfg)
+                widgets.avatar_disc(m, mut v, "viewer-disc", p.author_name, p.author_username, 38.0, dbg, dfg)
                 v.col("viewer-id", ui.Box { gap: 1.0 }) { mut v =>
                     v.text("viewer-name", display_name, name_st)
                     v.text("viewer-handle", "@${p.author_username} · ${core.platform_label(p.platform)}", meta_st)
@@ -243,7 +296,9 @@ pub fn viewer(m: app.Model, mut v: ui.View<app.Msg>) {
                     widgets.kbd_chip(m, mut v, "viewer-esc", "esc")
                 }
             }
-            widgets.portal(m, mut v, "viewer", widgets.SLOT_VIEWER, stage_h, m.viewer_post)
+            v.col("viewer-frame", ui.Box { style: frame, pad: ui.Insets.all(8.0), w: .Fill }) { mut v =>
+                widgets.portal(m, mut v, "viewer", widgets.SLOT_VIEWER, stage_h, m.viewer_post)
+            }
             if count > 1u64 {
                 v.row("viewer-picker", ui.Box { align: .Center, justify: .Center, gap: 6.0 }) { mut v =>
                     for i in 0..count {
@@ -260,11 +315,31 @@ pub fn viewer(m: app.Model, mut v: ui.View<app.Msg>) {
 }
 
 /// Command palette (Cmd+K / `/`): weighted matches, Enter picks the top result.
+/// The card drops in on MORPH; the top hit is ringed in its own ambient color.
 pub fn palette(m: app.Model, mut v: ui.View<app.Msg>) {
     let light = m.prefs.theme == 1u8
-    let card = theme.floating_style(mut v, light, 20.0)
+    let reduced = m.prefs.motion == 1u8
+    let card = if reduced {
+        theme.floating_style(mut v, light, theme.R_XL)
+    } else {
+        v.style(ui.Style {
+            bg: .Some(theme.elevated_color(light))
+            radius: theme.R_XL
+            corners: .Squircle
+            pad: ui.Insets.all(18.0)
+            shadow_blur: 24.0
+            shadow_dy: 10.0
+            shadow_alpha: if light { 0.16 } else { 0.55 }
+            fade_enter: true
+            fade_exit: true
+            enter_dy: -14.0
+            transition: .Curve(motion.MORPH.enter)
+        })
+    }
+    let scoped = theme.drop_style(mut v, reduced, -14.0)
     let scrim = v.style(ui.Style {
-        bg: .Some(if light { ui.Color.from_rgb(0x11151cu32, 0.35) } else { ui.Color.from_rgb(0x030406u32, 0.62) })
+        bg: .Some(if light { ui.Color.from_rgb(0x11151cu32, 0.35) } else { ui.Color.from_rgb(0x020306u32, 0.66) })
+        transition: .Snap
     })
     let muted = theme.caption_style(mut v, light, 12.5)
     let meta_st = theme.mono_style(mut v, light, 11.5)
@@ -292,13 +367,27 @@ pub fn palette(m: app.Model, mut v: ui.View<app.Msg>) {
                     for rank in 0..count {
                         let post_ix = m.palette_hits[rank]
                         let p = m.posts[post_ix]
-                        let row_bg = if rank == 0u64 { theme.panel3_color(light) } else { theme.panel_color(light) }
-                        let row_st = v.style(ui.Style {
-                            bg: .Some(row_bg)
-                            hover_bg: .Some(theme.panel3_color(light))
-                            radius: 12.0
-                            pad: ui.Insets.all(10.0),
-                        })
+                        let hex = ranking.ambient_hex(p)
+                        let row_st = if rank == 0u64 {
+                            v.style(ui.Style {
+                                bg: .Some(theme.hover_color(light))
+                                border_w: 1.5
+                                border: .Some(theme.ambient_line_color(hex, light))
+                                radius: theme.R_SM
+                                corners: .Squircle
+                                pad: ui.Insets.all(11.0)
+                                transition: .Snap
+                            })
+                        } else {
+                            v.style(ui.Style {
+                                bg: .Some(theme.panel_color(light))
+                                hover_bg: .Some(theme.hover_color(light))
+                                radius: theme.R_SM
+                                corners: .Squircle
+                                pad: ui.Insets.all(11.0)
+                                transition: .Snap
+                            })
+                        }
                         let (dbg, dfg) = theme.disc_tone(light, core.hash_str(p.author_username))
                         let display_name = if p.author_name.is_empty() { "@${p.author_username}" } else { p.author_name }
                         v.row("palette-item-$rank", ui.Box { style: row_st, align: .Center, gap: 10.0 }) { mut v =>
