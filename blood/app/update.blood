@@ -206,7 +206,7 @@ pub fn on(mut m: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
                 let id = m.posts[post_ix].id.clone()
                 for i in 0..m.collections.len() {
                     if m.collections[i].id == m.active_collection {
-                        let c = m.collections[i].to_owned()
+                        let c = m.collections[i].clone()
                         if c.posts.contains(id) {
                             let next: Vec<str> = []
                             for p in c.posts { if p != id { next.push(p.clone()) } }
