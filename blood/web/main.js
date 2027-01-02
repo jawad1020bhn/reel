@@ -22,6 +22,7 @@ const portalsEl = document.getElementById('portals')
 const setBoot = text => { if (bootEl) bootEl.textContent = text }
 const showFatal = err => {
   console.error(err)
+  if (bootEl) { bootEl.hidden = true }
   if (fatalEl) {
     fatalEl.hidden = false
     fatalEl.textContent = `saves failed to start: ${err?.message ?? err}`
@@ -490,8 +491,14 @@ async function boot() {
   }
 
   const root = document.getElementById('app')
+  const wasmUrl = new URL('surface.wasm', import.meta.url).href
+  const probe = await fetch(wasmUrl, { method: 'HEAD' }).catch(() => null)
+  if (!probe || !probe.ok) {
+    throw Error('surface.wasm is not deployed yet — build the Blood app (blood/web/build.sh) so the deployment contains it.')
+  }
+  setBoot('Starting renderer…')
   await mount(root, {
-    wasm: new URL('surface.wasm', import.meta.url).href,
+    wasm: wasmUrl,
     open,
     captureScroll: true,
     backend: 'auto',

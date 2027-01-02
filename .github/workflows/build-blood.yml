@@ -1,0 +1,92 @@
+# Build the Blood/WebAssembly app (surface.wasm + ui.wgsl) and commit the
+# artifacts into blood/web/, where the host page loads them from
+# (main.js fetches ./surface.wasm relative to itself; the repo root is the
+# Vercel deployment root, so committed artifacts go live on the next deploy).
+#
+# Why CI: the Blood toolchain (blood binary + Clang/wasm-ld) is not available
+# in every dev sandbox, and surface.wasm is a build artifact that is not
+# hand-maintained. This workflow is also the first real compile check for
+# the blood/ sources — treat a red run as a source bug to fix, not noise.
+#
+# Loop safety: the artifact commit carries [skip ci] AND the push trigger
+# ignores the artifact paths, so the bot's own commit cannot retrigger it.
+name: Build Blood app
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'blood/**'
+      - '.github/workflows/build-blood.yml'
+      - '!blood/web/surface.wasm'
+      - '!blood/web/ui.wgsl'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-blood-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out saves
+        uses: actions/checkout@v4
+
+      - name: Check out Blood libraries (same tag as the binary)
+        uses: actions/checkout@v4
+        with:
+          repository: anomalyco/blood
+          ref: v0.0.30
+          path: .blood-src
+
+      - name: Install Clang + lld
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld
+          clang --version | head -1
+
+      - name: Download Blood v0.0.30
+        run: |
+          mkdir -p "$RUNNER_TEMP/blood-bin"
+          curl -fsSL -o "$RUNNER_TEMP/blood.tar.gz" \
+            https://github.com/anomalyco/blood/releases/download/v0.0.30/blood-0.0.30-linux-x86_64.tar.gz
+          tar -xzf "$RUNNER_TEMP/blood.tar.gz" -C "$RUNNER_TEMP/blood-bin"
+          BIN="$(find "$RUNNER_TEMP/blood-bin" -name blood -type f | head -n 1)"
+          test -n "$BIN"
+          chmod +x "$BIN"
+          echo "BLOOD_BIN=$BIN" >> "$GITHUB_ENV"
+          "$BIN" --version || true
+
+      - name: Build (blood/web/build.sh)
+        env:
+          BLOOD_SRC: ${{ github.workspace }}/.blood-src
+        run: |
+          export BLOOD="$BLOOD_BIN"
+          ./blood/web/build.sh blood/web/dist
+
+      - name: Publish artifacts into blood/web/
+        run: |
+          cp blood/web/dist/surface.wasm blood/web/surface.wasm
+          cp blood/web/dist/ui.wgsl blood/web/ui.wgsl
+          ls -la blood/web/surface.wasm blood/web/ui.wgsl
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add blood/web/surface.wasm blood/web/ui.wgsl
+          if git diff --cached --quiet; then
+            echo "Artifacts unchanged; nothing to commit."
+          else
+            git commit -m "blood: build surface.wasm + ui.wgsl (Blood v0.0.30) [skip ci]"
+            git push origin "HEAD:${{ github.ref_name }}"
+          fi
+
+      - name: Upload dist as artifact (debugging aid)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: blood-dist
+          path: blood/web/dist
+          if-no-files-found: ignore
