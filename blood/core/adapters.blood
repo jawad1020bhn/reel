@@ -150,10 +150,10 @@ fn parse_x_bookmark(c: std.json.Cursor, order: u64) -> saves.core.Post fails { s
         .None => (),
     }
     match c.get_field("media_items")? {
-        .Some(items) => loop {
+        .Some(items) => { let items = items loop {
             let .Some(m) = items.next_elem()? else { break }
             p.media.push(parse_x_media(m, p.id, p.media.len())?)
-        },
+        } },
         .None => (),
     }
     p
@@ -189,13 +189,13 @@ fn parse_x_media(c: std.json.Cursor, post_id: str, ix: u64) -> saves.core.Media 
     let mp4 = field_str(c, "mp4")?
     if !mp4.is_empty() { m.sources.push(saves.core.MediaSource { url: mp4, bitrate: 0u64 }) }
     match c.get_field("mp4_variants")? {
-        .Some(variants) => loop {
+        .Some(variants) => { let variants = variants loop {
             let .Some(v) = variants.next_elem()? else { break }
             let u = field_str(v, "url")?
             if !u.is_empty() {
                 m.sources.push(saves.core.MediaSource { url: u, bitrate: v.u64_or("bitrate", 0u64)? })
             }
-        },
+        } },
         .None => (),
     }
     m
@@ -227,7 +227,7 @@ fn parse_reddit_post(c: std.json.Cursor, order: u64) -> saves.core.Post fails { 
     p.metrics.replies = c.u64_or("comments", 0u64)?
     p.sensitive = c.bool_or("nsfw", false)?
     match c.get_field("media")? {
-        .Some(media) => loop {
+        .Some(media) => { let media = media loop {
             let .Some(item) = media.next_elem()? else { break }
             let u = field_str(item, "url")?
             if u.is_empty() { continue }
@@ -250,7 +250,7 @@ fn parse_reddit_post(c: std.json.Cursor, order: u64) -> saves.core.Post fails { 
             }
             m.sources.push(saves.core.MediaSource { url: u, bitrate: 0u64 })
             p.media.push(m)
-        },
+        } },
         .None => (),
     }
     if p.media.is_empty() {
